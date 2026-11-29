@@ -16,7 +16,7 @@ import {
   UserCheck, Users, Plane, Calendar, 
   Plus, Check, X, ShieldAlert, Trash2, Settings, Activity, Key, Award, FileText, MessageSquare,
   LifeBuoy, Bell, AlertOctagon, Send, Lock, Eye, EyeOff, Clock, ClipboardList, Target, ExternalLink,
-  Copy, RefreshCw
+  Copy, RefreshCw, Shield, CheckCircle2
 } from 'lucide-react';
 import { renderTextWithLinks, normalizeUrl } from '../utils/linkUtils';
 import { getTimezoneAbbr, parseDateTimeInTimezone, formatFlightForViewer, isLoaActive } from '../utils/timeUtils';
@@ -605,95 +605,260 @@ export default function AdminPanel() {
     window.scrollTo(0, 0);
   }, [activeSubTab]);
 
-  return (
-    <div className="admin-layout" style={styles.layoutContainer}>
-      {/* Sub tabs navigation */}
-      <div className="admin-sidebar" style={styles.sidebar}>
-        <button type="button" onClick={() => setActiveSubTab('approvals')} style={getTabStyle(activeSubTab === 'approvals')}>
-          <UserCheck size={16} /> Approvals ({pendingUsers.length})
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('staffManagement')} style={getTabStyle(activeSubTab === 'staffManagement')}>
-          <Users size={16} /> Staff Management
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('infractions')} style={getTabStyle(activeSubTab === 'infractions')}>
-          <ShieldAlert size={16} /> Consequences
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('detention_register')} style={getTabStyle(activeSubTab === 'detention_register')}>
-          <Clock size={16} /> Detention Register
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('flights')} style={getTabStyle(activeSubTab === 'flights')}>
-          <Plane size={16} /> Schedule
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('flight_register')} style={getTabStyle(activeSubTab === 'flight_register' || activeSubTab === 'flight_logs')}>
-          <ClipboardList size={16} /> Flight Register
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('flight_quotas')} style={getTabStyle(activeSubTab === 'flight_quotas')}>
-          <Target size={16} /> Flight Quotas
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('loas')} style={getTabStyle(activeSubTab === 'loas')}>
-          <Calendar size={16} /> LOAs ({pendingLoas.length})
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('announcements')} style={getTabStyle(activeSubTab === 'announcements')}>
-          <MessageSquare size={16} /> Announcements
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('events')} style={getTabStyle(activeSubTab === 'events')}>
-          <Calendar size={16} /> Events
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('meetings')} style={getTabStyle(activeSubTab === 'meetings')}>
-          <Calendar size={16} /> Meetings
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('tickets')} style={getTabStyle(activeSubTab === 'tickets')}>
-          <LifeBuoy size={16} /> Support Tickets ({unclaimedTickets.length > 0 ? `${unclaimedTickets.length} new` : tickets.length})
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('passwords')} style={getTabStyle(activeSubTab === 'passwords')}>
-          <Key size={16} /> Passwords ({pendingPasswords.length})
-        </button>
-        <button type="button" onClick={() => setActiveSubTab('status')} style={getTabStyle(activeSubTab === 'status')}>
-          <Settings size={16} /> System Status
-        </button>
-        <button 
-          type="button" 
-          onClick={() => setActiveSubTab('emergencyAlert')} 
-          style={{
-            ...getTabStyle(activeSubTab === 'emergencyAlert'), 
-            color: activeSubTab === 'emergencyAlert' 
-              ? (emergencyAlertConfig?.isActive ? '#ef4444' : '#60a5fa') 
-              : (emergencyAlertConfig?.isActive ? '#f87171' : '#f87171'),
-            borderColor: emergencyAlertConfig?.isActive 
-              ? 'rgba(239, 68, 68, 0.6)' 
-              : (activeSubTab === 'emergencyAlert' ? 'rgba(59, 130, 246, 0.5)' : 'rgba(239, 68, 68, 0.25)'),
-            background: activeSubTab === 'emergencyAlert'
-              ? (emergencyAlertConfig?.isActive ? 'rgba(239, 68, 68, 0.25)' : 'rgba(59, 130, 246, 0.2)')
-              : (emergencyAlertConfig?.isActive ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.05)'),
-            fontWeight: '700'
-          }}
-        >
-          <AlertOctagon size={16} color={emergencyAlertConfig?.isActive ? '#ef4444' : '#f87171'} /> 
-          <span>Emergency Alert</span>
-          {emergencyAlertConfig?.isActive && (
-            <span style={{ 
-              fontSize: '0.65rem', 
-              background: '#ef4444', 
-              color: '#ffffff', 
-              padding: '2px 6px', 
-              borderRadius: '4px',
-              fontWeight: '800',
-              marginLeft: '4px'
-            }}>
-              LIVE
-            </span>
-          )}
-        </button>
+  const navSections = [
+    {
+      label: 'People & Access',
+      items: [
+        { id: 'approvals', title: 'Approvals', desc: 'Review and approve or reject incoming staff registrations.', icon: UserCheck, color: '#6366f1', badge: pendingUsers.length, alert: pendingUsers.length > 0 },
+        { id: 'staffManagement', title: 'Staff Management', desc: 'Manage staff roles, custom titles, points, and account standing.', icon: Users, color: '#38bdf8', badge: approvedUsers.length },
+        { id: 'passwords', title: 'Passwords', desc: 'Issue temporary passwords for staff password reset requests.', icon: Key, color: '#f59e0b', badge: pendingPasswords.length, alert: pendingPasswords.length > 0 }
+      ]
+    },
+    {
+      label: 'Discipline',
+      items: [
+        { id: 'infractions', title: 'Consequences', desc: 'Log consequences, track staff records, and respond to appeals.', icon: ShieldAlert, color: '#f43f5e' },
+        { id: 'detention_register', title: 'Detention Register', desc: 'Track, mark attendance, and reschedule staff detentions.', icon: Clock, color: '#f59e0b' }
+      ]
+    },
+    {
+      label: 'Flight Operations',
+      items: [
+        { id: 'flights', title: 'Schedule', desc: 'Create, edit, lock, and coordinate upcoming airline flights.', icon: Plane, color: '#3b82f6', badge: flights.length },
+        { id: 'flight_register', title: 'Flight Register', desc: 'Review attendance registers and flight logs submitted by crew.', icon: ClipboardList, color: '#10b981', aliases: ['flight_logs'] },
+        { id: 'flight_quotas', title: 'Flight Quotas', desc: 'Monitor staff flight quota progress and cycle resets.', icon: Target, color: '#8b5cf6' },
+        { id: 'loas', title: 'LOAs', desc: 'Review pending, active, and completed Leave of Absence requests.', icon: Calendar, color: '#60a5fa', badge: pendingLoas.length, alert: pendingLoas.length > 0 }
+      ]
+    },
+    {
+      label: 'Comms & Support',
+      items: [
+        { id: 'announcements', title: 'Announcements', desc: 'Publish official announcements and global screen takeovers.', icon: MessageSquare, color: '#a855f7' },
+        { id: 'events', title: 'Events', desc: 'Schedule and manage upcoming staff events.', icon: Calendar, color: '#10b981' },
+        { id: 'meetings', title: 'Meetings', desc: 'Schedule and manage staff briefings and meetings.', icon: Calendar, color: '#38bdf8' },
+        { id: 'tickets', title: 'Support Tickets', desc: 'Claim, reply to, escalate, and close staff support tickets.', icon: LifeBuoy, color: '#f43f5e', badge: unclaimedTickets.length > 0 ? `${unclaimedTickets.length} new` : tickets.length, alert: unclaimedTickets.length > 0 }
+      ]
+    },
+    {
+      label: 'System & Oversight',
+      items: [
+        { id: 'status', title: 'System Status', desc: 'Configure banners, maintenance mode, page visibility, and version lock.', icon: Settings, color: '#06b6d4' },
+        { id: 'pointLogs', title: 'Point Logs', desc: 'Audit point additions and deductions across all staff.', icon: Award, color: '#f59e0b' },
+        { id: 'emergencyAlert', title: 'Emergency Alert', desc: 'Dispatch or clear high-priority system-wide emergency broadcasts.', icon: AlertOctagon, color: '#ef4444', isDanger: true }
+      ]
+    }
+  ];
 
-        <button type="button" onClick={() => setActiveSubTab('pointLogs')} style={getTabStyle(activeSubTab === 'pointLogs')}>
-          <Award size={16} /> Point Logs
-        </button>
+  const activeNavMeta = navSections
+    .flatMap(s => s.items)
+    .find(item => item.id === activeSubTab || item.aliases?.includes(activeSubTab)) || navSections[0].items[0];
+  const ActiveSectionIcon = activeNavMeta.icon;
+
+  return (
+    <div className="admin-shell">
+      {/* Executive Command Header */}
+      <div className="admin-header-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{
+            width: '44px',
+            height: '44px',
+            borderRadius: '12px',
+            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(56, 189, 248, 0.2) 100%)',
+            border: '1px solid rgba(129, 140, 248, 0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <Shield size={22} color="#818cf8" />
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '800', color: 'var(--color-text-main)', letterSpacing: '-0.02em' }}>
+                Executive Control Center
+              </h2>
+              <span className="badge badge-admin">{currentUser?.siteRole || 'Admin'}</span>
+            </div>
+            <p style={{ margin: '2px 0 0 0', fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
+              {approvedUsers.length} active staff · {flights.length} scheduled flights · V{CURRENT_APP_VERSION}
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {emergencyAlertConfig?.isActive && (
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('emergencyAlert')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '8px 14px',
+                borderRadius: '10px',
+                border: '1px solid rgba(239, 68, 68, 0.55)',
+                background: 'rgba(239, 68, 68, 0.18)',
+                color: '#fca5a5',
+                fontWeight: '700',
+                fontSize: '0.8rem',
+                cursor: 'pointer'
+              }}
+            >
+              <AlertOctagon size={15} color="#ef4444" />
+              <span>EMERGENCY LIVE</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowConsequenceBoard(true)}
+            className="btn-secondary"
+            style={{ padding: '8px 14px', borderRadius: '10px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Activity size={15} color="#38bdf8" />
+            <span>Consequence Board</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowInfractionModal(true)}
+            className="btn-primary"
+            style={{ padding: '8px 14px', borderRadius: '10px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Plus size={15} />
+            <span>Log Consequence</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Quick KPI Action Strip */}
+      <div className="admin-kpi-grid">
+        {[
+          { tab: 'approvals', label: 'Pending Approvals', value: pendingUsers.length, icon: UserCheck, color: '#818cf8', bg: 'rgba(99, 102, 241, 0.14)' },
+          { tab: 'loas', label: 'Pending LOAs', value: pendingLoas.length, icon: Calendar, color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' },
+          { tab: 'tickets', label: 'Unclaimed Tickets', value: unclaimedTickets.length, icon: LifeBuoy, color: '#f43f5e', bg: 'rgba(244, 63, 94, 0.14)' },
+          { tab: 'passwords', label: 'Password Resets', value: pendingPasswords.length, icon: Key, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.14)' },
+          { tab: 'flights', label: 'Scheduled Flights', value: flights.length, icon: Plane, color: '#10b981', bg: 'rgba(16, 185, 129, 0.14)' }
+        ].map((kpi) => {
+          const KpiIcon = kpi.icon;
+          const isActive = activeSubTab === kpi.tab;
+          return (
+            <button
+              key={kpi.tab}
+              type="button"
+              onClick={() => setActiveSubTab(kpi.tab)}
+              className={`admin-kpi-card ${isActive ? 'is-active' : ''}`}
+            >
+              <div style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '10px',
+                background: kpi.bg,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <KpiIcon size={18} color={kpi.color} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '1.25rem', fontWeight: '800', lineHeight: 1.1, color: 'var(--color-text-main)' }}>
+                  {kpi.value}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>
+                  {kpi.label}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+    <div className="admin-layout" style={styles.layoutContainer}>
+      {/* Categorized Sidebar Navigation */}
+      <div className="admin-sidebar" style={styles.sidebar}>
+        {navSections.map((section) => (
+          <React.Fragment key={section.label}>
+            <div className="admin-nav-group-label">{section.label}</div>
+            {section.items.map((item) => {
+              const NavIcon = item.icon;
+              const isActive = activeSubTab === item.id || item.aliases?.includes(activeSubTab);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveSubTab(item.id)}
+                  className={`admin-nav-btn ${isActive ? 'is-active' : ''} ${item.isDanger ? 'is-danger' : ''}`}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    <NavIcon size={16} color={item.isDanger ? (emergencyAlertConfig?.isActive ? '#ef4444' : '#f87171') : (isActive ? '#818cf8' : item.color)} style={{ flexShrink: 0 }} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.title}</span>
+                  </span>
+                  {item.isDanger && emergencyAlertConfig?.isActive ? (
+                    <span style={{
+                      fontSize: '0.65rem',
+                      background: '#ef4444',
+                      color: '#ffffff',
+                      padding: '2px 6px',
+                      borderRadius: '999px',
+                      fontWeight: '800'
+                    }}>
+                      LIVE
+                    </span>
+                  ) : (item.badge !== undefined && item.badge !== null && (
+                    <span className={`admin-nav-pill ${item.alert ? 'is-alert' : ''}`}>
+                      {item.badge}
+                    </span>
+                  ))}
+                </button>
+              );
+            })}
+          </React.Fragment>
+        ))}
       </div>
 
       <div className="admin-main-content" style={styles.mainContent}>
+      {/* Active Section Banner */}
+      <div className="admin-section-banner">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{
+            width: '38px',
+            height: '38px',
+            borderRadius: '10px',
+            background: `${activeNavMeta.color}1f`,
+            border: `1px solid ${activeNavMeta.color}40`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <ActiveSectionIcon size={18} color={activeNavMeta.color} />
+          </div>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: '700', color: 'var(--color-text-main)' }}>
+              {activeNavMeta.title}
+            </h3>
+            <p style={{ margin: '2px 0 0 0', fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
+              {activeNavMeta.desc}
+            </p>
+          </div>
+        </div>
+      </div>
+
       {successMsg && (
-        <div style={styles.successAlert}><span>{successMsg}</span></div>
+        <div className="admin-toast" role="status">
+          <CheckCircle2 size={18} color="#34d399" />
+          <span>{successMsg}</span>
+          <button
+            type="button"
+            onClick={() => setSuccessMsg('')}
+            style={{ background: 'transparent', border: 'none', color: '#a7f3d0', cursor: 'pointer', padding: '2px', display: 'flex' }}
+            aria-label="Dismiss notification"
+          >
+            <X size={15} />
+          </button>
+        </div>
       )}
+
+      <div key={activeSubTab} className="admin-tab-stage">
 
       {/* Sub Tab: Approvals */}
       {activeSubTab === 'approvals' && (
@@ -3088,43 +3253,51 @@ export default function AdminPanel() {
 
 
       </div>
+      </div>
 
+    </div>
     </div>
   );
 }
 
-const getTabStyle = (isActive) => ({
-  display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 20px',
-  borderRadius: '12px', border: '1px solid ' + (isActive ? 'rgba(59, 130, 246, 0.5)' : 'transparent'),
-  fontSize: '0.9rem', fontWeight: isActive ? '700' : '500', cursor: 'pointer',
-  background: isActive ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
-  color: isActive ? '#60a5fa' : '#94a3b8',
-  transition: 'all 0.2s ease',
-  whiteSpace: 'nowrap'
-});
-
 const styles = {
-  layoutContainer: { display: 'flex', gap: '32px', alignItems: 'flex-start', paddingBottom: '40px' },
-  sidebar: { width: '260px', position: 'sticky', top: '24px', display: 'flex', flexDirection: 'column', gap: '8px', flexShrink: 0, height: 'max-content', maxHeight: 'calc(100vh - 48px)', overflowY: 'auto', background: 'rgba(30, 41, 59, 0.5)', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', backdropFilter: 'blur(10px)' },
-  mainContent: { flex: 1, display: 'flex', flexDirection: 'column', gap: '64px', minWidth: 0, paddingBottom: '30vh' },
-  subTabContainer: { display: 'flex', gap: '8px', flexWrap: 'wrap', background: 'rgba(0,0,0,0.15)', padding: '6px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.03)', overflowX: 'auto' },
-  successAlert: { background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '8px', padding: '12px 16px', fontSize: '0.9rem', color: '#a7f3d0' },
-  securityAlert: { background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '8px', padding: '12px 16px', fontSize: '0.85rem', color: '#fca5a5', display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' },
+  layoutContainer: { display: 'flex', gap: '24px', alignItems: 'flex-start', paddingBottom: '16px' },
+  sidebar: {
+    width: '264px',
+    position: 'sticky',
+    top: '20px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+    flexShrink: 0,
+    height: 'max-content',
+    maxHeight: 'calc(100vh - 40px)',
+    overflowY: 'auto',
+    background: 'rgba(13, 21, 41, 0.72)',
+    padding: '14px',
+    borderRadius: '16px',
+    border: '1px solid var(--color-border)',
+    boxShadow: '0 10px 26px -12px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05)'
+  },
+  mainContent: { flex: 1, display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0, paddingBottom: '24px' },
+  subTabContainer: { display: 'flex', gap: '8px', flexWrap: 'wrap', background: 'rgba(13, 21, 41, 0.6)', padding: '6px', borderRadius: '12px', border: '1px solid var(--color-border)', overflowX: 'auto' },
+  successAlert: { background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '10px', padding: '12px 16px', fontSize: '0.9rem', color: '#a7f3d0' },
+  securityAlert: { background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '10px', padding: '12px 16px', fontSize: '0.85rem', color: '#fca5a5', display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' },
   panelSection: { display: 'flex', flexDirection: 'column', gap: '16px' },
-  panelTitle: { fontSize: '1.25rem', fontWeight: '700', color: 'var(--color-text-main)' },
+  panelTitle: { fontSize: '1.15rem', fontWeight: '700', color: 'var(--color-text-main)' },
   panelSubtitle: { fontSize: '0.875rem', color: 'var(--color-text-muted)', marginTop: '-8px' },
-  emptyGrid: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', padding: '60px 0' },
+  emptyGrid: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', padding: '52px 20px', borderRadius: '14px', border: '1px dashed var(--color-border)', background: 'rgba(13, 21, 41, 0.35)' },
   emptyText: { color: 'var(--color-text-muted)', fontSize: '0.95rem' },
-  tableWrapper: { width: '100%', overflowX: 'auto', background: 'rgba(0,0,0,0.15)', borderRadius: '12px', border: '1px solid var(--color-border)' },
-  table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' },
-  trHead: { borderBottom: '1px solid var(--color-border)' },
-  th: { padding: '12px 16px', fontWeight: '600', color: 'var(--color-primary)', fontSize: '0.8rem', textTransform: 'uppercase' },
-  trBody: { borderBottom: '1px solid rgba(255,255,255,0.03)' },
-  td: { padding: '12px 16px', color: 'var(--color-text-main)', verticalAlign: 'middle' },
+  tableWrapper: { width: '100%', overflowX: 'auto', background: 'rgba(13, 21, 41, 0.58)', borderRadius: '14px', border: '1px solid var(--color-border)', boxShadow: '0 8px 24px -12px rgba(2, 6, 23, 0.45)' },
+  table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.88rem' },
+  trHead: { borderBottom: '1px solid var(--color-border)', background: 'rgba(99, 102, 241, 0.08)' },
+  th: { padding: '13px 16px', fontWeight: '700', color: '#a5b4fc', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' },
+  trBody: { borderBottom: '1px solid var(--color-border)', transition: 'background-color 0.15s ease' },
+  td: { padding: '13px 16px', color: 'var(--color-text-main)', verticalAlign: 'middle' },
   actionRow: { display: 'flex', gap: '8px' },
-  actionMiniBtn: { display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 12px', borderRadius: '6px', fontSize: '0.8rem', cursor: 'pointer' },
-  roleBtn: { padding: '6px 12px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: '600' },
-  form: { display: 'flex', flexDirection: 'column', gap: '18px', background: 'rgba(0,0,0,0.15)', border: '1px solid var(--color-border)', padding: '24px', borderRadius: '16px', maxWidth: '100%', boxSizing: 'border-box' },
+  actionMiniBtn: { display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 12px', borderRadius: '8px', fontSize: '0.8rem', cursor: 'pointer' },
+  roleBtn: { padding: '6px 12px', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '600' },
+  form: { display: 'flex', flexDirection: 'column', gap: '18px', background: 'rgba(13, 21, 41, 0.6)', border: '1px solid var(--color-border)', padding: '24px', borderRadius: '16px', maxWidth: '100%', boxSizing: 'border-box' },
   formRow: { display: 'flex', gap: '20px', flexWrap: 'wrap' },
   inputWrapper: { flex: 1, minWidth: 'min(240px, 100%)', display: 'flex', flexDirection: 'column', gap: '6px' },
   label: { fontSize: '0.85rem', fontWeight: '500', color: 'var(--color-text-muted)' },

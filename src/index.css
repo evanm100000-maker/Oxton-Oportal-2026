@@ -834,49 +834,62 @@ body.light-mode .main-title {
   filter: none !important;
 }
 
-/* Admin Sidebar */
+/* Admin Sidebar & Control Center Light Mode */
 body.light-mode .admin-sidebar {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border: 1px solid rgba(226, 232, 240, 0.95) !important;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(203, 213, 225, 0.85) !important;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05) !important;
 }
 
-body.light-mode .admin-sidebar button {
-  background: rgba(241, 245, 249, 0.8) !important;
+body.light-mode .admin-nav-group-label {
+  color: #64748b !important;
+}
+
+body.light-mode .admin-nav-btn {
+  background: transparent !important;
   color: #334155 !important;
-  border: 1px solid rgba(203, 213, 225, 0.8) !important;
+  border: 1px solid transparent !important;
 }
 
-body.light-mode .admin-sidebar button:hover {
-  background: rgba(226, 232, 240, 0.9) !important;
+body.light-mode .admin-nav-btn:hover {
+  background: rgba(99, 102, 241, 0.08) !important;
   color: #0f172a !important;
 }
 
-body.light-mode .admin-sidebar button[style*="background: rgba(59, 130, 246, 0.15)"] {
-  background: rgba(59, 130, 246, 0.14) !important;
-  color: #1d4ed8 !important;
-  border-color: rgba(59, 130, 246, 0.45) !important;
+body.light-mode .admin-nav-btn.is-active {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.14) 0%, rgba(56, 189, 248, 0.09) 100%) !important;
+  color: #4338ca !important;
+  border-color: rgba(99, 102, 241, 0.38) !important;
 }
 
-/* Emergency Alert tab styling in dark mode and light mode */
-.admin-sidebar button[style*="emergencyAlert"],
-.admin-sidebar button:has(svg.lucide-alert-octagon) {
-  color: #fca5a5 !important;
-  border-color: rgba(239, 68, 68, 0.4) !important;
-  background: rgba(239, 68, 68, 0.12) !important;
-}
-
-.admin-sidebar button[style*="emergencyAlert"]:hover,
-.admin-sidebar button:has(svg.lucide-alert-octagon):hover {
-  color: #ffffff !important;
-  background: rgba(239, 68, 68, 0.25) !important;
-  border-color: rgba(239, 68, 68, 0.7) !important;
-}
-
-body.light-mode .admin-sidebar button:has(svg.lucide-alert-octagon) {
+body.light-mode .admin-nav-btn.is-danger {
   color: #b91c1c !important;
-  background: rgba(254, 226, 226, 0.8) !important;
+  background: rgba(254, 226, 226, 0.72) !important;
   border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+body.light-mode .admin-nav-btn.is-danger:hover,
+body.light-mode .admin-nav-btn.is-danger.is-active {
+  background: rgba(254, 202, 202, 0.9) !important;
+  color: #991b1b !important;
+  border-color: rgba(239, 68, 68, 0.6) !important;
+}
+
+body.light-mode .admin-kpi-card,
+body.light-mode .admin-section-banner,
+body.light-mode .admin-header-bar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(203, 213, 225, 0.85) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.light-mode .admin-kpi-card:hover {
+  background: #ffffff !important;
+  border-color: rgba(79, 70, 229, 0.45) !important;
+}
+
+body.light-mode .admin-table-row:hover {
+  background: rgba(99, 102, 241, 0.04) !important;
 }
 
 
@@ -1231,4 +1244,220 @@ div[style*="tableWrapper"] table {
     font-size: 1rem !important;
   }
 }
+
+/* =========================================================
+   ADMIN CONTROL CENTER DESIGN SYSTEM
+   ========================================================= */
+
+.admin-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.admin-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(13, 21, 41, 0.86) 60%, rgba(56, 189, 248, 0.08) 100%);
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  box-shadow: 0 10px 28px -12px rgba(2, 6, 23, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(13, 21, 41, 0.72);
+  border: 1px solid var(--color-border);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  color: var(--color-text-main);
+}
+
+.admin-kpi-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(20, 31, 58, 0.88);
+  box-shadow: 0 10px 22px -10px rgba(79, 70, 229, 0.35);
+}
+
+.admin-kpi-card.is-active {
+  border-color: rgba(99, 102, 241, 0.65);
+  box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.3), 0 10px 24px -10px rgba(99, 102, 241, 0.4);
+}
+
+.admin-nav-group-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  padding: 10px 10px 4px 10px;
+}
+
+.admin-nav-group-label:first-child {
+  padding-top: 2px;
+}
+
+.admin-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.87rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-text-main);
+}
+
+.admin-nav-btn.is-active {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22) 0%, rgba(56, 189, 248, 0.12) 100%);
+  color: #c7d2fe;
+  border-color: rgba(99, 102, 241, 0.45);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 #6366f1;
+}
+
+.admin-nav-btn.is-danger {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.24);
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.admin-nav-btn.is-danger:hover,
+.admin-nav-btn.is-danger.is-active {
+  color: #ffffff;
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.6);
+  box-shadow: inset 3px 0 0 #ef4444;
+}
+
+.admin-nav-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.admin-nav-pill.is-alert {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.admin-section-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: rgba(13, 21, 41, 0.65);
+  border: 1px solid var(--color-border);
+}
+
+.admin-tab-stage {
+  animation: fadeSlideUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.admin-table-row,
+.admin-layout tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.admin-table-row:hover,
+.admin-layout tbody tr:hover {
+  background: rgba(99, 102, 241, 0.06);
+}
+
+.admin-layout tbody tr:last-child {
+  border-bottom: none !important;
+}
+
+.admin-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(6, 78, 59, 0.94);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  color: #ecfdf5;
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 0 16px 36px rgba(2, 6, 23, 0.5);
+  animation: slamIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (max-width: 1120px) {
+  .admin-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .admin-nav-group-label {
+    display: none;
+  }
+
+  .admin-nav-btn {
+    width: auto;
+    padding: 8px 12px;
+  }
+
+  .admin-nav-btn.is-active,
+  .admin-nav-btn.is-danger.is-active {
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-toast {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+  }
+}
+
 
