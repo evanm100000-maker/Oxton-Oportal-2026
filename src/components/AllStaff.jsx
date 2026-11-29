@@ -68,20 +68,30 @@ export default function AllStaff() {
     setNoteText('');
   };
 
+  const onlineCount = displayUsers.filter(u => {
+    const safe = u.email ? u.email.replace(/\./g, ',') : '';
+    return !!(safe && (onlineUsers?.[safe] || onlineUsers?.[safe.toLowerCase()]));
+  }).length;
+
   return (
     <div style={styles.container}>
-      <div style={styles.header}>
-        <div style={styles.headerText}>
-          <h3 style={styles.title}>All Staff Members</h3>
-          <p style={styles.subtitle}>View online status and roles of all active staff.</p>
+      <div className="portal-header">
+        <div className="portal-header-left">
+          <div className="portal-header-icon" style={{ background: 'rgba(139, 92, 246, 0.16)', border: '1px solid rgba(139, 92, 246, 0.35)', color: '#a78bfa' }}>
+            <Users size={22} />
+          </div>
+          <div>
+            <h3 className="portal-header-title">All Staff Members</h3>
+            <p className="portal-header-sub">View live online presence, roles, medals, and staff directory.</p>
+          </div>
         </div>
-        <div style={styles.statsBadge}>
-          <Users size={16} />
-          <span>{displayUsers.length} Total Staff</span>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <span className="badge badge-approved">{onlineCount} Online</span>
+          <span className="badge badge-admin">{displayUsers.length} Total Staff</span>
         </div>
       </div>
       
-      <div style={{ marginBottom: '16px' }}>
+      <div>
         <input 
           type="text" 
           placeholder="Search staff by name or username..." 
@@ -218,10 +228,10 @@ export default function AllStaff() {
               </div>
 
             <div style={styles.modalBody}>
-              <div style={{display: 'flex', gap: '8px', marginBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '16px'}}>
-                <button onClick={() => setManageTab('notes')} style={{...styles.tabBtn, background: manageTab === 'notes' ? '#2563eb' : 'transparent', color: manageTab === 'notes' ? '#fff' : '#9ca3af'}}>Notes & SOTW</button>
-                <button onClick={() => setManageTab('history')} style={{...styles.tabBtn, background: manageTab === 'history' ? '#2563eb' : 'transparent', color: manageTab === 'history' ? '#fff' : '#9ca3af'}}>Staff History</button>
-                <button onClick={() => setManageTab('promotion')} style={{...styles.tabBtn, background: manageTab === 'promotion' ? '#2563eb' : 'transparent', color: manageTab === 'promotion' ? '#fff' : '#9ca3af'}}>Promotion Checker</button>
+              <div className="portal-tabs" style={{ marginBottom: '4px' }}>
+                <button type="button" onClick={() => setManageTab('notes')} className={`portal-tab-btn ${manageTab === 'notes' ? 'is-active' : ''}`}>Notes & SOTW</button>
+                <button type="button" onClick={() => setManageTab('history')} className={`portal-tab-btn ${manageTab === 'history' ? 'is-active' : ''}`}>Staff History</button>
+                <button type="button" onClick={() => setManageTab('promotion')} className={`portal-tab-btn ${manageTab === 'promotion' ? 'is-active' : ''}`}>Promotion Checker</button>
               </div>
 
               {manageTab === 'notes' && (
@@ -477,37 +487,37 @@ const styles = {
   rankBadge: { padding: '2px 6px', borderRadius: '4px', border: '1px solid', fontSize: '0.7rem', fontWeight: 'bold', textTransform: 'uppercase' },
   username: { fontSize: '0.85rem', color: '#9ca3af' },
   sotwWins: { display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: '#fbbf24', marginTop: '4px', fontWeight: '600' },
-  roleSection: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(0,0,0,0.2)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.03)' },
+  roleSection: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(148, 163, 184, 0.08)', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--color-border)' },
   roleBadges: { display: 'flex', gap: '8px', alignItems: 'center' },
-  customRole: { fontSize: '0.85rem', color: '#c4b5fd', fontWeight: '500' },
-  defaultRole: { fontSize: '0.85rem', color: '#9ca3af' },
-  manageBtn: { padding: '4px 10px', background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)', borderRadius: '4px', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer' },
-  callBtn: { display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 12px', background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.25) 100%)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.45)', borderRadius: '6px', fontSize: '0.82rem', fontWeight: '600', cursor: 'pointer', transition: 'all 0.15s ease' },
-  modalCallBtn: { display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 12px', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '0.82rem', fontWeight: '600', cursor: 'pointer', boxShadow: '0 2px 8px rgba(16, 185, 129, 0.35)', transition: 'all 0.15s ease' },
-  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
-  modalContent: { width: '90%', maxWidth: '600px', background: '#1e293b', borderRadius: '16px', display: 'flex', flexDirection: 'column', overflow: 'hidden' },
-  modalHeader: { padding: '20px 24px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  modalTitle: { margin: 0, fontSize: '1.25rem', fontWeight: '600', color: '#fff' },
-  closeModalBtn: { background: 'transparent', border: 'none', color: '#9ca3af', cursor: 'pointer', padding: '4px' },
+  customRole: { fontSize: '0.85rem', color: '#a78bfa', fontWeight: '600' },
+  defaultRole: { fontSize: '0.85rem', color: 'var(--color-text-muted)' },
+  manageBtn: { padding: '5px 12px', background: 'rgba(59, 130, 246, 0.16)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.35)', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer' },
+  callBtn: { display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 12px', background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(5, 150, 105, 0.22) 100%)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.45)', borderRadius: '8px', fontSize: '0.82rem', fontWeight: '600', cursor: 'pointer', transition: 'all 0.15s ease' },
+  modalCallBtn: { display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 12px', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '0.82rem', fontWeight: '600', cursor: 'pointer', boxShadow: '0 2px 8px rgba(16, 185, 129, 0.35)', transition: 'all 0.15s ease' },
+  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px' },
+  modalContent: { width: '90%', maxWidth: '620px', background: 'var(--color-bg-elevated)', border: '1px solid var(--color-border)', borderRadius: '18px', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 24px 48px rgba(0, 0, 0, 0.4)' },
+  modalHeader: { padding: '20px 24px', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  modalTitle: { margin: 0, fontSize: '1.2rem', fontWeight: '700', color: 'var(--color-text-main)' },
+  closeModalBtn: { background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', padding: '4px' },
   modalBody: { padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', maxHeight: '70vh', overflowY: 'auto' },
-  sotwAction: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.2)', borderRadius: '8px' },
-  sotwInfo: { display: 'flex', alignItems: 'center', gap: '12px', color: '#fff' },
-  awardSotwBtn: { padding: '8px 16px', background: '#fbbf24', color: '#000', border: 'none', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' },
+  sotwAction: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.25)', borderRadius: '12px', flexWrap: 'wrap', gap: '12px' },
+  sotwInfo: { display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--color-text-main)' },
+  awardSotwBtn: { padding: '8px 16px', background: '#fbbf24', color: '#000', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' },
   notesSection: { display: 'flex', flexDirection: 'column', gap: '16px' },
-  notesTitle: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem', margin: 0, color: '#fff' },
-  notesDesc: { margin: 0, fontSize: '0.9rem', color: '#9ca3af' },
+  notesTitle: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem', margin: 0, color: 'var(--color-text-main)' },
+  notesDesc: { margin: 0, fontSize: '0.9rem', color: 'var(--color-text-muted)' },
   noteForm: { display: 'flex', flexDirection: 'column', gap: '8px' },
-  noteFormRow: { display: 'flex', gap: '8px' },
-  noteSelect: { padding: '10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.2)', color: '#fff', outline: 'none' },
-  noteInput: { flex: 1, padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.2)', color: '#fff', outline: 'none' },
-  addNoteBtn: { padding: '0 16px', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  noteFormRow: { display: 'flex', gap: '8px', flexWrap: 'wrap' },
+  noteSelect: { padding: '10px', borderRadius: '8px', border: '1px solid var(--color-border)', background: 'rgba(148, 163, 184, 0.08)', color: 'var(--color-text-main)', outline: 'none' },
+  noteInput: { flex: 1, minWidth: '180px', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--color-border)', background: 'rgba(148, 163, 184, 0.08)', color: 'var(--color-text-main)', outline: 'none' },
+  addNoteBtn: { padding: '0 16px', minHeight: '40px', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   notesList: { display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px' },
-  emptyNotes: { color: 'rgba(255,255,255,0.3)', fontStyle: 'italic', fontSize: '0.9rem', textAlign: 'center', padding: '20px 0' },
-  noteItem: { padding: '16px', background: 'rgba(0,0,0,0.2)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', position: 'relative' },
+  emptyNotes: { color: 'var(--color-text-muted)', fontStyle: 'italic', fontSize: '0.9rem', textAlign: 'center', padding: '20px 0' },
+  noteItem: { padding: '16px', background: 'rgba(148, 163, 184, 0.08)', borderRadius: '10px', border: '1px solid var(--color-border)', position: 'relative' },
   noteHeader: { display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' },
-  noteTypeBadge: { padding: '2px 8px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 'bold', color: '#e2e8f0' },
-  noteMeta: { fontSize: '0.8rem', color: '#9ca3af' },
-  noteTextDisplay: { margin: 0, fontSize: '0.95rem', color: '#d1d5db', lineHeight: '1.5' },
+  noteTypeBadge: { padding: '2px 8px', background: 'rgba(59, 130, 246, 0.14)', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 'bold', color: '#60a5fa' },
+  noteMeta: { fontSize: '0.8rem', color: 'var(--color-text-muted)' },
+  noteTextDisplay: { margin: 0, fontSize: '0.95rem', color: 'var(--color-text-main)', lineHeight: '1.5' },
   deleteNoteBtn: { position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '4px', opacity: 0.7 },
   tabBtn: { padding: '8px 16px', borderRadius: '6px', border: 'none', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem' }
 };

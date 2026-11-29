@@ -92,8 +92,34 @@ export default function Documents() {
 
   return (
     <div style={styles.container}>
+      <div className="portal-header">
+        <div className="portal-header-left">
+          <div className="portal-header-icon" style={{ background: 'rgba(59, 130, 246, 0.16)', border: '1px solid rgba(59, 130, 246, 0.35)', color: '#60a5fa' }}>
+            <BookOpen size={22} />
+          </div>
+          <div>
+            <h3 className="portal-header-title">Documents &amp; Handbooks</h3>
+            <p className="portal-header-sub">Search official protocols, operational policies, and staff guides.</p>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <span className="badge badge-admin">{documents.length} Docs</span>
+          {currentUser.isAdmin && !isCreating && (
+            <button
+              type="button"
+              onClick={() => setIsCreating(true)}
+              className="btn-primary"
+              style={styles.addBtn}
+            >
+              <Plus size={16} />
+              <span>Create Document</span>
+            </button>
+          )}
+        </div>
+      </div>
+
       {successMsg && (
-        <div style={styles.successAlert}>
+        <div className="portal-notice" style={{ borderColor: 'rgba(16, 185, 129, 0.35)', background: 'rgba(16, 185, 129, 0.12)', color: '#34d399' }}>
           <span>{successMsg}</span>
         </div>
       )}
@@ -110,33 +136,19 @@ export default function Documents() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="input-field"
-                style={{ paddingLeft: '38px', height: '40px' }}
+                style={{ paddingLeft: '38px', height: '42px', width: '100%' }}
               />
             </div>
-            
-            {currentUser.isAdmin && !isCreating && (
-              <button
-                onClick={() => setIsCreating(true)}
-                className="btn-primary"
-                style={styles.addBtn}
-              >
-                <Plus size={16} />
-                <span>Create</span>
-              </button>
-            )}
           </div>
 
-          <div style={styles.categoryFilter}>
+          <div className="portal-tabs" style={{ flexWrap: 'wrap' }}>
             {categories.map(cat => (
               <button
                 key={cat}
+                type="button"
                 onClick={() => setSelectedCategory(cat)}
-                style={{
-                  ...styles.categoryBtn,
-                  background: selectedCategory === cat ? 'rgba(37, 99, 235, 0.15)' : 'rgba(255,255,255,0.02)',
-                  borderColor: selectedCategory === cat ? '#2563eb' : 'rgba(255,255,255,0.05)',
-                  color: selectedCategory === cat ? 'var(--color-text-main)' : '#9ca3af'
-                }}
+                className={`portal-tab-btn ${selectedCategory === cat ? 'is-active' : ''}`}
+                style={{ padding: '6px 12px', fontSize: '0.78rem' }}
               >
                 {cat}
               </button>
@@ -153,23 +165,23 @@ export default function Documents() {
                   onClick={() => { setSelectedDocId(doc.id); setIsCreating(false); }}
                   style={{
                     ...styles.docItem,
-                    background: (activeDoc?.id === doc.id && !isCreating) ? 'rgba(37, 99, 235, 0.1)' : 'transparent',
-                    borderColor: (activeDoc?.id === doc.id && !isCreating) ? 'rgba(37, 99, 235, 0.25)' : 'transparent'
+                    background: (activeDoc?.id === doc.id && !isCreating) ? 'rgba(59, 130, 246, 0.14)' : 'transparent',
+                    borderColor: (activeDoc?.id === doc.id && !isCreating) ? 'rgba(59, 130, 246, 0.35)' : 'transparent'
                   }}
                 >
                   <div style={styles.docItemContent}>
-                    <FileText size={16} color={activeDoc?.id === doc.id && !isCreating ? '#3b82f6' : '#9ca3af'} />
+                    <FileText size={16} color={activeDoc?.id === doc.id && !isCreating ? '#3b82f6' : 'var(--color-text-muted)'} />
                     <div style={styles.docItemMeta}>
                       <span style={{
                         ...styles.docItemTitle,
-                        color: (activeDoc?.id === doc.id && !isCreating) ? 'var(--color-text-main)' : '#d1d5db'
+                        color: (activeDoc?.id === doc.id && !isCreating) ? 'var(--color-text-main)' : 'var(--color-text-muted)'
                       }}>
                         {doc.title}
                       </span>
                       <span style={styles.docItemCat}>{doc.category}</span>
                     </div>
                   </div>
-                  <ChevronRight size={14} color="rgba(255,255,255,0.2)" />
+                  <ChevronRight size={14} color="var(--color-text-muted)" style={{ opacity: 0.45 }} />
                 </div>
               ))
             )}
@@ -275,9 +287,9 @@ export default function Documents() {
               </div>
             </div>
           ) : (
-            <div style={styles.emptyReader}>
-              <BookOpen size={48} color="rgba(255,255,255,0.15)" />
-              <p style={styles.emptyReaderText}>Select a document from the sidebar to start reading.</p>
+            <div className="portal-empty" style={{ border: 'none', background: 'transparent' }}>
+              <BookOpen size={44} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
+              <p style={{ margin: 0, fontSize: '0.95rem' }}>Select a document from the sidebar to start reading.</p>
             </div>
           )}
         </div>
@@ -326,15 +338,17 @@ const styles = {
   searchIcon: {
     position: 'absolute',
     left: '14px',
-    color: 'rgba(255,255,255,0.3)',
+    color: 'var(--color-text-muted)',
+    pointerEvents: 'none',
   },
   addBtn: {
     display: 'flex',
     alignItems: 'center',
     gap: '6px',
-    padding: '0 16px',
-    borderRadius: '8px',
+    padding: '10px 16px',
+    borderRadius: '10px',
     fontSize: '0.85rem',
+    fontWeight: '600',
     cursor: 'pointer',
   },
   categoryFilter: {
@@ -357,17 +371,17 @@ const styles = {
     gap: '8px',
     maxHeight: '500px',
     overflowY: 'auto',
-    background: 'rgba(0,0,0,0.15)',
-    padding: '8px',
-    borderRadius: '12px',
-    border: '1px solid rgba(255,255,255,0.03)',
+    background: 'rgba(148, 163, 184, 0.08)',
+    padding: '10px',
+    borderRadius: '14px',
+    border: '1px solid var(--color-border)',
   },
   docItem: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: '12px 14px',
-    borderRadius: '8px',
+    borderRadius: '10px',
     cursor: 'pointer',
     border: '1px solid transparent',
     transition: 'all 0.2s ease',
@@ -388,20 +402,20 @@ const styles = {
   },
   docItemCat: {
     fontSize: '0.7rem',
-    color: '#9ca3af',
+    color: 'var(--color-text-muted)',
     textTransform: 'uppercase',
     letterSpacing: '0.3px',
   },
   emptySidebarText: {
     fontSize: '0.85rem',
-    color: '#9ca3af',
+    color: 'var(--color-text-muted)',
     textAlign: 'center',
     padding: '20px 0',
   },
   contentArea: {
     flex: 2.5,
-    minWidth: '500px',
-    padding: '32px',
+    minWidth: 'min(480px, 100%)',
+    padding: '28px',
     borderRadius: '16px',
   },
   emptyReader: {
@@ -413,7 +427,7 @@ const styles = {
     height: '350px',
   },
   emptyReaderText: {
-    color: '#9ca3af',
+    color: 'var(--color-text-muted)',
     fontSize: '0.95rem',
   },
   reader: {
@@ -425,9 +439,10 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    borderBottom: '1px solid rgba(255,255,255,0.05)',
+    borderBottom: '1px solid var(--color-border)',
     paddingBottom: '20px',
     gap: '16px',
+    flexWrap: 'wrap',
   },
   readerMeta: {
     display: 'flex',
@@ -453,7 +468,7 @@ const styles = {
     display: 'flex',
     gap: '20px',
     fontSize: '0.8rem',
-    color: '#9ca3af',
+    color: 'var(--color-text-muted)',
   },
   metaItem: {
     display: 'flex',
@@ -471,8 +486,8 @@ const styles = {
   },
   readerBody: {
     fontSize: '0.95rem',
-    color: '#d1d5db',
-    lineHeight: '1.6',
+    color: 'var(--color-text-main)',
+    lineHeight: '1.65',
     maxHeight: '550px',
     overflowY: 'auto',
     paddingRight: '8px',
@@ -484,7 +499,7 @@ const styles = {
     color: 'var(--color-text-main)',
     marginTop: '20px',
     marginBottom: '10px',
-    borderBottom: '1px solid rgba(255,255,255,0.04)',
+    borderBottom: '1px solid var(--color-border)',
     paddingBottom: '6px',
   },
   markdownH3: {
@@ -518,7 +533,7 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottom: '1px solid rgba(255,255,255,0.05)',
+    borderBottom: '1px solid var(--color-border)',
     paddingBottom: '16px',
   },
   formTitle: {
@@ -535,17 +550,19 @@ const styles = {
   row: {
     display: 'flex',
     gap: '20px',
+    flexWrap: 'wrap',
   },
   inputWrapper: {
     flex: 1,
+    minWidth: 'min(220px, 100%)',
     display: 'flex',
     flexDirection: 'column',
     gap: '6px',
   },
   label: {
     fontSize: '0.85rem',
-    fontWeight: '500',
-    color: '#d1d5db',
+    fontWeight: '600',
+    color: 'var(--color-text-muted)',
   },
   textarea: {
     resize: 'vertical',

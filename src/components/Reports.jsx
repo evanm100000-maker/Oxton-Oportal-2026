@@ -119,52 +119,53 @@ export default function Reports() {
 
   return (
     <div style={styles.container}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-        <div style={styles.tabHeader}>
-          <button
-            onClick={() => setActiveTab('outgoing')}
-            className="btn-secondary"
-            style={{
-              ...styles.tabBtn,
-              background: activeTab === 'outgoing' ? 'rgba(37, 99, 235, 0.15)' : 'transparent',
-              borderColor: activeTab === 'outgoing' ? '#2563eb' : 'transparent',
-              color: activeTab === 'outgoing' ? 'var(--color-text-main)' : '#9ca3af',
+      <div className="portal-header">
+        <div className="portal-header-left">
+          <div className="portal-header-icon" style={{ background: 'rgba(59, 130, 246, 0.16)', border: '1px solid rgba(59, 130, 246, 0.35)', color: '#60a5fa' }}>
+            <AlertTriangle size={22} />
+          </div>
+          <div>
+            <h3 className="portal-header-title">Player Reports</h3>
+            <p className="portal-header-sub">Report rule-breaking players and track moderation outcomes.</p>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <div className="portal-tabs">
+            <button
+              type="button"
+              onClick={() => setActiveTab('outgoing')}
+              className={`portal-tab-btn ${activeTab === 'outgoing' ? 'is-active' : ''}`}
+            >
+              <AlertTriangle size={15} />
+              <span>Outgoing ({outgoingReports.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('myReports')}
+              className={`portal-tab-btn ${activeTab === 'myReports' ? 'is-active' : ''}`}
+            >
+              <Shield size={15} />
+              <span>My Reports ({myReports.length})</span>
+            </button>
+          </div>
+          <button 
+            type="button"
+            onClick={() => setIsModalOpen(true)} 
+            className="btn-primary" 
+            style={{ 
+              display: 'inline-flex', 
+              alignItems: 'center', 
+              gap: '8px',
+              padding: '10px 18px',
+              borderRadius: '10px',
+              fontWeight: '600',
+              whiteSpace: 'nowrap'
             }}
           >
-            <AlertTriangle size={16} />
-            Outgoing ({outgoingReports.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('myReports')}
-            className="btn-secondary"
-            style={{
-              ...styles.tabBtn,
-              background: activeTab === 'myReports' ? 'rgba(37, 99, 235, 0.15)' : 'transparent',
-              borderColor: activeTab === 'myReports' ? '#2563eb' : 'transparent',
-              color: activeTab === 'myReports' ? 'var(--color-text-main)' : '#9ca3af',
-            }}
-          >
-            <Shield size={16} />
-            My Reports ({myReports.length})
+            <Plus size={16} />
+            <span>Log New Report</span>
           </button>
         </div>
-        <button 
-          onClick={() => setIsModalOpen(true)} 
-          className="btn-primary" 
-          style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '8px',
-            padding: '10px 20px',
-            borderRadius: '10px',
-            fontWeight: '600',
-            height: 'fit-content',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <Plus size={18} />
-          Log New Report
-        </button>
       </div>
 
       {successMsg && (
@@ -176,9 +177,9 @@ export default function Reports() {
       {/* Reports Feed */}
       <div style={styles.feed}>
         {displayedReports.length === 0 ? (
-          <div style={styles.emptyGrid}>
-            <Shield size={48} color="rgba(255,255,255,0.1)" style={{ margin: '0 auto 16px auto', display: 'block' }} />
-            <p style={styles.emptyText}>No reports found in this section.</p>
+          <div className="portal-empty">
+            <Shield size={44} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
+            <p style={{ margin: 0, fontSize: '0.95rem' }}>No reports found in this section.</p>
           </div>
         ) : (
           displayedReports.map(report => (
@@ -218,11 +219,11 @@ export default function Reports() {
                 <div style={styles.reportDetailGrid}>
                   <div style={styles.detailBox}>
                     <span style={styles.detailLabel}>Reported Player</span>
-                    <strong style={{ color: '#fff', fontSize: '1.1rem' }}>{report.reportedPlayer}</strong>
+                    <strong style={{ color: 'var(--color-text-main)', fontSize: '1.1rem' }}>{report.reportedPlayer}</strong>
                   </div>
                   <div style={styles.detailBox}>
                     <span style={styles.detailLabel}>Type</span>
-                    <span style={{ color: '#fff' }}>{report.type}</span>
+                    <span style={{ color: 'var(--color-text-main)' }}>{report.type}</span>
                   </div>
                   <div style={styles.detailBox}>
                     <span style={styles.detailLabel}>Severity</span>
@@ -232,7 +233,7 @@ export default function Reports() {
                 
                 <div style={{ marginTop: '16px' }}>
                   <span style={styles.detailLabel}>Reason / Description</span>
-                  <p style={{ color: '#d1d5db', lineHeight: '1.6', marginTop: '4px' }}>{report.description}</p>
+                  <p style={{ color: 'var(--color-text-main)', lineHeight: '1.6', marginTop: '4px' }}>{report.description}</p>
                 </div>
               </div>
 
@@ -438,14 +439,13 @@ const styles = {
   reportCard: {
     padding: '24px',
     borderRadius: '16px',
-    background: 'rgba(30, 41, 59, 0.4)',
-    border: '1px solid rgba(255,255,255,0.05)',
+    border: '1px solid var(--color-border)',
   },
   cardHeader: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    borderBottom: '1px solid rgba(255,255,255,0.05)',
+    borderBottom: '1px solid var(--color-border)',
     paddingBottom: '16px',
     marginBottom: '16px',
   },
@@ -465,7 +465,7 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: '6px',
-    color: '#6b7280',
+    color: 'var(--color-text-muted)',
     fontSize: '0.8rem',
     marginTop: '4px',
   },
@@ -476,7 +476,8 @@ const styles = {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
     gap: '16px',
-    background: 'rgba(0,0,0,0.2)',
+    background: 'rgba(148, 163, 184, 0.08)',
+    border: '1px solid var(--color-border)',
     padding: '16px',
     borderRadius: '12px',
   },
@@ -486,7 +487,7 @@ const styles = {
     gap: '4px',
   },
   detailLabel: {
-    color: '#9ca3af',
+    color: 'var(--color-text-muted)',
     fontSize: '0.75rem',
     textTransform: 'uppercase',
     fontWeight: '700',
@@ -497,14 +498,14 @@ const styles = {
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingTop: '16px',
-    borderTop: '1px solid rgba(255,255,255,0.05)',
+    borderTop: '1px solid var(--color-border)',
   },
   commentsSection: {
     marginTop: '16px',
     padding: '16px',
-    background: 'rgba(0,0,0,0.2)',
+    background: 'rgba(148, 163, 184, 0.06)',
     borderRadius: '12px',
-    border: '1px solid rgba(255,255,255,0.05)',
+    border: '1px solid var(--color-border)',
   },
   commentsList: {
     maxHeight: '300px',
@@ -515,17 +516,18 @@ const styles = {
     paddingRight: '8px',
   },
   comment: {
-    background: 'rgba(255,255,255,0.03)',
+    background: 'rgba(148, 163, 184, 0.08)',
+    border: '1px solid var(--color-border)',
     padding: '12px',
     borderRadius: '8px',
   },
   commentInput: {
     flex: 1,
-    background: 'rgba(0,0,0,0.3)',
-    border: '1px solid rgba(255,255,255,0.1)',
+    background: 'rgba(148, 163, 184, 0.08)',
+    border: '1px solid var(--color-border)',
     borderRadius: '8px',
     padding: '10px 14px',
-    color: '#fff',
+    color: 'var(--color-text-main)',
     outline: 'none',
   },
   successAlert: {
@@ -565,9 +567,10 @@ const styles = {
     maxWidth: '600px',
     maxHeight: '90vh',
     overflowY: 'auto',
-    background: '#1e293b',
+    background: 'var(--color-bg-elevated)',
+    border: '1px solid var(--color-border)',
     padding: '32px',
     borderRadius: '24px',
-    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.45)',
   }
 };

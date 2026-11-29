@@ -144,30 +144,38 @@ export default function AllocationRequests() {
 
   return (
     <div style={styles.container}>
-      <div style={{ ...styles.introHeader, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-        <p style={styles.introText}>
-          Review scheduled flights, request crew allocation, or launch server instances.
-        </p>
-        <div style={{ display: 'flex', gap: '8px', background: 'rgba(0,0,0,0.2)', padding: '4px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-          <button 
+      <div className="portal-header">
+        <div className="portal-header-left">
+          <div className="portal-header-icon" style={{ background: 'rgba(56, 189, 248, 0.16)', border: '1px solid rgba(56, 189, 248, 0.35)', color: '#38bdf8' }}>
+            <Plane size={22} />
+          </div>
+          <div>
+            <h3 className="portal-header-title">Flight Allocations</h3>
+            <p className="portal-header-sub">Review scheduled flights, set attendance status, or join live server links.</p>
+          </div>
+        </div>
+        <div className="portal-tabs">
+          <button
+            type="button"
             onClick={() => setViewMode('upcoming')}
-            style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: viewMode === 'upcoming' ? 'rgba(59, 130, 246, 0.2)' : 'transparent', color: viewMode === 'upcoming' ? '#60a5fa' : '#9ca3af', cursor: 'pointer', fontWeight: '500', transition: 'all 0.2s' }}
+            className={`portal-tab-btn ${viewMode === 'upcoming' ? 'is-active' : ''}`}
           >
-            Upcoming Flights
+            Upcoming ({upcomingFlights.length})
           </button>
-          <button 
+          <button
+            type="button"
             onClick={() => setViewMode('previous')}
-            style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: viewMode === 'previous' ? 'rgba(59, 130, 246, 0.2)' : 'transparent', color: viewMode === 'previous' ? '#60a5fa' : '#9ca3af', cursor: 'pointer', fontWeight: '500', transition: 'all 0.2s' }}
+            className={`portal-tab-btn ${viewMode === 'previous' ? 'is-active' : ''}`}
           >
-            Previous Flights
+            Previous ({previousFlights.length})
           </button>
         </div>
       </div>
 
       {displayedFlights.length === 0 ? (
-        <div style={styles.emptyState}>
-          <Plane size={48} color="rgba(255,255,255,0.15)" />
-          <p style={styles.emptyText}>No {viewMode === 'upcoming' ? 'upcoming' : 'previous'} flights found.</p>
+        <div className="portal-empty">
+          <Plane size={44} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
+          <p style={{ margin: 0, fontSize: '0.95rem' }}>No {viewMode === 'upcoming' ? 'upcoming' : 'previous'} flights found.</p>
         </div>
       ) : (
         <div style={styles.flightGrid}>
@@ -572,22 +580,22 @@ export default function AllocationRequests() {
 
       {/* View Reason Modal */}
       {viewReasonModal.show && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', zIndex: 2000, display: 'flex', justifyContent: 'center', alignItems: 'center', backdropFilter: 'blur(5px)', padding: '20px' }}>
-          <div style={{ background: '#111827', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '16px', width: '100%', maxWidth: '400px', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}>
-            <h3 style={{ marginTop: 0, color: '#f3f4f6', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.72)', zIndex: 2000, display: 'flex', justifyContent: 'center', alignItems: 'center', backdropFilter: 'blur(5px)', padding: '20px' }}>
+          <div style={{ background: 'var(--color-bg-elevated)', border: '1px solid var(--color-border)', borderRadius: '16px', width: '100%', maxWidth: '420px', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.45)' }}>
+            <h3 style={{ marginTop: 0, color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ color: '#ef4444' }}>●</span> Absence Reason
             </h3>
-            <p style={{ color: '#9ca3af', fontSize: '0.9rem', marginBottom: '8px' }}>
+            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '8px' }}>
               Reason given by <strong>{getStaffNameByEmail(viewReasonModal.email)}</strong>:
             </p>
-            <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', padding: '16px', borderRadius: '8px', color: '#e5e7eb', marginBottom: '20px', minHeight: '60px' }}>
-              {viewReasonModal.reason ? viewReasonModal.reason : <span style={{ fontStyle: 'italic', color: '#6b7280' }}>No reason provided.</span>}
+            <div style={{ background: 'rgba(148, 163, 184, 0.08)', border: '1px solid var(--color-border)', padding: '16px', borderRadius: '10px', color: 'var(--color-text-main)', marginBottom: '20px', minHeight: '60px' }}>
+              {viewReasonModal.reason ? viewReasonModal.reason : <span style={{ fontStyle: 'italic', color: 'var(--color-text-muted)' }}>No reason provided.</span>}
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button 
                 onClick={() => setViewReasonModal({ show: false, email: null, reason: null })}
                 className="btn-secondary"
-                style={{ padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white' }}
+                style={{ padding: '8px 16px', borderRadius: '8px', cursor: 'pointer' }}
               >
                 Close
               </button>
@@ -655,12 +663,12 @@ const styles = {
   },
   locationBadge: {
     alignSelf: 'flex-start',
-    background: 'rgba(255,255,255,0.03)',
-    border: '1px solid rgba(255,255,255,0.05)',
+    background: 'rgba(148, 163, 184, 0.1)',
+    border: '1px solid var(--color-border)',
     padding: '4px 8px',
     borderRadius: '6px',
     fontSize: '0.75rem',
-    color: '#d1d5db',
+    color: 'var(--color-text-muted)',
     display: 'flex',
     alignItems: 'center',
     gap: '6px',
@@ -673,19 +681,20 @@ const styles = {
   detailsSection: {
     display: 'flex',
     gap: '16px',
+    flexWrap: 'wrap',
   },
   detailRow: {
     display: 'flex',
     alignItems: 'center',
     gap: '8px',
     fontSize: '0.9rem',
-    color: '#e5e7eb',
+    color: 'var(--color-text-main)',
   },
   crewSection: {
-    background: 'rgba(0, 0, 0, 0.2)',
-    borderRadius: '10px',
+    background: 'rgba(148, 163, 184, 0.08)',
+    borderRadius: '12px',
     padding: '16px',
-    border: '1px solid rgba(255,255,255,0.03)',
+    border: '1px solid var(--color-border)',
   },
   crewHeader: {
     display: 'flex',
@@ -696,7 +705,7 @@ const styles = {
   crewTitle: {
     fontSize: '0.9rem',
     fontWeight: '600',
-    color: '#e5e7eb',
+    color: 'var(--color-text-main)',
   },
   emptyCrewText: {
     fontSize: '0.8rem',

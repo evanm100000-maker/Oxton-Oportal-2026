@@ -90,33 +90,34 @@ export default function FlightLogs() {
 
   return (
     <div style={styles.container}>
-      <div style={styles.tabHeader}>
-        <button
-          onClick={() => setActiveTab('submit')}
-          className="btn-secondary"
-          style={{
-            ...styles.tabBtn,
-            background: activeTab === 'submit' ? 'rgba(37, 99, 235, 0.15)' : 'transparent',
-            borderColor: activeTab === 'submit' ? '#2563eb' : 'transparent',
-            color: activeTab === 'submit' ? 'var(--color-text-main)' : '#9ca3af',
-          }}
-        >
-          <PlusCircle size={16} />
-          Submit Flight Log
-        </button>
-        <button
-          onClick={() => setActiveTab('history')}
-          className="btn-secondary"
-          style={{
-            ...styles.tabBtn,
-            background: activeTab === 'history' ? 'rgba(37, 99, 235, 0.15)' : 'transparent',
-            borderColor: activeTab === 'history' ? '#2563eb' : 'transparent',
-            color: activeTab === 'history' ? 'var(--color-text-main)' : '#9ca3af',
-          }}
-        >
-          <History size={16} />
-          Log History ({flightLogs.length})
-        </button>
+      <div className="portal-header">
+        <div className="portal-header-left">
+          <div className="portal-header-icon" style={{ background: 'rgba(16, 185, 129, 0.16)', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#34d399' }}>
+            <ClipboardList size={22} />
+          </div>
+          <div>
+            <h3 className="portal-header-title">Flight Logs</h3>
+            <p className="portal-header-sub">Submit post-flight photo proof and review logged operations.</p>
+          </div>
+        </div>
+        <div className="portal-tabs">
+          <button
+            type="button"
+            onClick={() => setActiveTab('submit')}
+            className={`portal-tab-btn ${activeTab === 'submit' ? 'is-active' : ''}`}
+          >
+            <PlusCircle size={15} />
+            <span>Submit Flight Log</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('history')}
+            className={`portal-tab-btn ${activeTab === 'history' ? 'is-active' : ''}`}
+          >
+            <History size={15} />
+            <span>Log History ({flightLogs.length})</span>
+          </button>
+        </div>
       </div>
 
       {successMsg && (
@@ -198,9 +199,9 @@ export default function FlightLogs() {
       ) : (
         <div style={styles.historyContainer}>
           {flightLogs.length === 0 ? (
-            <div style={styles.emptyState}>
-              <Clipboard size={48} color="rgba(255,255,255,0.15)" />
-              <p style={styles.emptyText}>No flight logs recorded in history.</p>
+            <div className="portal-empty">
+              <Clipboard size={44} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
+              <p style={{ margin: 0, fontSize: '0.95rem' }}>No flight logs recorded in history.</p>
             </div>
           ) : (
             <div style={styles.logsList}>
@@ -223,12 +224,12 @@ export default function FlightLogs() {
                       const flight = flights.find(f => f.id === flightId);
                       const group = groupedLogs[flightId];
                       return (
-                        <div key={flightId} style={{ background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                        <div key={flightId} style={{ background: 'rgba(148, 163, 184, 0.06)', padding: '24px', borderRadius: '14px', border: '1px solid var(--color-border)' }}>
                           {flight && (() => {
                             const timing = formatFlightForViewer(flight);
                             return (
-                              <div style={{ marginBottom: '16px', paddingBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-                                <h4 style={{ color: '#fff', fontSize: '1.2rem', marginBottom: '4px' }}>Flight: {flight.flightCode}</h4>
+                              <div style={{ marginBottom: '16px', paddingBottom: '16px', borderBottom: '1px solid var(--color-border)' }}>
+                                <h4 style={{ color: 'var(--color-text-main)', fontSize: '1.2rem', marginBottom: '4px' }}>Flight: {flight.flightCode}</h4>
                                 <div style={{ display: 'flex', gap: '16px', fontSize: '0.9rem', color: '#9ca3af' }}>
                                   <span><Calendar size={12} style={{marginRight:'4px'}} />{timing.date}</span>
                                   <span><ClipboardList size={12} style={{marginRight:'4px'}} />{timing.time} {timing.timezone}</span>

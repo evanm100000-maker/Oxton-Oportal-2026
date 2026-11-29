@@ -60,14 +60,14 @@ export default function Homework() {
   return (
     <div style={styles.container}>
       {/* Top Banner */}
-      <div className="glass-panel" style={styles.headerCard}>
-        <div style={styles.headerInfo}>
-          <div style={styles.headerIconWrapper}>
-            <GraduationCap size={32} color="#10b981" />
+      <div className="portal-header">
+        <div className="portal-header-left">
+          <div className="portal-header-icon" style={{ background: 'rgba(16, 185, 129, 0.16)', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#34d399' }}>
+            <GraduationCap size={22} />
           </div>
           <div>
-            <h2 style={styles.headerTitle}>{title}</h2>
-            <p style={styles.headerDesc}>{description}</p>
+            <h3 className="portal-header-title">{title}</h3>
+            <p className="portal-header-sub">{description}</p>
           </div>
         </div>
 
@@ -89,11 +89,11 @@ export default function Homework() {
         <form onSubmit={handleSaveConfig} className="glass-panel" style={styles.adminConfigBox}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
             <Settings size={20} color="#60a5fa" />
-            <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#fff', fontWeight: '700' }}>
+            <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--color-text-main)', fontWeight: '700' }}>
               Google Classroom Link Settings
             </h3>
           </div>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: '#9ca3af' }}>
+          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
             Admins can set the direct Google Classroom invite link or class URL and the class joining code for all staff members.
           </p>
 
@@ -172,7 +172,7 @@ export default function Homework() {
             <span style={{ color: '#4285F4', fontWeight: '800' }}>g</span>
             <span style={{ color: '#34A853', fontWeight: '800' }}>l</span>
             <span style={{ color: '#EA4335', fontWeight: '800' }}>e</span>
-            <span style={{ color: '#fff', marginLeft: '6px', fontWeight: '700' }}>Classroom</span>
+            <span style={{ color: 'var(--color-text-main)', marginLeft: '6px', fontWeight: '700' }}>Classroom</span>
           </div>
           <span style={styles.officialBadge}>Official Training Portal</span>
         </div>
@@ -347,7 +347,6 @@ const styles = {
     padding: '22px 26px',
     borderRadius: '16px',
     border: '1px solid rgba(59, 130, 246, 0.3)',
-    background: 'rgba(15, 23, 42, 0.7)',
     display: 'flex',
     flexDirection: 'column',
     gap: '14px'
@@ -367,7 +366,7 @@ const styles = {
   inputLabel: {
     fontSize: '0.82rem',
     fontWeight: '600',
-    color: '#cbd5e1'
+    color: 'var(--color-text-muted)'
   },
   textInput: {
     padding: '10px 14px',
@@ -376,7 +375,7 @@ const styles = {
   },
   inputHint: {
     fontSize: '0.75rem',
-    color: '#9ca3af'
+    color: 'var(--color-text-muted)'
   },
   saveBtn: {
     padding: '10px 20px',
@@ -387,9 +386,9 @@ const styles = {
   heroCard: {
     padding: '32px',
     borderRadius: '18px',
-    background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%)',
+    background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, var(--color-bg-card) 100%)',
     border: '1px solid rgba(16, 185, 129, 0.3)',
-    boxShadow: '0 12px 36px rgba(0, 0, 0, 0.3)'
+    boxShadow: '0 12px 32px rgba(0, 0, 0, 0.18)'
   },
   heroBadgeRow: {
     display: 'flex',
@@ -403,8 +402,8 @@ const styles = {
     alignItems: 'center',
     padding: '6px 14px',
     borderRadius: '20px',
-    background: 'rgba(255, 255, 255, 0.08)',
-    border: '1px solid rgba(255, 255, 255, 0.15)',
+    background: 'rgba(148, 163, 184, 0.1)',
+    border: '1px solid var(--color-border)',
     fontSize: '0.9rem'
   },
   officialBadge: {
@@ -413,7 +412,7 @@ const styles = {
     fontSize: '0.75rem',
     fontWeight: '700',
     background: 'rgba(16, 185, 129, 0.2)',
-    color: '#34d399',
+    color: '#10b981',
     border: '1px solid rgba(16, 185, 129, 0.4)',
     textTransform: 'uppercase'
   },
@@ -432,13 +431,13 @@ const styles = {
     margin: '0 0 10px 0',
     fontSize: '1.6rem',
     fontWeight: '800',
-    color: '#fff',
+    color: 'var(--color-text-main)',
     letterSpacing: '-0.3px'
   },
   heroSubtitle: {
     margin: 0,
     fontSize: '0.95rem',
-    color: '#cbd5e1',
+    color: 'var(--color-text-muted)',
     lineHeight: '1.6'
   },
   codeBox: {
@@ -448,19 +447,19 @@ const styles = {
     marginTop: '16px',
     padding: '8px 14px',
     borderRadius: '10px',
-    background: 'rgba(0, 0, 0, 0.35)',
-    border: '1px solid rgba(255, 255, 255, 0.1)'
+    background: 'rgba(148, 163, 184, 0.1)',
+    border: '1px solid var(--color-border)'
   },
   codeLabel: {
     fontSize: '0.82rem',
-    color: '#9ca3af',
+    color: 'var(--color-text-muted)',
     fontWeight: '600'
   },
   codeValue: {
     fontSize: '1.05rem',
     fontFamily: 'monospace',
     fontWeight: '700',
-    color: '#34d399',
+    color: '#10b981',
     letterSpacing: '0.05em'
   },
   copyBtn: {
@@ -469,9 +468,9 @@ const styles = {
     gap: '5px',
     padding: '4px 8px',
     borderRadius: '6px',
-    background: 'rgba(255, 255, 255, 0.08)',
-    border: '1px solid rgba(255, 255, 255, 0.15)',
-    color: '#cbd5e1',
+    background: 'rgba(148, 163, 184, 0.12)',
+    border: '1px solid var(--color-border)',
+    color: 'var(--color-text-main)',
     fontSize: '0.78rem',
     cursor: 'pointer'
   },
@@ -490,12 +489,12 @@ const styles = {
     alignItems: 'center',
     gap: '12px',
     background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-    boxShadow: '0 8px 24px rgba(16, 185, 129, 0.4)',
+    boxShadow: '0 8px 24px rgba(16, 185, 129, 0.35)',
     cursor: 'pointer'
   },
   launchNote: {
     fontSize: '0.78rem',
-    color: '#9ca3af'
+    color: 'var(--color-text-muted)'
   },
   cardsGrid: {
     display: 'grid',
@@ -505,7 +504,7 @@ const styles = {
   guideCard: {
     padding: '24px',
     borderRadius: '16px',
-    border: '1px solid rgba(255, 255, 255, 0.06)',
+    border: '1px solid var(--color-border)',
     display: 'flex',
     flexDirection: 'column',
     gap: '14px'
@@ -537,7 +536,7 @@ const styles = {
     flexDirection: 'column',
     gap: '8px',
     fontSize: '0.88rem',
-    color: '#cbd5e1',
+    color: 'var(--color-text-muted)',
     lineHeight: '1.5'
   },
   checkList: {
@@ -548,12 +547,12 @@ const styles = {
     flexDirection: 'column',
     gap: '10px',
     fontSize: '0.88rem',
-    color: '#cbd5e1'
+    color: 'var(--color-text-muted)'
   },
   cardText: {
     margin: 0,
     fontSize: '0.88rem',
-    color: '#cbd5e1',
+    color: 'var(--color-text-muted)',
     lineHeight: '1.5'
   },
   tipBox: {
@@ -565,7 +564,7 @@ const styles = {
     borderRadius: '8px',
     background: 'rgba(245, 158, 11, 0.1)',
     border: '1px solid rgba(245, 158, 11, 0.25)',
-    color: '#fef3c7',
+    color: '#d97706',
     fontSize: '0.8rem'
   }
 };
