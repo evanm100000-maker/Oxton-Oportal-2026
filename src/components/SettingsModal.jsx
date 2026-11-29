@@ -65,7 +65,7 @@ export default function SettingsModal({ isOpen, onClose }) {
           reader.readAsDataURL(croppedImageBlob);
         });
 
-        finalProfileUrl = await compressImage(dataUrl, 192, 0.7);
+        finalProfileUrl = await compressImage(dataUrl, 128, 0.55);
       }
 
       updateUserProfile(email, firstName, lastName, finalProfileUrl, robloxUsername);

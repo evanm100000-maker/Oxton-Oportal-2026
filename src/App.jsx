@@ -19,6 +19,7 @@ import { CURRENT_APP_VERSION, isVersionOutdated } from './utils/versionUtils';
 import './utils/sirenAudio';
 import { CallProvider } from './context/CallContext';
 import VoiceCallOverlay from './components/VoiceCallOverlay';
+import { MotionConfig } from 'framer-motion';
 
 function MainApp() {
   const { currentUser, maintenanceConfig, logout, siteVersion } = useApp();
@@ -143,12 +144,14 @@ function MainApp() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <CallProvider>
-        <MainApp />
-        <VoiceCallOverlay />
-        <UpdateNotifier />
-      </CallProvider>
-    </AppProvider>
+    <MotionConfig reducedMotion="user">
+      <AppProvider>
+        <CallProvider>
+          <MainApp />
+          <VoiceCallOverlay />
+          <UpdateNotifier />
+        </CallProvider>
+      </AppProvider>
+    </MotionConfig>
   );
 }

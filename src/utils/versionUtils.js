@@ -1,4 +1,4 @@
-export const CURRENT_APP_VERSION = '2.1.60';
+export const CURRENT_APP_VERSION = '2.2.0';
 
 /**
  * Normalizes a version string by stripping leading 'v' or 'V' and whitespace.

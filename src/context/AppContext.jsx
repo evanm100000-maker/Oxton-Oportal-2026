@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef, useMemo } from 'react';
 import { db, storage, firebaseApp } from "../firebase"; 
-import { ref, onValue, set, runTransaction, push, get, remove, getDatabase, query, limitToLast, update, onDisconnect } from "firebase/database";
+import { ref, onValue, set, runTransaction, push, get, remove, getDatabase, query, limitToLast, orderByChild, equalTo, update, onDisconnect } from "firebase/database";
+import { ref as storageRef, deleteObject } from "firebase/storage";
 import { 
   getNextMondayMidnightUK, 
   isUserOnActiveLoa, 
@@ -363,7 +364,8 @@ const useFirebaseArray = (path, initialValue, enabled = true, limitCount = null)
         if (currentItem === item) continue;
 
         if (!currentItem || JSON.stringify(currentItem) !== JSON.stringify(item)) {
-          updates[fbKey] = item;
+          const { _firebaseKey: _ignoredKey, ...cleanItem } = item;
+          updates[fbKey] = cleanItem;
         }
       }
       
@@ -447,8 +449,8 @@ export const AppProvider = ({ children }) => {
   const isLoggedIn = !!currentUser;
 
   const [users, setUsers, isUsersLoaded, setUsersLocal] = useFirebaseArray('users', initialUsers);
-  const [flights, setFlights] = useFirebaseArray('flights', initialFlights, true, 100);
-  const [flightLogs, setFlightLogs] = useFirebaseArray('flightLogs', initialFlightLogs, isLoggedIn, 100);
+  const [flights, setFlights] = useFirebaseArray('flights', initialFlights, true, 60);
+  const [flightLogs, setFlightLogs] = useFirebaseArray('flightLogs', initialFlightLogs, isLoggedIn, 60);
   const [loaRequests, setLoaRequests] = useFirebaseArray('loaRequests', initialLoaRequests, isLoggedIn, 50);
   const [documents, setDocuments] = useFirebaseArray('documents', initialDocuments, isLoggedIn, 50);
   const [reports, setReports] = useFirebaseArray('reports', initialReports, isLoggedIn, 50);
@@ -467,7 +469,7 @@ export const AppProvider = ({ children }) => {
   const isAdmin = Boolean(currentUser?.isAdmin);
   const [auditLogs, setAuditLogs] = useState([]);
   const [passwordResets, setPasswordResets] = useFirebaseArray('passwordResets', EMPTY_ARRAY, true, 50);
-  const [chatMessages, setChatMessages] = useFirebaseArray('chatMessages', EMPTY_ARRAY, isLoggedIn, 200);
+  const [chatMessages, setChatMessages, , setChatMessagesLocal] = useFirebaseArray('chatMessages', EMPTY_ARRAY, isLoggedIn, 120);
   const [announcements, setAnnouncements] = useFirebaseArray('announcements', initialAnnouncements, true, 50);
   const [bypassConfig, setBypassConfig] = useFirebaseObject('bypassConfig', initialBypassConfig);
   const [emergencyAlertConfig, setEmergencyAlertConfig] = useFirebaseObject('emergencyAlert', initialEmergencyAlertConfig);
@@ -475,9 +477,9 @@ export const AppProvider = ({ children }) => {
   const [homeworkConfig, setHomeworkConfig] = useFirebaseObject('homeworkConfig', initialHomeworkConfig);
 
   const [informalSanctions, setInformalSanctions, , setInformalSanctionsLocal] = useFirebaseArray('informalSanctions', EMPTY_ARRAY, isLoggedIn, 50);
-  const [pointLogs, setPointLogs, , setPointLogsLocal] = useFirebaseArray('pointLogs', EMPTY_ARRAY, isAdmin, 200);
+  const [pointLogs, setPointLogs, , setPointLogsLocal] = useFirebaseArray('pointLogs', EMPTY_ARRAY, isAdmin, 100);
   const [events, setEvents] = useFirebaseArray('events', initialEvents, isLoggedIn, 50);
-  const [unavailableDates, setUnavailableDates] = useFirebaseArray('unavailableDates', initialUnavailableDates, isLoggedIn, 200);
+  const [unavailableDates, setUnavailableDates] = useFirebaseArray('unavailableDates', initialUnavailableDates, isLoggedIn, 100);
   const [meetings, setMeetings] = useFirebaseArray('meetings', initialMeetings, isLoggedIn, 50);
   const [pageConfig, setPageConfig] = useFirebaseObject('pageConfig', initialPageConfig);
   const [notifications, setNotifications] = useState([]);
@@ -557,7 +559,9 @@ export const AppProvider = ({ children }) => {
       if (data) {
         let arr = Object.keys(data).map(k => ({...data[k], _firebaseKey: k}));
         const staleKeys = [];
-        // Filter out notifications that were cleared or deleted
+        const maxAgeMs = 14 * 24 * 60 * 60 * 1000;
+        const now = Date.now();
+        // Filter out notifications that were cleared, deleted, or expired (>14 days)
         arr = arr.filter(n => {
           if (!n) return false;
           const notifId = n.id || n._firebaseKey;
@@ -566,13 +570,19 @@ export const AppProvider = ({ children }) => {
             return false;
           }
           const time = n.timestamp ? (typeof n.timestamp === 'number' ? n.timestamp : new Date(n.timestamp).getTime()) : 0;
-          if (clearedAt > 0 && time > 0 && time <= clearedAt) {
+          if ((clearedAt > 0 && time > 0 && time <= clearedAt) || (time > 0 && now - time > maxAgeMs)) {
             staleKeys.push(n._firebaseKey || notifId);
             return false;
           }
           return true;
         });
         arr.sort((a,b) => b.timestamp - a.timestamp);
+        if (arr.length > 25) {
+          arr.slice(25).forEach(oldNotif => {
+            if (oldNotif._firebaseKey) staleKeys.push(oldNotif._firebaseKey);
+          });
+          arr = arr.slice(0, 25);
+        }
         setUserNotifications(arr);
 
         // Delete stale/cleared notifications from Firebase RTDB so they are gone for good
@@ -1125,7 +1135,6 @@ export const AppProvider = ({ children }) => {
     if (!currentUser?.email) return;
     const db = getDatabase(firebaseApp);
     const rawEmail = currentUser.email || '';
-    const safeEmail = rawEmail.replace(/\./g, ',');
     const lowerSafeEmail = rawEmail.toLowerCase().trim().replace(/\./g, ',');
     
     // Stable tab session id across page reloads
@@ -1140,9 +1149,8 @@ export const AppProvider = ({ children }) => {
       tabId = 'tab_' + Math.random().toString(36).substring(2, 7);
     }
 
-    const myTabRef = ref(db, `onlinePresence/${safeEmail}/${tabId}`);
-    const lowerTabRef = lowerSafeEmail !== safeEmail ? ref(db, `onlinePresence/${lowerSafeEmail}/${tabId}`) : null;
-    const userPresenceRootRef = ref(db, `onlinePresence/${safeEmail}`);
+    const myTabRef = ref(db, `onlinePresence/${lowerSafeEmail}/${tabId}`);
+    const userPresenceRootRef = ref(db, `onlinePresence/${lowerSafeEmail}`);
     const connectedRef = ref(db, '.info/connected');
 
     let currentPresenceState = document.hidden ? 'idle' : 'active';
@@ -1157,9 +1165,6 @@ export const AppProvider = ({ children }) => {
         tabId
       };
       set(myTabRef, payload).catch(() => {});
-      if (lowerTabRef) {
-        set(lowerTabRef, payload).catch(() => {});
-      }
     };
 
     // User interaction events: mouse, keys, clicks, touch
@@ -1202,7 +1207,6 @@ export const AppProvider = ({ children }) => {
     const cleanRemove = () => {
       try {
         remove(myTabRef);
-        if (lowerTabRef) remove(lowerTabRef);
       } catch {}
     };
 
@@ -1219,9 +1223,6 @@ export const AppProvider = ({ children }) => {
       if (snap.val() === true) {
         // Automatically remove this tab entry on Firebase server disconnect
         onDisconnect(myTabRef).remove().catch(() => {});
-        if (lowerTabRef) {
-          onDisconnect(lowerTabRef).remove().catch(() => {});
-        }
         writePresence(currentPresenceState);
 
         // Also sweep any stale orphaned tabs under this user's email (>75s old)
@@ -1233,10 +1234,7 @@ export const AppProvider = ({ children }) => {
               if (k !== tabId) {
                 const item = val[k];
                 if (item === true || !item || !item.lastSeen || (now - item.lastSeen > 75000)) {
-                  remove(ref(db, `onlinePresence/${safeEmail}/${k}`)).catch(() => {});
-                  if (lowerSafeEmail !== safeEmail) {
-                    remove(ref(db, `onlinePresence/${lowerSafeEmail}/${k}`)).catch(() => {});
-                  }
+                  remove(ref(db, `onlinePresence/${lowerSafeEmail}/${k}`)).catch(() => {});
                 }
               }
             });
@@ -1534,21 +1532,20 @@ export const AppProvider = ({ children }) => {
         }
         
         const now = new Date().toISOString();
-        const loginHistory = user.loginHistory || [];
-        loginHistory.push(now);
-        if (loginHistory.length > 30) loginHistory.shift();
+        const loginHistory = [...(user.loginHistory || []), now].slice(-10);
+        const rememberMeExpiry = rememberMe ? Date.now() + 10 * 24 * 60 * 60 * 1000 : null;
 
         const updatedUser = { 
           ...user, 
           loginHistory, 
           lastLoginDate: now, 
-          rememberMeExpiry: rememberMe ? Date.now() + 10 * 24 * 60 * 60 * 1000 : null
+          rememberMeExpiry
         };
-        setUsers(prev => prev.map(u => u.email === updatedUser.email ? updatedUser : u));
+        patchUserFields(updatedUser.email, { loginHistory, lastLoginDate: now, rememberMeExpiry });
         
         setCurrentUser(updatedUser);
         resolve(updatedUser);
-      }, 1200); 
+      }, 250); 
     });
   };
 
@@ -1584,21 +1581,21 @@ export const AppProvider = ({ children }) => {
         
         setUsers(prev => [...prev, newUser]);
         resolve();
-      }, 1500); 
+      }, 300); 
     });
   };
 
   const logout = () => {
     if (currentUser?.email) {
-      const safeEmail = currentUser.email.replace(/\./g, ',');
+      const lowerSafeEmail = escapeEmail(currentUser.email);
       const db = getDatabase(firebaseApp);
       try {
-        onDisconnect(ref(db, `onlinePresence/${safeEmail}`)).cancel();
+        onDisconnect(ref(db, `onlinePresence/${lowerSafeEmail}`)).cancel();
       } catch {}
-      remove(ref(db, `onlinePresence/${safeEmail}`)).catch(() => {});
+      remove(ref(db, `onlinePresence/${lowerSafeEmail}`)).catch(() => {});
       setOnlineUsers(prev => {
         const next = { ...prev };
-        delete next[safeEmail];
+        delete next[lowerSafeEmail];
         return next;
       });
     }
@@ -1707,9 +1704,10 @@ export const AppProvider = ({ children }) => {
 
   const updateUserProfile = (email, firstName, lastName, profilePicture, robloxUsername) => {
     const safeEmail = email ? email.toLowerCase().trim() : currentUser.email;
+    const prevEmail = currentUser.email;
     const updatedUser = { ...currentUser, email: safeEmail, firstName, lastName, profilePicture, robloxUsername };
     setCurrentUser(updatedUser);
-    setUsers(prev => prev.map(u => u.email === currentUser.email ? updatedUser : u));
+    patchUserFields(prevEmail, { email: safeEmail, firstName, lastName, profilePicture, robloxUsername });
   };
 
   const toggleTheme = () => {
@@ -3192,17 +3190,23 @@ export const AppProvider = ({ children }) => {
   };
 
   const deleteChatMessage = async (msgId) => {
-    setChatMessages(prev => prev.filter(m => m.id !== msgId));
+    const targetMsg = (chatMessages || []).find(m => m.id === msgId);
+    setChatMessagesLocal(prev => (prev || []).filter(m => m.id !== msgId));
 
     try {
-      const chatRef = ref(db, 'chatMessages');
-      const snapshot = await get(chatRef);
-      if (snapshot.exists()) {
-        const data = snapshot.val();
-        const firebaseKey = Object.keys(data).find(key => data[key].id === msgId);
-        if (firebaseKey) {
-          await remove(ref(db, `chatMessages/${firebaseKey}`));
+      let firebaseKey = targetMsg?._firebaseKey;
+      if (!firebaseKey) {
+        const matchQuery = query(ref(db, 'chatMessages'), orderByChild('id'), equalTo(msgId));
+        const snapshot = await get(matchQuery);
+        if (snapshot.exists()) {
+          firebaseKey = Object.keys(snapshot.val())[0];
         }
+      }
+      if (firebaseKey) {
+        await remove(ref(db, `chatMessages/${firebaseKey}`));
+      }
+      if (targetMsg?.attachmentUrl && targetMsg.attachmentUrl.includes('firebasestorage')) {
+        deleteObject(storageRef(storage, targetMsg.attachmentUrl)).catch(() => {});
       }
     } catch (error) {
       console.error("Error deleting message from Firebase:", error);
@@ -3210,7 +3214,8 @@ export const AppProvider = ({ children }) => {
   };
 
   const addMessageReaction = async (msgId, emoji) => {
-    setChatMessages(prev => prev.map(m => {
+    const targetMsg = (chatMessages || []).find(m => m.id === msgId);
+    setChatMessagesLocal(prev => (prev || []).map(m => {
       if (m.id !== msgId) return m;
       const currentReactions = m.reactions || [];
       const userEmail = currentUser.email;
@@ -3238,76 +3243,46 @@ export const AppProvider = ({ children }) => {
     }));
 
     try {
-      const chatRef = ref(db, 'chatMessages');
-      const snapshot = await get(chatRef);
-      if (snapshot.exists()) {
-        const data = snapshot.val();
-        const firebaseKey = Object.keys(data).find(key => data[key].id === msgId);
-        
-        if (firebaseKey) {
-          const reactionRef = ref(db, `chatMessages/${firebaseKey}/reactions`);
-          await runTransaction(reactionRef, (currentReactions) => {
-            const reactions = currentReactions || [];
-            const userEmail = currentUser.email;
-            const existingIndex = reactions.findIndex(r => r.emoji === emoji);
-            let updatedReactions = [...reactions];
+      let firebaseKey = targetMsg?._firebaseKey;
+      if (!firebaseKey) {
+        const matchQuery = query(ref(db, 'chatMessages'), orderByChild('id'), equalTo(msgId));
+        const snapshot = await get(matchQuery);
+        if (snapshot.exists()) {
+          firebaseKey = Object.keys(snapshot.val())[0];
+        }
+      }
 
-            if (existingIndex >= 0) {
-              const reaction = updatedReactions[existingIndex];
-              if (reaction.users && reaction.users.includes(userEmail)) {
-                const updatedUsers = reaction.users.filter(u => u !== userEmail);
-                if (updatedUsers.length === 0) {
-                  updatedReactions.splice(existingIndex, 1);
-                } else {
-                  updatedReactions[existingIndex] = { ...reaction, users: updatedUsers, count: updatedUsers.length };
-                }
+      if (firebaseKey) {
+        const reactionRef = ref(db, `chatMessages/${firebaseKey}/reactions`);
+        await runTransaction(reactionRef, (currentReactions) => {
+          const reactions = currentReactions || [];
+          const userEmail = currentUser.email;
+          const existingIndex = reactions.findIndex(r => r.emoji === emoji);
+          let updatedReactions = [...reactions];
+
+          if (existingIndex >= 0) {
+            const reaction = updatedReactions[existingIndex];
+            if (reaction.users && reaction.users.includes(userEmail)) {
+              const updatedUsers = reaction.users.filter(u => u !== userEmail);
+              if (updatedUsers.length === 0) {
+                updatedReactions.splice(existingIndex, 1);
               } else {
-                const updatedUsers = [...(reaction.users || []), userEmail];
                 updatedReactions[existingIndex] = { ...reaction, users: updatedUsers, count: updatedUsers.length };
               }
             } else {
-              updatedReactions.push({ emoji, count: 1, users: [userEmail] });
+              const updatedUsers = [...(reaction.users || []), userEmail];
+              updatedReactions[existingIndex] = { ...reaction, users: updatedUsers, count: updatedUsers.length };
             }
-            return updatedReactions;
-          });
-        }
+          } else {
+            updatedReactions.push({ emoji, count: 1, users: [userEmail] });
+          }
+          return updatedReactions;
+        });
       }
     } catch (error) {
       console.error("Error updating reaction in Firebase:", error);
     }
   };
-
-useEffect(() => {
-    if (!db) return;
-
-    const chatRef = ref(db, 'chatMessages');
-    
-    const unsubscribe = onValue(chatRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        const loadedMessages = Object.keys(data).map(key => ({
-          ...data[key]
-        }));
-        
-        loadedMessages.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-        
-        setChatMessages(prev => {
-          if (JSON.stringify(prev) === JSON.stringify(loadedMessages)) {
-            return prev; 
-          }
-          return loadedMessages;
-        });
-      } else {
-        setChatMessages(prev => prev.length === 0 ? prev : []);
-      }
-}, (error) => {
-      console.error("Firebase listener error:", error);
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, []); 
 
   const addAnnouncement = (annData) => {
     const newAnn = {

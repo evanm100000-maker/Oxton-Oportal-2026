@@ -75,7 +75,7 @@ const DashboardClockWidget = React.memo(function DashboardClockWidget({ showCloc
   if (!showClockBattery) return null;
 
   return (
-    <div className="dashboard-clock-widget" style={{ position: 'absolute', top: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '16px', color: 'var(--color-text-main)', fontSize: '0.95rem', fontWeight: '600', letterSpacing: '-0.2px', border: '1px solid var(--color-border)', background: 'var(--color-bg-card)', padding: '8px 16px', borderRadius: '12px', zIndex: 10, backdropFilter: 'blur(20px)', boxShadow: '0 4px 16px rgba(0,0,0,0.08)' }}>
+    <div className="dashboard-clock-widget" style={{ position: 'absolute', top: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '16px', color: 'var(--color-text-main)', fontSize: '0.95rem', fontWeight: '600', letterSpacing: '-0.2px', border: '1px solid var(--color-border)', background: 'var(--color-bg-elevated)', padding: '8px 16px', borderRadius: '12px', zIndex: 10, boxShadow: '0 6px 18px rgba(2, 6, 23, 0.25)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <Clock size={18} />
         <span>
@@ -535,31 +535,8 @@ export default function Dashboard() {
 
   const navItems = navGroups.flatMap(group => group.items);
 
-  // Framer Motion Animation Settings
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.045,
-        delayChildren: 0.04
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { 
-      y: 20,
-      opacity: 0,
-    },
-    show: { 
-      y: 0, 
-      opacity: 1,
-      transition: { 
-        duration: 0.2
-      }
-    }
-  };
+  // Snappy GPU-Only Transition Settings
+  const pageEase = [0.22, 1, 0.36, 1];
 
   const renderActiveComponent = () => {
     if (activeTab === 'admin') {
@@ -798,19 +775,14 @@ export default function Dashboard() {
           {activeTab === 'home' ? (
             <motion.div 
               key="home"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: 0.2 }}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: pageEase }}
               style={styles.homeContainer}
             >
             {/* Header Greeting */}
-            <motion.div
-              initial={{ y: -80, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 180, damping: 22 }}
-              style={styles.greetingHeader}
-            >
+            <div style={styles.greetingHeader}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '8px', justifyContent: 'space-between' }}>
                 <h1 style={{ ...styles.greetingText, marginBottom: 0 }}>
                   {(() => {
@@ -834,7 +806,7 @@ export default function Dashboard() {
                   {currentUser.bronzeMedals > 0 && <span style={{ color: '#b45309', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 'bold' }}><Award size={16}/> {currentUser.bronzeMedals}</span>}
                 </div>
               )}
-            </motion.div>
+            </div>
 
             <div style={styles.groupSectionsWrapper}>
               {navGroups.map((group) => {
@@ -858,11 +830,8 @@ export default function Dashboard() {
                       </div>
                     </div>
 
-                    <motion.div 
+                    <div 
                       key={`dashboard-card-grid-${group.id}`}
-                      variants={containerVariants}
-                      initial="hidden"
-                      animate="show"
                       style={styles.cardGrid}
                       className="dashboard-card-grid"
                     >
@@ -874,20 +843,19 @@ export default function Dashboard() {
                           (item.id === 'admin' && (pageConfig.adminPanel === false || pageConfig.admin === false))
                         );
                         return (
-                          <motion.div
+                          <div
                             key={item.id}
-                            variants={itemVariants}
                             onClick={() => item.id === 'infractions' ? reviewInfractions() : setActiveTab(item.id)}
                             className={`glass-panel interactive-card ${isAdminCard ? 'admin-special-card' : ''}`}
                             style={{
                               ...styles.menuCard,
-                              ...(isAdminCard ? { border: '1px dashed rgba(6, 182, 212, 0.4)' } : {}),
+                              ...(isAdminCard ? { border: '1px dashed rgba(56, 189, 248, 0.45)' } : {}),
                               ...(isPageDisabled ? { opacity: 0.7, border: '1px solid rgba(239, 68, 68, 0.25)' } : {})
                             }}
                           >
                             <div style={{ 
                               ...styles.cardIconWrapper, 
-                              backgroundColor: isPageDisabled ? 'rgba(239, 68, 68, 0.12)' : (isAdminCard ? 'rgba(6, 182, 212, 0.15)' : `${item.color}15`), 
+                              backgroundColor: isPageDisabled ? 'rgba(239, 68, 68, 0.12)' : (isAdminCard ? 'rgba(56, 189, 248, 0.15)' : `${item.color}18`), 
                               position: 'relative' 
                             }}>
                               <Icon size={24} color={isPageDisabled ? '#ef4444' : item.color} />
@@ -901,7 +869,7 @@ export default function Dashboard() {
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                                 <h3 style={{ 
                                   ...styles.cardTitle,
-                                  ...(isAdminCard ? { color: '#22d3ee' } : {})
+                                  ...(isAdminCard ? { color: '#38bdf8' } : {})
                                 }}>
                                   {item.title}
                                 </h3>
@@ -913,10 +881,10 @@ export default function Dashboard() {
                               </div>
                               <p style={styles.cardDescription}>{item.description}</p>
                             </div>
-                          </motion.div>
+                          </div>
                         );
                       })}
-                    </motion.div>
+                    </div>
                   </section>
                 );
               })}
@@ -926,10 +894,10 @@ export default function Dashboard() {
           /* Sub-pages Container */
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: pageEase }}
           >
             <div style={styles.backBar}>
               <button onClick={() => setActiveTab('home')} className="btn-secondary" style={styles.backBtn}>
@@ -943,17 +911,14 @@ export default function Dashboard() {
               </div>
             </div>
             
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
+            <div
               style={styles.pageCard}
               className="glass-panel"
             >
               <React.Suspense fallback={<TabLoadingFallback />}>
                 {renderActiveComponent()}
               </React.Suspense>
-            </motion.div>
+            </div>
           </motion.div>
           )}
         </AnimatePresence>

@@ -46,8 +46,8 @@ export default function FlightLogs() {
     try {
       let finalPhotoProof = photoProof;
       if (photoProof.startsWith('data:image')) {
-        // Compress image to avoid massive payloads
-        finalPhotoProof = await compressImage(photoProof, 800, 0.6);
+        // Compress image aggressively (WebP when supported) to minimize Firebase DB storage
+        finalPhotoProof = await compressImage(photoProof, 640, 0.55);
       }
 
       submitFlightLog({

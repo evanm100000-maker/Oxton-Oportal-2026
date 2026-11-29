@@ -4,6 +4,7 @@ import { useCall } from '../context/CallContext';
 import { Send, ShieldAlert, Users, MessageSquare, Globe, Reply, Trash2, Flag, Smile, X, Image as ImageIcon, Paperclip, Plus, Phone, PhoneCall, UserPlus, LogOut } from 'lucide-react';
 import { storage } from "../firebase";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
+import { compressImageToBlob } from '../utils/compressImage';
 
 // Helper to robustly parse timestamps into reader's local Date object
 export const parseMessageDate = (timestamp) => {
@@ -120,8 +121,26 @@ export default function StaffChat() {
     if (attachment) {
       setIsUploading(true);
       try {
-        const fileRef = storageRef(storage, `chat_attachments/${Date.now()}_${attachment.name}`);
-        const snapshot = await uploadBytes(fileRef, attachment);
+        let uploadPayload = attachment;
+        let fileExt = (attachment.name?.split('.').pop() || 'jpg').toLowerCase();
+        let metadata = { cacheControl: 'public,max-age=31536000' };
+
+        if (attachment.type?.startsWith('image/')) {
+          const compressed = await compressImageToBlob(attachment, 1024, 0.65);
+          uploadPayload = compressed.blob;
+          fileExt = compressed.ext;
+          metadata = {
+            contentType: compressed.mimeType,
+            cacheControl: 'public,max-age=31536000'
+          };
+        }
+
+        const safeBaseName = (attachment.name || 'attachment')
+          .replace(/\.[^.]+$/, '')
+          .replace(/[^a-zA-Z0-9_-]/g, '_')
+          .slice(0, 40);
+        const fileRef = storageRef(storage, `chat_attachments/${Date.now()}_${safeBaseName}.${fileExt}`);
+        const snapshot = await uploadBytes(fileRef, uploadPayload, metadata);
         attachmentUrl = await getDownloadURL(snapshot.ref);
       } catch (err) {
         console.error("Upload failed", err);
@@ -571,7 +590,7 @@ export default function StaffChat() {
                   
                   {msg.attachmentUrl && (
                     <div style={{ marginTop: '8px', maxWidth: '300px', borderRadius: '8px', overflow: 'hidden' }}>
-                      <img src={msg.attachmentUrl} alt="Attachment" style={{ width: '100%', display: 'block' }} />
+                      <img src={msg.attachmentUrl} alt="Attachment" loading="lazy" decoding="async" style={{ width: '100%', display: 'block' }} />
                     </div>
                   )}
 
