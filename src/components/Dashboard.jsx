@@ -5,7 +5,7 @@ import {
   Plane, ClipboardList, Calendar, FileText, 
   AlertTriangle, Slash, Settings, LogOut, ArrowLeft, User, Trophy, Medal, Award, MessageSquare, Eye,
   Activity, CheckSquare, LifeBuoy, BarChart2, Megaphone, Bell, BellOff, Battery, BatteryCharging, BatteryFull, BatteryMedium, BatteryLow, BatteryWarning, Clock,
-  GraduationCap, Phone
+  GraduationCap, Phone, ShieldCheck
 } from 'lucide-react';
 
 import { formatCustomLongDate } from '../utils/timeUtils';
@@ -20,6 +20,7 @@ const SupportTickets = React.lazy(() => import('./SupportTickets'));
 const Analytics = React.lazy(() => import('./Analytics'));
 const LeaveOfAbsence = React.lazy(() => import('./LeaveOfAbsence'));
 const Documents = React.lazy(() => import('./Documents'));
+const Policies = React.lazy(() => import('./Policies'));
 const Reports = React.lazy(() => import('./Reports'));
 const Infractions = React.lazy(() => import('./Infractions'));
 const AdminPanel = React.lazy(() => import('./AdminPanel'));
@@ -126,6 +127,7 @@ const tabToPath = {
   allocation: '/allocation-requests',
   loa: '/loa',
   documents: '/documents',
+  policies: '/policies',
   analytics: '/analytics',
   infractions: '/infractions',
   admin: '/admin'
@@ -483,6 +485,14 @@ export default function Dashboard() {
           color: '#1e40af',
           component: Documents,
           badgeCount: unreadDocumentsCount
+        },
+        {
+          id: 'policies',
+          title: 'Policies',
+          description: 'View official Luma Airways policies and staff guidelines.',
+          icon: ShieldCheck,
+          color: '#6366f1',
+          component: Policies
         },
         {
           id: 'reports',

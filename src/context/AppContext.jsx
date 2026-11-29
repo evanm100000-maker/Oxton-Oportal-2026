@@ -163,6 +163,7 @@ const initialPageConfig = {
   tickets: true,
   infractions: true,
   documents: true,
+  policies: true,
   reports: true,
   adminPanel: true,
   analytics: true,
