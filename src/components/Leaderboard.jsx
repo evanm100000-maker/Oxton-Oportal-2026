@@ -36,77 +36,23 @@ export default function Leaderboard() {
     .sort((a, b) => (b.points || 0) - (a.points || 0));
 
   const displayedUsers = showAll ? sortedUsers : sortedUsers.slice(0, 10);
-  const topThree = sortedUsers.slice(0, 3);
 
   return (
     <div style={styles.container}>
-      <div className="portal-header">
-        <div className="portal-header-left">
-          <div className="portal-header-icon" style={{ background: 'rgba(245, 158, 11, 0.16)', border: '1px solid rgba(245, 158, 11, 0.35)', color: '#f59e0b' }}>
-            <Trophy size={22} />
-          </div>
-          <div>
-            <h3 className="portal-header-title">Staff of the Week</h3>
-            <p className="portal-header-sub">Recognizing our most dedicated staff based on approved flight logs and admin awards.</p>
-          </div>
-        </div>
+      <div style={styles.header}>
+        <Trophy size={32} color="#f59e0b" style={{ marginBottom: '10px' }} />
+        <h2 style={styles.title}>Staff of the Week</h2>
+        <p style={styles.subtitle}>
+          Recognizing our most dedicated staff based on approved flight logs and admin awards.
+        </p>
         {applicationConfig?.nextPointResetDate && (
-          <span className="badge badge-pending">
-            Reset In: {timeLeft.days}d {timeLeft.hours}h {timeLeft.minutes}m
-          </span>
+          <div style={{ marginTop: '12px', display: 'inline-block', background: 'rgba(245, 158, 11, 0.1)', padding: '6px 16px', borderRadius: '20px', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
+            <span style={{ fontSize: '0.9rem', color: '#f59e0b', fontWeight: '600' }}>
+              Points Reset In: {timeLeft.days}d {timeLeft.hours}h {timeLeft.minutes}m
+            </span>
+          </div>
         )}
       </div>
-
-      {/* Top 3 Podium Showcase */}
-      {topThree.length > 0 && (
-        <div style={styles.podiumGrid}>
-          {topThree.map((user, idx) => {
-            const medalMeta = idx === 0
-              ? { label: '1st Place', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.42)', Icon: Trophy }
-              : idx === 1
-                ? { label: '2nd Place', color: '#94a3b8', bg: 'rgba(148, 163, 184, 0.12)', border: 'rgba(148, 163, 184, 0.38)', Icon: Medal }
-                : { label: '3rd Place', color: '#d97706', bg: 'rgba(217, 119, 6, 0.12)', border: 'rgba(217, 119, 6, 0.38)', Icon: Award };
-            const PodiumIcon = medalMeta.Icon;
-            return (
-              <div
-                key={`podium-${user.email}`}
-                className="glass-panel interactive-card"
-                style={{
-                  padding: '20px',
-                  borderRadius: '16px',
-                  border: `1px solid ${medalMeta.border}`,
-                  background: `linear-gradient(180deg, ${medalMeta.bg} 0%, var(--color-bg-card) 100%)`,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  textAlign: 'center',
-                  gap: '10px'
-                }}
-              >
-                <span style={{ fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.06em', color: medalMeta.color, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <PodiumIcon size={14} /> {medalMeta.label}
-                </span>
-                {user.profilePicture ? (
-                  <img src={user.profilePicture} alt={user.firstName} style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: `2px solid ${medalMeta.color}` }} />
-                ) : (
-                  <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: medalMeta.bg, border: `2px solid ${medalMeta.color}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <User size={24} color={medalMeta.color} />
-                  </div>
-                )}
-                <div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: '800', color: 'var(--color-text-main)' }}>
-                    {user.firstName} {user.lastName}
-                  </div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>@{user.robloxUsername}</div>
-                </div>
-                <div style={{ padding: '4px 12px', borderRadius: '999px', background: medalMeta.bg, border: `1px solid ${medalMeta.border}`, color: medalMeta.color, fontWeight: '800', fontSize: '0.92rem' }}>
-                  {user.points || 0} pts
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
 
       <div style={styles.list}>
         {displayedUsers.map((user, index) => {
@@ -129,10 +75,12 @@ export default function Leaderboard() {
           return (
             <div 
               key={user.email} 
-              className={`glass-panel interactive-card ${index === 0 ? 'glass-panel-glow' : ''}`}
+              className={`glass-panel ${index === 0 ? 'glass-panel-glow slam-element' : ''}`}
               style={{
                 ...styles.card,
-                border: index === 0 ? '1px solid rgba(245, 158, 11, 0.42)' : undefined
+                transform: index === 0 ? 'scale(1.02)' : 'none',
+                border: index === 0 ? '1px solid rgba(245, 158, 11, 0.4)' : undefined,
+                boxShadow: index === 0 ? '0 10px 30px rgba(245, 158, 11, 0.15)' : undefined
               }}
             >
               <div style={styles.rankBadge}>
@@ -188,7 +136,7 @@ export default function Leaderboard() {
         )}
       </div>
 
-      <div style={{...styles.card, marginTop: '24px', padding: '24px', border: '1px solid var(--color-border)', display: 'block'}} className="glass-panel">
+      <div style={{...styles.card, marginTop: '32px', padding: '24px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)'}} className="glass-panel">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', color: 'var(--color-text-main)' }}>
           <Info size={20} color="var(--color-primary)" />
           <h3 style={{ margin: 0, fontSize: '1.1rem' }}>How Points Work</h3>
@@ -222,7 +170,7 @@ export default function Leaderboard() {
           </div>
         </div>
 
-        <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--color-border)', color: 'var(--color-text-muted)', fontSize: '0.85rem', textAlign: 'center' }}>
+        <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.05)', color: 'var(--color-text-muted)', fontSize: '0.85rem', textAlign: 'center' }}>
           <em>Note: You can earn additional points from admins.</em>
         </div>
       </div>
@@ -252,11 +200,6 @@ const styles = {
     fontSize: '1rem',
     color: 'var(--color-text-muted)',
     marginTop: '8px',
-  },
-  podiumGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-    gap: '14px',
   },
   list: {
     display: 'flex',
@@ -298,7 +241,7 @@ const styles = {
     width: '48px',
     height: '48px',
     borderRadius: '50%',
-    background: 'rgba(148, 163, 184, 0.1)',
+    background: 'rgba(255, 255, 255, 0.05)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -321,7 +264,7 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-end',
-    background: 'rgba(148, 163, 184, 0.08)',
+    background: 'rgba(0, 0, 0, 0.2)',
     padding: '8px 16px',
     borderRadius: '12px',
     border: '1px solid var(--color-border)',

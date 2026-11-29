@@ -5,7 +5,7 @@ import {
   Plane, ClipboardList, Calendar, FileText, 
   AlertTriangle, Slash, Settings, LogOut, ArrowLeft, User, Trophy, Medal, Award, MessageSquare, Eye,
   Activity, CheckSquare, LifeBuoy, BarChart2, Megaphone, Bell, BellOff, Battery, BatteryCharging, BatteryFull, BatteryMedium, BatteryLow, BatteryWarning, Clock,
-  GraduationCap, Phone, ShieldCheck, ChevronRight
+  GraduationCap, Phone, ShieldCheck
 } from 'lucide-react';
 
 import { formatCustomLongDate } from '../utils/timeUtils';
@@ -781,79 +781,31 @@ export default function Dashboard() {
               transition={{ duration: 0.16, ease: pageEase }}
               style={styles.homeContainer}
             >
-            {/* Executive Home Hero Banner */}
-            <div className="home-hero-banner">
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                    <h1 style={{ ...styles.greetingText, marginBottom: 0 }}>
-                      {(() => {
-                        const hour = new Date().getHours();
-                        if (hour >= 6 && hour < 12) return 'Morning';
-                        if (hour >= 12 && hour < 18) return 'Afternoon';
-                        if (hour >= 18 && hour < 21) return 'Evening';
-                        return 'Night';
-                      })()}, {currentUser.firstName}!
-                    </h1>
-                    {currentUser.customRole && (
-                      <span className="badge badge-admin">{currentUser.customRole}</span>
-                    )}
-                  </div>
-                  <p style={{ ...styles.greetingSub, marginTop: '4px' }}>
-                    Welcome to Oxton Oportal — your central command hub to coordinate flights, log reports, and manage staff operations.
-                  </p>
+            {/* Header Greeting */}
+            <div style={styles.greetingHeader}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '8px', justifyContent: 'space-between' }}>
+                <h1 style={{ ...styles.greetingText, marginBottom: 0 }}>
+                  {(() => {
+                    const hour = new Date().getHours();
+                    if (hour >= 6 && hour < 12) return 'Morning';
+                    if (hour >= 12 && hour < 18) return 'Afternoon';
+                    if (hour >= 18 && hour < 21) return 'Evening';
+                    return 'Night';
+                  })()}, {currentUser.firstName}!
+                </h1>
+              </div>
+              <p style={{ ...styles.greetingSub, marginTop: '8px' }}>
+                Welcome to Oxton Oportal, your central command hub to coordinate flights, log reports, and manage staff operations.
+              </p>
+              
+              {(currentUser.goldMedals > 0 || currentUser.silverMedals > 0 || currentUser.bronzeMedals > 0) && (
+                <div style={{ display: 'flex', gap: '12px', marginTop: '16px', background: 'var(--color-bg-card)', padding: '10px 16px', borderRadius: '12px', width: 'fit-content', border: '1px solid var(--color-border)' }}>
+                  <div style={{ color: 'var(--color-text-main)', fontSize: '0.9rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', marginRight: '8px' }}>Star of the Week Medals:</div>
+                  {currentUser.goldMedals > 0 && <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 'bold' }}><Trophy size={16}/> {currentUser.goldMedals}</span>}
+                  {currentUser.silverMedals > 0 && <span style={{ color: '#9ca3af', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 'bold' }}><Medal size={16}/> {currentUser.silverMedals}</span>}
+                  {currentUser.bronzeMedals > 0 && <span style={{ color: '#b45309', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 'bold' }}><Award size={16}/> {currentUser.bronzeMedals}</span>}
                 </div>
-
-                {(currentUser.goldMedals > 0 || currentUser.silverMedals > 0 || currentUser.bronzeMedals > 0) && (
-                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center', background: 'rgba(13, 21, 41, 0.55)', padding: '10px 14px', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                    <span style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Medals</span>
-                    {currentUser.goldMedals > 0 && <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 'bold' }}><Trophy size={16}/> {currentUser.goldMedals}</span>}
-                    {currentUser.silverMedals > 0 && <span style={{ color: '#9ca3af', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 'bold' }}><Medal size={16}/> {currentUser.silverMedals}</span>}
-                    {currentUser.bronzeMedals > 0 && <span style={{ color: '#b45309', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 'bold' }}><Award size={16}/> {currentUser.bronzeMedals}</span>}
-                  </div>
-                )}
-              </div>
-
-              <div className="home-kpi-grid">
-                {[
-                  { tab: 'allocation', label: 'Scheduled Flights', value: Array.isArray(flights) ? flights.length : 0, icon: Plane, color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' },
-                  { tab: 'tasks', label: 'Pending Tasks', value: pendingTasksCount, icon: CheckSquare, color: '#14b8a6', bg: 'rgba(20, 184, 166, 0.14)' },
-                  { tab: 'staffChat', label: 'Unread Messages', value: unreadChatCount, icon: MessageSquare, color: '#818cf8', bg: 'rgba(129, 140, 248, 0.14)' },
-                  { tab: 'performance', label: 'Flight Quota', value: `${userCompletedFlights} / ${quotaTarget}`, icon: Activity, color: isQuotaFull ? '#10b981' : '#f59e0b', bg: isQuotaFull ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.14)' }
-                ].map((kpi) => {
-                  const KpiIcon = kpi.icon;
-                  return (
-                    <button
-                      key={kpi.tab}
-                      type="button"
-                      onClick={() => setActiveTab(kpi.tab)}
-                      className="home-kpi-card"
-                    >
-                      <div style={{
-                        width: '38px',
-                        height: '38px',
-                        borderRadius: '10px',
-                        background: kpi.bg,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0
-                      }}>
-                        <KpiIcon size={18} color={kpi.color} />
-                      </div>
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontSize: '1.2rem', fontWeight: '800', lineHeight: 1.15, color: 'var(--color-text-main)' }}>
-                          {kpi.value}
-                        </div>
-                        <div style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                          {kpi.label}
-                        </div>
-                      </div>
-                      <ChevronRight size={15} color="var(--color-text-muted)" style={{ opacity: 0.6, flexShrink: 0 }} />
-                    </button>
-                  );
-                })}
-              </div>
+              )}
             </div>
 
             <div style={styles.groupSectionsWrapper}>
@@ -947,88 +899,17 @@ export default function Dashboard() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16, ease: pageEase }}
           >
-            {(() => {
-              const isFlightReg = activeTab === 'flightRegister' || activeTab === 'logs' || activeTab === 'register';
-              const activeGroup = navGroups.find(g => g.items.some(i => i.id === activeTab || i.alias === activeTab));
-              const activeItem = navItems.find(i => i.id === activeTab || i.alias === activeTab);
-              const ActiveIcon = isFlightReg ? ClipboardList : (activeItem?.icon || Plane);
-              const accentColor = isFlightReg ? '#10b981' : (activeItem?.color || '#6366f1');
-              const pageTitle = activeTab === 'admin'
-                ? 'Admin Control Center'
-                : (isFlightReg ? 'Flight Register' : activeItem?.title);
-              const pageDesc = activeTab === 'admin'
-                ? 'Executive oversight, staff approvals, schedules, consequences, and system controls.'
-                : (isFlightReg ? 'Record and submit official flight attendance registers.' : activeItem?.description);
-
-              if (activeTab === 'admin') {
-                return (
-                  <div style={styles.backBar}>
-                    <button onClick={() => setActiveTab('home')} className="btn-secondary" style={styles.backBtn}>
-                      <ArrowLeft size={16} />
-                      <span>Return to Dashboard</span>
-                    </button>
-                  </div>
-                );
-              }
-
-              return (
-                <div className="page-hero-header">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0 }}>
-                      <div style={{
-                        width: '44px',
-                        height: '44px',
-                        borderRadius: '12px',
-                        background: `${accentColor}20`,
-                        border: `1px solid ${accentColor}45`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0
-                      }}>
-                        <ActiveIcon size={22} color={accentColor} />
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <h2 style={{ ...styles.pageTitle, margin: 0 }}>{pageTitle}</h2>
-                        {pageDesc && (
-                          <p style={{ margin: '2px 0 0 0', fontSize: '0.84rem', color: 'var(--color-text-muted)' }}>
-                            {pageDesc}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <button onClick={() => setActiveTab('home')} className="btn-secondary" style={styles.backBtn}>
-                      <ArrowLeft size={16} />
-                      <span>Return to Dashboard</span>
-                    </button>
-                  </div>
-
-                  {activeGroup && activeGroup.items.length > 1 && (
-                    <div className="page-sibling-bar">
-                      <span style={{ fontSize: '0.72rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-text-muted)', marginRight: '4px' }}>
-                        {activeGroup.title}:
-                      </span>
-                      {activeGroup.items.map((sib) => {
-                        const SibIcon = sib.icon;
-                        const isCurrent = sib.id === activeTab || sib.alias === activeTab;
-                        return (
-                          <button
-                            key={sib.id}
-                            type="button"
-                            onClick={() => sib.id === 'infractions' ? reviewInfractions() : setActiveTab(sib.id)}
-                            className={`page-sibling-pill ${isCurrent ? 'is-active' : ''}`}
-                          >
-                            <SibIcon size={13} color={isCurrent ? '#818cf8' : sib.color} />
-                            <span>{sib.title}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
+            <div style={styles.backBar}>
+              <button onClick={() => setActiveTab('home')} className="btn-secondary" style={styles.backBtn}>
+                <ArrowLeft size={16} />
+                <span>Return to Dashboard</span>
+              </button>
+              <div style={styles.pageTitleContainer}>
+                <h2 style={styles.pageTitle}>
+                  {activeTab === 'admin' ? 'Admin Control Center' : (activeTab === 'flightRegister' || activeTab === 'logs' || activeTab === 'register' ? 'Flight Register' : navItems.find(i => i.id === activeTab)?.title)}
+                </h2>
+              </div>
+            </div>
             
             <div
               style={styles.pageCard}

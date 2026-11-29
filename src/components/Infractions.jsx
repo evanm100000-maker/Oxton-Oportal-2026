@@ -617,47 +617,47 @@ export default function Infractions() {
         </div>
       )}
 
-      {/* Header & Admin Tab Switcher */}
-      <div className="portal-header">
-        <div className="portal-header-left">
-          <div className="portal-header-icon" style={{ background: 'rgba(239, 68, 68, 0.16)', border: '1px solid rgba(239, 68, 68, 0.35)', color: '#f87171' }}>
-            <ShieldAlert size={22} />
-          </div>
-          <div>
-            <h3 className="portal-header-title">Consequences &amp; Appeals</h3>
-            <p className="portal-header-sub">Monitor point standing, upcoming sanctions, and official disciplinary records.</p>
-          </div>
-        </div>
-        {isAdminOrMod && (
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div className="portal-tabs">
-              <button
-                type="button"
-                onClick={() => setActiveTab('my')}
-                className={`portal-tab-btn ${activeTab === 'my' ? 'is-active' : ''}`}
-              >
-                <ShieldCheck size={15} />
-                <span>My Consequences</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('all')}
-                className={`portal-tab-btn ${activeTab === 'all' ? 'is-active' : ''}`}
-              >
-                <History size={15} />
-                <span>All Staff ({safeInfractions.length})</span>
-                {pendingAppealsCount > 0 && (
-                  <span style={styles.pendingAppealCounter}>{pendingAppealsCount} Pending</span>
-                )}
-              </button>
-            </div>
-            <button type="button" onClick={() => setShowLogModal(true)} className="btn-danger" style={styles.logNewBtn}>
-              <Plus size={16} />
-              <span>Log Consequence</span>
+      {/* Admin Tab Switcher + Log Action */}
+      {isAdminOrMod && (
+        <div style={styles.tabHeader}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setActiveTab('my')}
+              style={{
+                ...styles.tabBtn,
+                background: activeTab === 'my' ? 'rgba(59, 130, 246, 0.16)' : 'rgba(255,255,255,0.03)',
+                borderColor: activeTab === 'my' ? 'rgba(59, 130, 246, 0.5)' : 'rgba(255,255,255,0.08)',
+                color: activeTab === 'my' ? '#ffffff' : '#94a3b8',
+              }}
+            >
+              <ShieldCheck size={16} />
+              <span>My Consequences</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('all')}
+              style={{
+                ...styles.tabBtn,
+                background: activeTab === 'all' ? 'rgba(59, 130, 246, 0.16)' : 'rgba(255,255,255,0.03)',
+                borderColor: activeTab === 'all' ? 'rgba(59, 130, 246, 0.5)' : 'rgba(255,255,255,0.08)',
+                color: activeTab === 'all' ? '#ffffff' : '#94a3b8',
+              }}
+            >
+              <History size={16} />
+              <span>All Staff Consequences ({safeInfractions.length})</span>
+              {pendingAppealsCount > 0 && (
+                <span style={styles.pendingAppealCounter}>{pendingAppealsCount} Pending Appeal{pendingAppealsCount === 1 ? '' : 's'}</span>
+              )}
             </button>
           </div>
-        )}
-      </div>
+
+          <button type="button" onClick={() => setShowLogModal(true)} className="btn-danger" style={styles.logNewBtn}>
+            <Plus size={16} />
+            <span>Log Consequence</span>
+          </button>
+        </div>
+      )}
 
       {/* MY CONSEQUENCES TAB */}
       {(!isAdminOrMod || activeTab === 'my') && (
@@ -890,7 +890,7 @@ export default function Infractions() {
               />
             </div>
 
-            <div className="portal-tabs" style={{ flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               {[
                 { id: 'all', label: `All (${safeInfractions.length})` },
                 { id: 'pending_appeals', label: `Pending Appeals (${pendingAppealsCount})` },
@@ -907,8 +907,12 @@ export default function Infractions() {
                     key={f.id}
                     type="button"
                     onClick={() => setTierFilter(f.id)}
-                    className={`portal-tab-btn ${isActive ? 'is-active' : ''}`}
-                    style={{ padding: '7px 12px', fontSize: '0.78rem' }}
+                    style={{
+                      ...styles.filterChip,
+                      background: isActive ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255,255,255,0.03)',
+                      borderColor: isActive ? '#3b82f6' : 'rgba(255,255,255,0.1)',
+                      color: isActive ? '#ffffff' : '#94a3b8',
+                    }}
                   >
                     {f.label}
                   </button>
@@ -1049,10 +1053,10 @@ const styles = {
     gap: '18px',
   },
   standingCard: {
-    background: 'var(--color-bg-card)',
-    border: '1px solid var(--color-border)',
-    borderRadius: '16px',
-    padding: '22px',
+    background: 'rgba(15, 23, 42, 0.65)',
+    border: '1px solid rgba(255, 255, 255, 0.08)',
+    borderRadius: '14px',
+    padding: '20px',
     display: 'flex',
     flexDirection: 'column',
     gap: '18px',
@@ -1091,7 +1095,7 @@ const styles = {
   progressTrack: {
     width: '100%',
     height: '8px',
-    background: 'rgba(148, 163, 184, 0.16)',
+    background: 'rgba(255, 255, 255, 0.08)',
     borderRadius: '999px',
     overflow: 'hidden',
   },
@@ -1101,8 +1105,8 @@ const styles = {
     gap: '10px',
   },
   tierTile: {
-    background: 'rgba(148, 163, 184, 0.08)',
-    border: '1px solid var(--color-border)',
+    background: 'rgba(255, 255, 255, 0.03)',
+    border: '1px solid rgba(255, 255, 255, 0.07)',
     borderRadius: '10px',
     padding: '12px 14px',
     display: 'flex',
@@ -1133,14 +1137,14 @@ const styles = {
     color: '#94a3b8',
   },
   upcomingCard: {
-    background: 'var(--color-bg-card)',
-    border: '1px solid var(--color-border)',
-    borderRadius: '16px',
+    background: 'rgba(15, 23, 42, 0.65)',
+    border: '1px solid rgba(255, 255, 255, 0.08)',
+    borderRadius: '14px',
     overflow: 'hidden',
   },
   upcomingHeader: {
     padding: '13px 18px',
-    borderBottom: '1px solid var(--color-border)',
+    borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -1240,9 +1244,9 @@ const styles = {
     gap: '12px',
   },
   card: {
-    background: 'var(--color-bg-card)',
-    border: '1px solid var(--color-border)',
-    borderRadius: '14px',
+    background: 'rgba(15, 23, 42, 0.7)',
+    border: '1px solid rgba(255, 255, 255, 0.08)',
+    borderRadius: '12px',
     padding: '18px 20px',
     display: 'flex',
     flexDirection: 'column',
@@ -1339,7 +1343,7 @@ const styles = {
   reasonText: {
     margin: 0,
     fontSize: '0.94rem',
-    color: 'var(--color-text-main)',
+    color: '#e2e8f0',
     lineHeight: '1.55',
     whiteSpace: 'pre-wrap',
   },
@@ -1440,9 +1444,9 @@ const styles = {
     justifyContent: 'center',
     gap: '10px',
     padding: '44px 16px',
-    background: 'var(--color-bg-card)',
-    border: '1px dashed var(--color-border)',
-    borderRadius: '14px',
+    background: 'rgba(15, 23, 42, 0.45)',
+    border: '1px solid rgba(255, 255, 255, 0.06)',
+    borderRadius: '12px',
   },
   emptyText: {
     margin: 0,

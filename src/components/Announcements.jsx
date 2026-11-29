@@ -120,10 +120,9 @@ const styles = {
     fontSize: '0.75rem',
     fontWeight: '700',
     textTransform: 'uppercase',
-    padding: '4px 10px',
-    borderRadius: '999px',
-    background: 'rgba(148, 163, 184, 0.12)',
-    border: '1px solid var(--color-border)',
+    padding: '4px 8px',
+    borderRadius: '6px',
+    background: 'rgba(0,0,0,0.3)',
     color: 'var(--color-text-main)',
   },
   emptyState: {
@@ -137,12 +136,12 @@ const styles = {
   },
   countdownBox: {
     display: 'flex',
-    gap: '10px',
+    gap: '12px',
     marginTop: '16px',
     padding: '12px',
-    background: 'rgba(148, 163, 184, 0.08)',
-    borderRadius: '12px',
-    border: '1px solid var(--color-border)',
+    background: 'rgba(0,0,0,0.2)',
+    borderRadius: '8px',
+    border: '1px solid rgba(255,255,255,0.05)',
     width: 'fit-content'
   },
   countdownUnit: {
@@ -150,11 +149,10 @@ const styles = {
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    background: 'rgba(148, 163, 184, 0.1)',
-    border: '1px solid var(--color-border)',
+    background: 'rgba(255,255,255,0.05)',
     padding: '8px 12px',
-    borderRadius: '8px',
-    minWidth: '52px',
+    borderRadius: '6px',
+    minWidth: '50px',
   },
   countdownSpan: {
     fontSize: '1.2rem',
@@ -254,9 +252,9 @@ export default function Announcements() {
 
   const getCardStyle = (annType) => {
     switch (annType) {
-      case 'Severe': return { border: '1px solid rgba(239, 68, 68, 0.35)', borderLeft: '4px solid #ef4444', background: 'rgba(239, 68, 68, 0.06)' };
-      case 'Maintenance': return { border: '1px solid rgba(245, 158, 11, 0.35)', borderLeft: '4px solid #f59e0b', background: 'rgba(245, 158, 11, 0.06)' };
-      default: return { border: '1px solid rgba(59, 130, 246, 0.35)', borderLeft: '4px solid #3b82f6', background: 'rgba(59, 130, 246, 0.06)' };
+      case 'Severe': return { border: '1px solid rgba(239, 68, 68, 0.3)', background: 'rgba(239, 68, 68, 0.05)' };
+      case 'Maintenance': return { border: '1px solid rgba(245, 158, 11, 0.3)', background: 'rgba(245, 158, 11, 0.05)' };
+      default: return { border: '1px solid rgba(59, 130, 246, 0.3)', background: 'rgba(59, 130, 246, 0.05)' };
     }
   };
 
@@ -266,24 +264,12 @@ export default function Announcements() {
 
   return (
     <div style={styles.container}>
-      <div className="portal-header">
-        <div className="portal-header-left">
-          <div className="portal-header-icon" style={{ background: 'rgba(139, 92, 246, 0.16)', border: '1px solid rgba(139, 92, 246, 0.35)', color: '#a78bfa' }}>
-            <Megaphone size={22} />
-          </div>
-          <div>
-            <h3 className="portal-header-title">Announcements</h3>
-            <p className="portal-header-sub">Official notices, system updates, and administration broadcasts.</p>
-          </div>
-        </div>
-        <span className="badge badge-admin">{sortedAnnouncements.length} Posted</span>
-      </div>
 
       <div style={styles.feed}>
         {sortedAnnouncements.length === 0 ? (
-          <div className="portal-empty">
-            <Megaphone size={44} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
-            <p style={{ margin: 0, fontSize: '0.95rem' }}>No announcements at this time.</p>
+          <div style={styles.emptyState}>
+            <Megaphone size={48} color="rgba(255,255,255,0.1)" />
+            <p>No announcements at this time.</p>
           </div>
         ) : (
           sortedAnnouncements.map((ann, index) => (

@@ -107,17 +107,15 @@ export default function FlightRegister() {
   return (
     <div style={styles.container}>
       {/* Header */}
-      <div className="portal-header">
-        <div className="portal-header-left">
-          <div className="portal-header-icon" style={{ background: 'rgba(59, 130, 246, 0.16)', border: '1px solid rgba(59, 130, 246, 0.35)', color: '#60a5fa' }}>
-            <Users size={22} />
-          </div>
-          <div>
-            <h3 className="portal-header-title">Flight Attendance Register</h3>
-            <p className="portal-header-sub">
-              Mark allocated crew Present, Late, or Absent and submit the register to credit flights onto staff profiles.
-            </p>
-          </div>
+      <div style={styles.headerBanner} className="glass-panel">
+        <div>
+          <h2 style={styles.pageTitle}>
+            <Users size={26} color="#3b82f6" />
+            Flight Attendance Register
+          </h2>
+          <p style={styles.pageSubtitle}>
+            When staff allocate as attending, they appear on this register. Mark staff as Present, Late, or Absent and submit the register to credit completed flights onto their profile and quota.
+          </p>
         </div>
 
         {/* Flight Picker */}
@@ -149,9 +147,9 @@ export default function FlightRegister() {
       )}
 
       {!activeFlight ? (
-        <div className="portal-empty">
-          <Plane size={44} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
-          <p style={{ margin: 0, fontSize: '0.95rem' }}>No flights scheduled in the system.</p>
+        <div style={styles.emptyState}>
+          <Plane size={48} color="rgba(255,255,255,0.2)" />
+          <p>No flights scheduled in the system.</p>
         </div>
       ) : (
         <>
@@ -241,26 +239,26 @@ export default function FlightRegister() {
           )}
 
           {/* Summary KPI Cards */}
-          <div className="portal-kpi-grid">
-            <div className="portal-kpi-card" style={{ borderColor: 'rgba(59, 130, 246, 0.28)' }}>
-              <span className="portal-kpi-label">Allocated Crew</span>
-              <span className="portal-kpi-value" style={{ color: '#60a5fa' }}>{allocatedCrew.length}</span>
+          <div style={styles.kpiRow}>
+            <div className="glass-panel" style={{ ...styles.kpiCard, borderColor: 'rgba(59, 130, 246, 0.3)' }}>
+              <span style={styles.kpiLabel}>Allocated Crew</span>
+              <strong style={{ ...styles.kpiVal, color: '#60a5fa' }}>{allocatedCrew.length}</strong>
             </div>
-            <div className="portal-kpi-card" style={{ borderColor: 'rgba(16, 185, 129, 0.28)' }}>
-              <span className="portal-kpi-label">Present</span>
-              <span className="portal-kpi-value" style={{ color: '#34d399' }}>{presentCount}</span>
+            <div className="glass-panel" style={{ ...styles.kpiCard, borderColor: 'rgba(16, 185, 129, 0.3)' }}>
+              <span style={styles.kpiLabel}>Present</span>
+              <strong style={{ ...styles.kpiVal, color: '#34d399' }}>{presentCount}</strong>
             </div>
-            <div className="portal-kpi-card" style={{ borderColor: 'rgba(245, 158, 11, 0.28)' }}>
-              <span className="portal-kpi-label">Late</span>
-              <span className="portal-kpi-value" style={{ color: '#fbbf24' }}>{lateCount}</span>
+            <div className="glass-panel" style={{ ...styles.kpiCard, borderColor: 'rgba(245, 158, 11, 0.3)' }}>
+              <span style={styles.kpiLabel}>Late</span>
+              <strong style={{ ...styles.kpiVal, color: '#fbbf24' }}>{lateCount}</strong>
             </div>
-            <div className="portal-kpi-card" style={{ borderColor: 'rgba(239, 68, 68, 0.28)' }}>
-              <span className="portal-kpi-label">Absent</span>
-              <span className="portal-kpi-value" style={{ color: '#f87171' }}>{absentCount}</span>
+            <div className="glass-panel" style={{ ...styles.kpiCard, borderColor: 'rgba(239, 68, 68, 0.3)' }}>
+              <span style={styles.kpiLabel}>Absent</span>
+              <strong style={{ ...styles.kpiVal, color: '#f87171' }}>{absentCount}</strong>
             </div>
-            <div className="portal-kpi-card" style={{ borderColor: 'var(--color-border)' }}>
-              <span className="portal-kpi-label">Unverified</span>
-              <span className="portal-kpi-value" style={{ color: 'var(--color-text-muted)' }}>{pendingCount}</span>
+            <div className="glass-panel" style={{ ...styles.kpiCard, borderColor: 'rgba(156, 163, 175, 0.3)' }}>
+              <span style={styles.kpiLabel}>Unverified</span>
+              <strong style={{ ...styles.kpiVal, color: '#cbd5e1' }}>{pendingCount}</strong>
             </div>
           </div>
 
@@ -306,7 +304,7 @@ export default function FlightRegister() {
           {/* Filter Bar */}
           <div style={styles.filterBar}>
             <div style={styles.searchWrapper}>
-              <Search size={18} color="var(--color-text-muted)" />
+              <Search size={18} color="#9ca3af" />
               <input
                 type="text"
                 placeholder="Search crew by name or roblox username..."
@@ -316,13 +314,18 @@ export default function FlightRegister() {
               />
             </div>
 
-            <div className="portal-tabs">
+            <div style={styles.filterPills}>
               {['All', 'Present', 'Late', 'Absent', 'Pending'].map(tab => (
                 <button
                   key={tab}
                   type="button"
                   onClick={() => setStatusFilter(tab)}
-                  className={`portal-tab-btn ${statusFilter === tab ? 'is-active' : ''}`}
+                  style={{
+                    ...styles.pillBtn,
+                    background: statusFilter === tab ? 'rgba(59, 130, 246, 0.25)' : 'rgba(255,255,255,0.04)',
+                    borderColor: statusFilter === tab ? '#3b82f6' : 'rgba(255,255,255,0.08)',
+                    color: statusFilter === tab ? '#60a5fa' : '#9ca3af'
+                  }}
                 >
                   {tab}
                 </button>
@@ -332,9 +335,9 @@ export default function FlightRegister() {
 
           {/* Crew List / Register Table */}
           {filteredCrew.length === 0 ? (
-            <div className="portal-empty">
-              <Users size={42} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
-              <p style={{ color: 'var(--color-text-muted)', margin: 0, maxWidth: '520px' }}>
+            <div style={styles.emptyCrewState} className="glass-panel">
+              <Users size={40} color="rgba(255,255,255,0.2)" />
+              <p style={{ color: '#9ca3af', margin: '8px 0 0 0' }}>
                 {allocatedCrew.length === 0
                   ? 'No staff have allocated themselves to this flight yet. When a person marks "Attending" on this flight, they will immediately appear on this register.'
                   : 'No staff match the selected filter.'}
@@ -535,9 +538,12 @@ export default function FlightRegister() {
 
 const styles = {
   container: {
+    padding: '24px',
+    maxWidth: '1200px',
+    margin: '0 auto',
     display: 'flex',
     flexDirection: 'column',
-    gap: '20px'
+    gap: '24px'
   },
   headerBanner: {
     padding: '24px',
@@ -631,7 +637,7 @@ const styles = {
   flightSelect: {
     padding: '10px 14px',
     borderRadius: '10px',
-    background: 'rgba(148, 163, 184, 0.08)',
+    background: 'rgba(0,0,0,0.3)',
     color: 'var(--color-text-main)',
     border: '1px solid var(--color-border)',
     fontSize: '0.9rem'
@@ -652,7 +658,7 @@ const styles = {
   kpiLabel: {
     fontSize: '0.82rem',
     fontWeight: '700',
-    color: 'var(--color-text-muted)',
+    color: '#9ca3af',
     textTransform: 'uppercase'
   },
   kpiVal: {
@@ -672,10 +678,10 @@ const styles = {
     gap: '10px',
     padding: '10px 16px',
     borderRadius: '10px',
-    background: 'rgba(148, 163, 184, 0.08)',
-    border: '1px solid var(--color-border)',
+    background: 'rgba(255,255,255,0.04)',
+    border: '1px solid rgba(255,255,255,0.08)',
     flex: 1,
-    minWidth: '240px'
+    minWidth: '260px'
   },
   searchInput: {
     background: 'transparent',
@@ -731,7 +737,7 @@ const styles = {
     borderRadius: '14px',
     overflowX: 'auto',
     WebkitOverflowScrolling: 'touch',
-    border: '1px solid var(--color-border)'
+    border: '1px solid rgba(255,255,255,0.06)'
   },
   table: {
     width: '100%',
@@ -740,19 +746,19 @@ const styles = {
     textAlign: 'left'
   },
   trHead: {
-    background: 'rgba(148, 163, 184, 0.08)',
-    borderBottom: '1px solid var(--color-border)'
+    background: 'rgba(255,255,255,0.03)',
+    borderBottom: '1px solid rgba(255,255,255,0.08)'
   },
   th: {
     padding: '14px 18px',
     fontSize: '0.82rem',
     fontWeight: '700',
-    color: 'var(--color-text-muted)',
+    color: '#9ca3af',
     textTransform: 'uppercase',
     letterSpacing: '0.04em'
   },
   trBody: {
-    borderBottom: '1px solid var(--color-border)'
+    borderBottom: '1px solid rgba(255,255,255,0.05)'
   },
   td: {
     padding: '16px 18px',
@@ -763,11 +769,11 @@ const styles = {
     width: '38px',
     height: '38px',
     borderRadius: '50%',
-    background: 'rgba(148, 163, 184, 0.16)',
+    background: '#374151',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    color: 'var(--color-text-main)',
+    color: '#fff',
     fontWeight: '700',
     overflow: 'hidden'
   },
@@ -779,8 +785,8 @@ const styles = {
   robloxBadge: {
     padding: '4px 8px',
     borderRadius: '6px',
-    background: 'rgba(148, 163, 184, 0.12)',
-    color: 'var(--color-text-main)',
+    background: 'rgba(255,255,255,0.05)',
+    color: '#cbd5e1',
     fontSize: '0.82rem',
     fontFamily: 'monospace'
   },

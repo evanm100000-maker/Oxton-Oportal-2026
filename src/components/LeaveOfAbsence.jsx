@@ -186,42 +186,54 @@ export default function LeaveOfAbsence() {
 
   return (
     <div style={styles.container}>
-      <div className="portal-header">
-        <div className="portal-header-left">
-          <div className="portal-header-icon" style={{ background: 'rgba(59, 130, 246, 0.16)', border: '1px solid rgba(59, 130, 246, 0.35)', color: '#60a5fa' }}>
-            <Calendar size={22} />
-          </div>
-          <div>
-            <h3 className="portal-header-title">Leave of Absence</h3>
-            <p className="portal-header-sub">Submit leave requests, track active approvals, and view past history.</p>
-          </div>
-        </div>
-        <div className="portal-tabs">
-          <button
-            type="button"
-            onClick={() => setActiveTab('request')}
-            className={`portal-tab-btn ${activeTab === 'request' ? 'is-active' : ''}`}
-          >
-            <Calendar size={15} />
-            <span>Submit Request</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('active')}
-            className={`portal-tab-btn ${activeTab === 'active' ? 'is-active' : ''}`}
-          >
-            <Clock size={15} />
-            <span>Active ({activeRequests.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('history')}
-            className={`portal-tab-btn ${activeTab === 'history' ? 'is-active' : ''}`}
-          >
-            <History size={15} />
-            <span>History ({historyRequests.length})</span>
-          </button>
-        </div>
+      <div style={styles.tabHeader}>
+        <button
+          type="button"
+          onClick={() => setActiveTab('request')}
+          className="btn-secondary"
+          style={{
+            ...styles.tabBtn,
+            background: activeTab === 'request' ? 'rgba(37, 99, 235, 0.2)' : 'transparent',
+            borderColor: activeTab === 'request' ? '#2563eb' : 'transparent',
+            color: activeTab === 'request' ? '#ffffff' : '#9ca3af',
+            fontWeight: activeTab === 'request' ? '700' : '500'
+          }}
+        >
+          <Calendar size={16} />
+          Submit LOA Request
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('active')}
+          className="btn-secondary"
+          style={{
+            ...styles.tabBtn,
+            background: activeTab === 'active' ? 'rgba(37, 99, 235, 0.2)' : 'transparent',
+            borderColor: activeTab === 'active' ? '#2563eb' : 'transparent',
+            color: activeTab === 'active' ? '#ffffff' : '#9ca3af',
+            fontWeight: activeTab === 'active' ? '700' : '500'
+          }}
+        >
+          <Clock size={16} />
+          Active & Pending LOAs ({activeRequests.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('history')}
+          className="btn-secondary"
+          style={{
+            ...styles.tabBtn,
+            background: activeTab === 'history' ? 'rgba(37, 99, 235, 0.2)' : 'transparent',
+            borderColor: activeTab === 'history' ? '#2563eb' : 'transparent',
+            color: activeTab === 'history' ? '#ffffff' : '#9ca3af',
+            fontWeight: activeTab === 'history' ? '700' : '500'
+          }}
+        >
+          <History size={16} />
+          LOA History ({historyRequests.length})
+        </button>
       </div>
 
       {successMsg && (
@@ -301,14 +313,14 @@ export default function LeaveOfAbsence() {
       {activeTab === 'active' && (
         <div style={styles.historyContainer}>
           {activeRequests.length === 0 ? (
-            <div className="portal-empty">
-              <Calendar size={44} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
-              <p style={{ margin: 0, fontSize: '0.95rem' }}>You have no active or pending Leave of Absence requests.</p>
+            <div style={styles.emptyState} className="glass-panel">
+              <Calendar size={48} color="rgba(255,255,255,0.2)" />
+              <p style={styles.emptyText}>You have no active or pending Leave of Absence requests.</p>
               <button 
                 type="button" 
                 onClick={() => setActiveTab('request')} 
                 className="btn-primary" 
-                style={{ padding: '9px 18px', fontSize: '0.86rem', borderRadius: '10px', marginTop: '4px' }}
+                style={{ padding: '8px 16px', fontSize: '0.85rem', marginTop: '8px' }}
               >
                 Submit New LOA
               </button>
@@ -450,9 +462,9 @@ export default function LeaveOfAbsence() {
           </div>
 
           {filteredHistory.length === 0 ? (
-            <div className="portal-empty">
-              <History size={44} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
-              <p style={{ margin: 0, fontSize: '0.95rem' }}>No past LOA records found for this filter.</p>
+            <div style={styles.emptyState} className="glass-panel">
+              <History size={48} color="rgba(255,255,255,0.2)" />
+              <p style={styles.emptyText}>No past LOA records found for this filter.</p>
             </div>
           ) : (
             <div style={styles.requestsList}>
@@ -583,8 +595,8 @@ const styles = {
   },
   label: {
     fontSize: '0.85rem',
-    fontWeight: '600',
-    color: 'var(--color-text-muted)',
+    fontWeight: '500',
+    color: '#d1d5db',
   },
   textarea: {
     resize: 'vertical',
@@ -691,8 +703,8 @@ const styles = {
     flexWrap: 'wrap',
   },
   dateBadge: {
-    background: 'rgba(148, 163, 184, 0.1)',
-    border: '1px solid var(--color-border)',
+    background: 'rgba(255,255,255,0.04)',
+    border: '1px solid rgba(255,255,255,0.08)',
     padding: '6px 12px',
     borderRadius: '8px',
     fontSize: '0.85rem',
@@ -700,16 +712,16 @@ const styles = {
     fontWeight: '600',
   },
   durationBadge: {
-    background: 'rgba(59, 130, 246, 0.14)',
-    border: '1px solid rgba(59, 130, 246, 0.28)',
-    color: '#60a5fa',
+    background: 'rgba(59, 130, 246, 0.12)',
+    border: '1px solid rgba(59, 130, 246, 0.25)',
+    color: '#93c5fd',
     padding: '4px 8px',
     borderRadius: '6px',
     fontSize: '0.75rem',
     fontWeight: '600',
   },
   connector: {
-    color: 'var(--color-text-muted)',
+    color: '#9ca3af',
     fontSize: '0.85rem',
   },
   reasonSection: {
@@ -727,7 +739,7 @@ const styles = {
   },
   reasonText: {
     fontSize: '0.92rem',
-    color: 'var(--color-text-main)',
+    color: '#d1d5db',
     lineHeight: '1.45',
     margin: 0,
   },
@@ -741,7 +753,7 @@ const styles = {
   },
   commentText: {
     fontSize: '0.92rem',
-    color: 'var(--color-text-main)',
+    color: '#f3f4f6',
     fontStyle: 'italic',
     margin: 0,
     lineHeight: '1.4',

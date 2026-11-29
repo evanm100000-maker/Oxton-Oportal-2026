@@ -496,10 +496,7 @@ export default function StaffChat() {
 
         <div style={styles.messageList}>
           {filteredMessages.length === 0 ? (
-            <div className="portal-empty" style={{ margin: 'auto', border: 'none', background: 'transparent' }}>
-              <MessageSquare size={40} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
-              <p style={{ margin: 0, fontSize: '0.95rem' }}>No messages yet. Start the conversation!</p>
-            </div>
+            <div style={styles.emptyState}>No messages yet. Start the conversation!</div>
           ) : (
             filteredMessages.map((msg, index) => {
               const msgDate = parseMessageDate(msg.timestamp);
@@ -1023,9 +1020,8 @@ const styles = {
     overflow: 'hidden',
   },
   chatHeader: {
-    padding: '18px 24px',
-    borderBottom: '1px solid var(--color-border)',
-    background: 'rgba(148, 163, 184, 0.04)',
+    padding: '20px 24px',
+    borderBottom: '1px solid rgba(255,255,255,0.05)',
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
@@ -1037,7 +1033,7 @@ const styles = {
   },
   channelDesc: {
     fontSize: '0.85rem',
-    color: 'var(--color-text-muted)',
+    color: '#9ca3af',
   },
   messageList: {
     flex: 1,
@@ -1095,22 +1091,22 @@ const styles = {
     fontSize: '0.75rem',
   },
   messageText: {
-    color: 'var(--color-text-main)',
+    color: '#d1d5db',
     fontSize: '0.95rem',
-    lineHeight: '1.45',
+    lineHeight: '1.4',
   },
   inputArea: {
-    padding: '16px 22px',
-    borderTop: '1px solid var(--color-border)',
+    padding: '20px 24px',
+    borderTop: '1px solid rgba(255,255,255,0.05)',
     display: 'flex',
     gap: '12px',
-    background: 'rgba(148, 163, 184, 0.05)',
+    background: 'rgba(0,0,0,0.1)',
   },
   input: {
     flex: 1,
-    background: 'rgba(148, 163, 184, 0.08)',
-    border: '1px solid var(--color-border)',
-    borderRadius: '10px',
+    background: 'rgba(255,255,255,0.05)',
+    border: '1px solid rgba(255,255,255,0.1)',
+    borderRadius: '8px',
     padding: '12px 16px',
     color: 'var(--color-text-main)',
     outline: 'none',
@@ -1166,7 +1162,7 @@ const styles = {
     marginTop: 'auto',
   },
   replyingBanner: {
-    background: 'rgba(148, 163, 184, 0.1)',
+    background: 'rgba(255, 255, 255, 0.05)',
     borderLeft: '4px solid #3b82f6',
     borderTopLeftRadius: '16px',
     borderTopRightRadius: '16px',
@@ -1174,11 +1170,11 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottom: '1px solid var(--color-border)',
+    borderBottom: '1px solid rgba(255,255,255,0.05)',
   },
   replyingBannerText: {
     fontSize: '0.85rem',
-    color: 'var(--color-text-main)',
+    color: '#d1d5db',
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -1187,7 +1183,7 @@ const styles = {
   replyingBannerClose: {
     background: 'none',
     border: 'none',
-    color: 'var(--color-text-muted)',
+    color: '#9ca3af',
     cursor: 'pointer',
     padding: '4px',
     display: 'flex',
@@ -1197,8 +1193,8 @@ const styles = {
     marginTop: '4px',
     marginBottom: '8px',
     padding: '6px 10px',
-    background: 'rgba(148, 163, 184, 0.08)',
-    borderRadius: '8px',
+    background: 'rgba(0,0,0,0.2)',
+    borderRadius: '6px',
     borderLeft: '3px solid #3b82f6',
   },
   reactionsContainer: {
@@ -1227,18 +1223,17 @@ const styles = {
     right: '16px',
     display: 'flex',
     gap: '4px',
-    background: 'var(--color-bg-elevated)',
+    background: '#1f2937',
     padding: '4px',
-    borderRadius: '10px',
-    border: '1px solid var(--color-border)',
-    boxShadow: '0 6px 16px rgba(0,0,0,0.2)',
+    borderRadius: '8px',
+    border: '1px solid rgba(255,255,255,0.1)',
     transition: 'opacity 0.15s, visibility 0.15s',
     zIndex: 10,
   },
   actionBtn: {
     background: 'transparent',
     border: 'none',
-    color: 'var(--color-text-muted)',
+    color: '#9ca3af',
     padding: '6px',
     cursor: 'pointer',
     borderRadius: '4px',
@@ -1250,15 +1245,15 @@ const styles = {
     top: '100%',
     left: '50%',
     transform: 'translateX(-50%)',
-    background: 'var(--color-bg-elevated)',
-    border: '1px solid var(--color-border)',
+    background: '#1f2937',
+    border: '1px solid rgba(255,255,255,0.1)',
     borderRadius: '24px',
     padding: '4px 8px',
     display: 'flex',
     gap: '4px',
     marginTop: '4px',
     zIndex: 20,
-    boxShadow: '0 8px 20px rgba(0,0,0,0.28)',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
   },
   reactionOptionBtn: {
     background: 'transparent',

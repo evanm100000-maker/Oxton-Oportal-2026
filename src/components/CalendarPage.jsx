@@ -182,29 +182,27 @@ export default function CalendarPage() {
 
   return (
     <div style={styles.container}>
-      <div className="portal-header">
-        <div className="portal-header-left">
-          <div className="portal-header-icon" style={{ background: 'rgba(245, 158, 11, 0.16)', border: '1px solid rgba(245, 158, 11, 0.35)', color: '#f59e0b' }}>
-            <Calendar size={22} />
+      <div style={styles.header}>
+        <div style={styles.headerLeft}>
+          <div style={styles.iconWrapper}>
+            <Calendar size={28} color="#f59e0b" />
           </div>
           <div>
-            <h3 className="portal-header-title">Yearly Calendar</h3>
-            <p className="portal-header-sub">Overview of all scheduled flights, events, meetings, and blackout dates.</p>
+            <h1 style={styles.title}>Yearly Calendar</h1>
+            <p style={styles.subtitle}>Overview of all scheduled activities and blackouts</p>
           </div>
         </div>
         <div style={styles.yearSelector}>
-          <div className="portal-tabs" style={{ marginRight: '8px' }}>
-            <button
-              type="button"
+          <div style={{ display: 'flex', gap: '8px', marginRight: '16px', background: 'rgba(255,255,255,0.05)', padding: '4px', borderRadius: '8px' }}>
+            <button 
               onClick={() => setViewMode('month')}
-              className={`portal-tab-btn ${viewMode === 'month' ? 'is-active' : ''}`}
+              style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: viewMode === 'month' ? 'rgba(245, 158, 11, 0.2)' : 'transparent', color: viewMode === 'month' ? '#f59e0b' : '#9ca3af', cursor: 'pointer', fontWeight: '500', transition: 'all 0.2s' }}
             >
               Month
             </button>
-            <button
-              type="button"
+            <button 
               onClick={() => setViewMode('year')}
-              className={`portal-tab-btn ${viewMode === 'year' ? 'is-active' : ''}`}
+              style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: viewMode === 'year' ? 'rgba(245, 158, 11, 0.2)' : 'transparent', color: viewMode === 'year' ? '#f59e0b' : '#9ca3af', cursor: 'pointer', fontWeight: '500', transition: 'all 0.2s' }}
             >
               Year
             </button>
@@ -308,11 +306,11 @@ export default function CalendarPage() {
                         return (
                           <div key={f.id} onClick={() => handleNavigateToActivity('flight', f)} style={{...styles.activityCard, cursor: 'pointer'}}>
                             <div style={styles.activityTop}>
-                              <span style={{fontWeight: 'bold', color: 'var(--color-text-main)'}}>{f.flightCode}</span>
-                              <span style={{fontSize: '0.85rem', color: 'var(--color-text-muted)'}}>{timing.time} {timing.timezone}</span>
+                              <span style={{fontWeight: 'bold', color: '#fff'}}>{f.flightCode}</span>
+                              <span style={{fontSize: '0.85rem', color: '#9ca3af'}}>{timing.time} {timing.timezone}</span>
                             </div>
-                            <div style={{fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: '4px'}}>Host: {f.host}</div>
-                            <div style={{fontSize: '0.85rem', color: 'var(--color-text-muted)'}}>Location: {f.location}</div>
+                            <div style={{fontSize: '0.85rem', color: '#cbd5e1', marginTop: '4px'}}>Host: {f.host}</div>
+                            <div style={{fontSize: '0.85rem', color: '#cbd5e1'}}>Location: {f.location}</div>
                           </div>
                         );
                       })}
@@ -327,9 +325,9 @@ export default function CalendarPage() {
                       {selectedData.events.map(e => (
                         <div key={e.id} onClick={() => handleNavigateToActivity('event', e)} style={{...styles.activityCard, cursor: 'pointer'}}>
                           <div style={styles.activityTop}>
-                            <span style={{fontWeight: 'bold', color: 'var(--color-text-main)'}}>{e.title}</span>
+                            <span style={{fontWeight: 'bold', color: '#fff'}}>{e.title}</span>
                           </div>
-                          {e.description && <div style={{fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: '4px'}}>{e.description}</div>}
+                          {e.description && <div style={{fontSize: '0.85rem', color: '#cbd5e1', marginTop: '4px'}}>{e.description}</div>}
                         </div>
                       ))}
                     </div>
@@ -343,9 +341,9 @@ export default function CalendarPage() {
                       {selectedData.meetings.map(m => (
                         <div key={m.id} onClick={() => handleNavigateToActivity('meeting', m)} style={{...styles.activityCard, cursor: 'pointer'}}>
                           <div style={styles.activityTop}>
-                            <span style={{fontWeight: 'bold', color: 'var(--color-text-main)'}}>{m.title}</span>
+                            <span style={{fontWeight: 'bold', color: '#fff'}}>{m.title}</span>
                           </div>
-                          {m.description && <div style={{fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: '4px'}}>{m.description}</div>}
+                          {m.description && <div style={{fontSize: '0.85rem', color: '#cbd5e1', marginTop: '4px'}}>{m.description}</div>}
                         </div>
                       ))}
                     </div>
@@ -466,8 +464,8 @@ const styles = {
   },
   monthTitle: {
     fontSize: '1.1rem',
-    fontWeight: '700',
-    color: 'var(--color-text-main)',
+    fontWeight: '600',
+    color: '#fff',
     margin: '0 0 4px 0',
     textAlign: 'center',
   },
@@ -530,33 +528,33 @@ const styles = {
   modalContent: {
     width: '100%',
     maxWidth: '500px',
-    background: 'var(--color-bg-elevated)',
+    background: '#1e293b',
     borderRadius: '20px',
-    border: '1px solid var(--color-border)',
-    boxShadow: '0 25px 50px -12px rgba(0,0,0,0.45)',
+    border: '1px solid rgba(255,255,255,0.1)',
+    boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)',
     display: 'flex',
     flexDirection: 'column',
     maxHeight: '85vh',
   },
   modalHeader: {
     padding: '20px 24px',
-    borderBottom: '1px solid var(--color-border)',
+    borderBottom: '1px solid rgba(255,255,255,0.05)',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    background: 'rgba(148, 163, 184, 0.06)',
+    background: 'rgba(255,255,255,0.02)',
     borderRadius: '20px 20px 0 0',
   },
   modalTitle: {
     fontSize: '1.25rem',
-    fontWeight: '700',
-    color: 'var(--color-text-main)',
+    fontWeight: '600',
+    color: '#fff',
     margin: 0,
   },
   closeBtn: {
-    background: 'rgba(148, 163, 184, 0.12)',
-    border: '1px solid var(--color-border)',
-    color: 'var(--color-text-muted)',
+    background: 'rgba(255,255,255,0.05)',
+    border: 'none',
+    color: '#9ca3af',
     width: '32px',
     height: '32px',
     borderRadius: '50%',
@@ -577,7 +575,7 @@ const styles = {
     alignItems: 'center',
     gap: '12px',
     background: 'rgba(239, 68, 68, 0.1)',
-    border: '1px solid rgba(239, 68, 68, 0.25)',
+    border: '1px solid rgba(239, 68, 68, 0.2)',
     padding: '16px',
     borderRadius: '12px',
     color: '#ef4444',
@@ -586,11 +584,11 @@ const styles = {
   emptyDayAlert: {
     textAlign: 'center',
     padding: '30px',
-    color: 'var(--color-text-muted)',
+    color: '#9ca3af',
     fontStyle: 'italic',
-    background: 'rgba(148, 163, 184, 0.06)',
+    background: 'rgba(255,255,255,0.02)',
     borderRadius: '12px',
-    border: '1px solid var(--color-border)',
+    border: '1px solid rgba(255,255,255,0.05)',
   },
   activitySection: {
     display: 'flex',
@@ -604,7 +602,7 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: '8px',
-    borderBottom: '1px solid var(--color-border)',
+    borderBottom: '1px solid rgba(255,255,255,0.05)',
     paddingBottom: '8px',
   },
   activityList: {
@@ -613,8 +611,8 @@ const styles = {
     gap: '12px',
   },
   activityCard: {
-    background: 'rgba(148, 163, 184, 0.08)',
-    border: '1px solid var(--color-border)',
+    background: 'rgba(0,0,0,0.2)',
+    border: '1px solid rgba(255,255,255,0.05)',
     padding: '12px 16px',
     borderRadius: '10px',
   },

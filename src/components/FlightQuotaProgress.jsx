@@ -165,25 +165,23 @@ export default function FlightQuotaProgress() {
   return (
     <div style={styles.container}>
       {/* Top Header Banner with the Reset Button */}
-      <div className="portal-header">
-        <div className="portal-header-left" style={{ flex: 1, minWidth: '280px' }}>
-          <div className="portal-header-icon" style={{ background: 'rgba(59, 130, 246, 0.16)', border: '1px solid rgba(59, 130, 246, 0.35)', color: '#60a5fa' }}>
-            <Plane size={22} />
-          </div>
-          <div>
-            <h3 className="portal-header-title">Staff Flight Quota Management</h3>
-            <p className="portal-header-sub">
-              Each staff member needs <strong>{quotaTarget} completed flights</strong> per cycle via verified register or approved logs.
-            </p>
-            {quotaConfig?.lastResetDate && (
-              <div style={styles.lastResetNote}>
-                <Clock size={14} color="var(--color-text-muted)" />
-                <span>
-                  Cycle Started: <strong>{new Date(quotaConfig.lastResetDate).toLocaleDateString()} at {new Date(quotaConfig.lastResetDate).toLocaleTimeString()}</strong> {quotaConfig.resetByName ? `by ${quotaConfig.resetByName}` : ''}
-                </span>
-              </div>
-            )}
-          </div>
+      <div style={styles.headerCard} className="glass-panel">
+        <div style={{ flex: 1, minWidth: '300px' }}>
+          <h2 style={styles.pageTitle}>
+            <Plane size={28} color="#3b82f6" />
+            Staff Flight Quota Management
+          </h2>
+          <p style={styles.pageSubtitle}>
+            Monitor all staff flight quota compliance. Each staff member needs <strong>{quotaTarget} completed flights</strong> per quota cycle (via verified flight register attendance or approved flight logs).
+          </p>
+          {quotaConfig?.lastResetDate && (
+            <div style={styles.lastResetNote}>
+              <Clock size={14} color="#9ca3af" />
+              <span>
+                Current Quota Cycle Started: <strong>{new Date(quotaConfig.lastResetDate).toLocaleDateString()} at {new Date(quotaConfig.lastResetDate).toLocaleTimeString()}</strong> {quotaConfig.resetByName ? `by ${quotaConfig.resetByName}` : ''}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* The prominent RESET button on the top which clears all quota progress */}
@@ -209,44 +207,44 @@ export default function FlightQuotaProgress() {
       )}
 
       {/* Summary KPI Cards */}
-      <div className="portal-kpi-grid">
-        <div className="portal-kpi-card" style={{ borderColor: 'rgba(59, 130, 246, 0.28)' }}>
-          <span className="portal-kpi-label">Total Active Staff</span>
+      <div style={styles.kpiGrid}>
+        <div className="glass-panel" style={{ ...styles.kpiCard, borderColor: 'rgba(59, 130, 246, 0.3)' }}>
+          <span style={styles.kpiLabel}>Total Active Staff</span>
           <div style={styles.kpiValueRow}>
-            <span className="portal-kpi-value" style={{ color: '#60a5fa' }}>{totalStaffCount}</span>
-            <Users size={22} color="#3b82f6" opacity={0.65} />
+            <strong style={{ ...styles.kpiVal, color: '#60a5fa' }}>{totalStaffCount}</strong>
+            <Users size={24} color="#3b82f6" opacity={0.6} />
           </div>
         </div>
 
-        <div className="portal-kpi-card" style={{ borderColor: 'rgba(16, 185, 129, 0.28)' }}>
-          <span className="portal-kpi-label">Quota Met (3+)</span>
+        <div className="glass-panel" style={{ ...styles.kpiCard, borderColor: 'rgba(16, 185, 129, 0.3)' }}>
+          <span style={styles.kpiLabel}>Quota Completed (3+ Flights)</span>
           <div style={styles.kpiValueRow}>
-            <span className="portal-kpi-value" style={{ color: '#34d399' }}>{completedCount}</span>
+            <strong style={{ ...styles.kpiVal, color: '#34d399' }}>{completedCount}</strong>
             <span style={styles.kpiSubBadge}>{completionPercentage}%</span>
           </div>
         </div>
 
-        <div className="portal-kpi-card" style={{ borderColor: 'rgba(245, 158, 11, 0.28)' }}>
-          <span className="portal-kpi-label">In Progress (1-2)</span>
+        <div className="glass-panel" style={{ ...styles.kpiCard, borderColor: 'rgba(245, 158, 11, 0.3)' }}>
+          <span style={styles.kpiLabel}>In Progress (1-2 Flights)</span>
           <div style={styles.kpiValueRow}>
-            <span className="portal-kpi-value" style={{ color: '#fbbf24' }}>{inProgressCount}</span>
-            <Clock size={22} color="#f59e0b" opacity={0.65} />
+            <strong style={{ ...styles.kpiVal, color: '#fbbf24' }}>{inProgressCount}</strong>
+            <Clock size={24} color="#f59e0b" opacity={0.6} />
           </div>
         </div>
 
-        <div className="portal-kpi-card" style={{ borderColor: 'rgba(239, 68, 68, 0.28)' }}>
-          <span className="portal-kpi-label">Zero Flights (0 / 3)</span>
+        <div className="glass-panel" style={{ ...styles.kpiCard, borderColor: 'rgba(239, 68, 68, 0.3)' }}>
+          <span style={styles.kpiLabel}>Zero Flights (0 / 3)</span>
           <div style={styles.kpiValueRow}>
-            <span className="portal-kpi-value" style={{ color: '#f87171' }}>{zeroCount}</span>
-            <AlertCircle size={22} color="#ef4444" opacity={0.65} />
+            <strong style={{ ...styles.kpiVal, color: '#f87171' }}>{zeroCount}</strong>
+            <AlertCircle size={24} color="#ef4444" opacity={0.6} />
           </div>
         </div>
 
-        <div className="portal-kpi-card" style={{ borderColor: 'rgba(139, 92, 246, 0.28)' }}>
-          <span className="portal-kpi-label">On Approved LOA</span>
+        <div className="glass-panel" style={{ ...styles.kpiCard, borderColor: 'rgba(139, 92, 246, 0.3)' }}>
+          <span style={styles.kpiLabel}>On Approved LOA (Excused)</span>
           <div style={styles.kpiValueRow}>
-            <span className="portal-kpi-value" style={{ color: '#c084fc' }}>{loaCount}</span>
-            <Shield size={22} color="#8b5cf6" opacity={0.65} />
+            <strong style={{ ...styles.kpiVal, color: '#c084fc' }}>{loaCount}</strong>
+            <Shield size={24} color="#8b5cf6" opacity={0.6} />
           </div>
         </div>
       </div>
@@ -254,7 +252,7 @@ export default function FlightQuotaProgress() {
       {/* Filter and Search Bar */}
       <div style={styles.controlBar}>
         <div style={styles.searchWrapper}>
-          <Search size={18} color="var(--color-text-muted)" />
+          <Search size={18} color="#9ca3af" />
           <input
             type="text"
             placeholder="Search staff by name, Roblox username, or email..."
@@ -264,7 +262,7 @@ export default function FlightQuotaProgress() {
           />
         </div>
 
-        <div className="portal-tabs" style={{ flexWrap: 'wrap' }}>
+        <div style={styles.filterPills}>
           {[
             { id: 'All', label: `All Staff (${totalStaffCount})` },
             { id: 'Completed', label: `Quota Met (${completedCount})` },
@@ -276,7 +274,12 @@ export default function FlightQuotaProgress() {
               key={tab.id}
               type="button"
               onClick={() => setFilterTab(tab.id)}
-              className={`portal-tab-btn ${filterTab === tab.id ? 'is-active' : ''}`}
+              style={{
+                ...styles.pillBtn,
+                background: filterTab === tab.id ? 'rgba(59, 130, 246, 0.25)' : 'rgba(255,255,255,0.04)',
+                borderColor: filterTab === tab.id ? '#3b82f6' : 'rgba(255,255,255,0.08)',
+                color: filterTab === tab.id ? '#60a5fa' : '#9ca3af'
+              }}
             >
               {tab.label}
             </button>
@@ -300,9 +303,9 @@ export default function FlightQuotaProgress() {
 
       {/* Staff Quota Table */}
       {filteredStaff.length === 0 ? (
-        <div className="portal-empty">
-          <Plane size={44} color="var(--color-text-muted)" style={{ opacity: 0.4 }} />
-          <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>No staff members match the selected filter.</p>
+        <div style={styles.emptyState} className="glass-panel">
+          <Plane size={48} color="rgba(255,255,255,0.2)" />
+          <p style={{ margin: '8px 0 0 0', color: '#9ca3af' }}>No staff members match the selected filter.</p>
         </div>
       ) : (
         <div style={styles.tableWrapper} className="glass-panel">
@@ -738,8 +741,8 @@ const styles = {
     gap: '10px',
     padding: '10px 16px',
     borderRadius: '10px',
-    background: 'rgba(148, 163, 184, 0.08)',
-    border: '1px solid var(--color-border)',
+    background: 'rgba(255,255,255,0.04)',
+    border: '1px solid rgba(255,255,255,0.08)',
     flex: 1,
     minWidth: 'min(260px, 100%)',
     boxSizing: 'border-box'
@@ -785,7 +788,7 @@ const styles = {
     borderRadius: '14px',
     overflowX: 'auto',
     WebkitOverflowScrolling: 'touch',
-    border: '1px solid var(--color-border)'
+    border: '1px solid rgba(255,255,255,0.06)'
   },
   table: {
     width: '100%',
@@ -794,7 +797,7 @@ const styles = {
     textAlign: 'left'
   },
   trHead: {
-    background: 'rgba(148, 163, 184, 0.08)',
+    background: 'rgba(255,255,255,0.03)',
     borderBottom: '1px solid rgba(255,255,255,0.08)'
   },
   th: {
