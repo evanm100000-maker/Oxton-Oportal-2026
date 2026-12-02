@@ -516,17 +516,16 @@ button {
   }
 
   .dashboard-clock-widget {
-    position: static !important;
-    transform: none !important;
-    margin: 4px auto 0 auto !important;
-    padding: 6px 12px !important;
     font-size: 0.8rem !important;
-    max-width: 100% !important;
     width: 100% !important;
     justify-content: center !important;
-    box-sizing: border-box !important;
-    flex-wrap: wrap !important;
     gap: 8px !important;
+  }
+
+  .dashboard-nav-strip {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
   }
 
   .dashboard-main-content {

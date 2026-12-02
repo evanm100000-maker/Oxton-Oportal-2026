@@ -75,31 +75,31 @@ const DashboardClockWidget = React.memo(function DashboardClockWidget({ showCloc
   if (!showClockBattery) return null;
 
   return (
-    <div className="dashboard-clock-widget" style={{ position: 'absolute', top: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '16px', color: 'var(--color-text-main)', fontSize: '0.95rem', fontWeight: '600', letterSpacing: '-0.2px', border: '1px solid var(--color-border)', background: 'var(--color-bg-elevated)', padding: '8px 16px', borderRadius: '12px', zIndex: 10, boxShadow: '0 6px 18px rgba(2, 6, 23, 0.25)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <Clock size={18} />
+    <div className="dashboard-clock-widget" style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--color-text-muted)', fontSize: '0.84rem', fontWeight: '600', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text-main)' }}>
+        <Clock size={15} color="#818cf8" />
         <span>
           {useLongDateFormat 
             ? formatCustomLongDate(currentTime)
             : currentTime.toLocaleDateString()}
         </span>
-        <div style={{ width: '1px', height: '20px', background: 'var(--color-border)' }} />
+        <span style={{ opacity: 0.35 }}>•</span>
         <span>
           {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: !use24HourClock })}
         </span>
       </div>
       {hasBattery && batteryLevel !== null && (
         <>
-          <div style={{ width: '1px', height: '20px', background: 'var(--color-border)' }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ width: '1px', height: '14px', background: 'var(--color-border)' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: batteryLevel <= 20 && !isCharging ? '#ef4444' : 'var(--color-text-main)' }}>
             {(() => {
-              if (isCharging) return <BatteryCharging size={18} color="#10b981" />;
-              if (batteryLevel > 80) return <BatteryFull size={18} />;
-              if (batteryLevel > 40) return <BatteryMedium size={18} />;
-              if (batteryLevel > 15) return <BatteryLow size={18} />;
-              return <BatteryWarning size={18} color="#ef4444" />;
+              if (isCharging) return <BatteryCharging size={15} color="#10b981" />;
+              if (batteryLevel > 80) return <BatteryFull size={15} color="#10b981" />;
+              if (batteryLevel > 40) return <BatteryMedium size={15} color="#38bdf8" />;
+              if (batteryLevel > 15) return <BatteryLow size={15} color="#f59e0b" />;
+              return <BatteryWarning size={15} color="#ef4444" />;
             })()}
-            <span style={{ color: batteryLevel <= 20 && !isCharging ? "#ef4444" : "inherit" }}>{batteryLevel}%</span>
+            <span>{batteryLevel}%</span>
           </div>
         </>
       )}
@@ -588,156 +588,167 @@ export default function Dashboard() {
     <div style={styles.appWrapper}>
       {/* Navbar */}
       <nav className="glass-panel dashboard-navbar" style={styles.navbar}>
-        <div 
-          className="dashboard-nav-brand" 
-          style={styles.navBrand} 
-          onClick={() => setActiveTab('home')}
-          title="Go to Home"
-        >
-          <img src="./logo.png" alt="Oxton Logo" style={styles.navLogo} />
-          <span style={styles.navBrandText}>Oxton Oportal</span>
-        </div>
-
-        {/* Flight Quota Progress Indicator */}
-        <div style={styles.quotaWidget} title={`${userCompletedFlights} of ${quotaTarget} completed flights`}>
-          <div style={styles.quotaHeader}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Plane size={14} color={isQuotaFull ? '#10b981' : '#3b82f6'} />
-              <span style={styles.quotaLabel}>Flight Quota</span>
+        <div style={styles.navTopRow}>
+          <div 
+            className="dashboard-nav-brand" 
+            style={styles.navBrand} 
+            onClick={() => setActiveTab('home')}
+            title="Go to Home"
+          >
+            <div style={styles.navLogoBox}>
+              <img src="./logo.png" alt="Oxton Logo" style={styles.navLogo} />
             </div>
-            <span style={{ ...styles.quotaValue, color: isQuotaFull ? '#34d399' : 'var(--color-text-main)' }}>
-              <strong>{userCompletedFlights}</strong> / {quotaTarget} {isQuotaFull ? '✓ Complete' : 'Flights'}
-            </span>
+            <span style={styles.navBrandText}>Oxton Oportal</span>
           </div>
-          <div style={styles.quotaBarTrack}>
-            <div 
-              style={{
-                ...styles.quotaBarFill,
-                width: `${quotaPercent}%`,
-                background: isQuotaFull 
-                  ? 'linear-gradient(90deg, #10b981 0%, #059669 100%)' 
-                  : 'linear-gradient(90deg, #3b82f6 0%, #2563eb 100%)',
-                boxShadow: isQuotaFull ? '0 0 10px rgba(16, 185, 129, 0.5)' : 'none'
-              }} 
-            />
-          </div>
-        </div>
 
-        <div className="dashboard-nav-controls" style={styles.navControls}>
-          {currentUser.isAdmin && (
-            <button
-              onClick={() => setActiveTab(activeTab === 'admin' ? 'home' : 'admin')}
-              className="btn-secondary"
-              style={{
-                ...styles.adminNavBtn,
-                background: activeTab === 'admin' ? 'rgba(6, 182, 212, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-                borderColor: activeTab === 'admin' ? '#06b6d4' : 'var(--color-border)',
-              }}
-            >
-              <Settings size={16} />
-              <span>Admin Panel</span>
-            </button>
-          )}
-          {/* InstallAppButton removed */}
-
-          <div style={styles.profileBadge}>
-            {currentUser.profilePicture ? (
-              <img src={currentUser.profilePicture} alt="PFP" style={{width: 24, height: 24, borderRadius: '50%', objectFit: 'cover'}} />
-            ) : (
-              <User size={14} color="#3b82f6" />
+          <div className="dashboard-nav-controls" style={styles.navControls}>
+            {currentUser.isAdmin && (
+              <button
+                onClick={() => setActiveTab(activeTab === 'admin' ? 'home' : 'admin')}
+                className="btn-secondary"
+                style={{
+                  ...styles.adminNavBtn,
+                  background: activeTab === 'admin' ? 'rgba(56, 189, 248, 0.16)' : 'rgba(99, 102, 241, 0.1)',
+                  borderColor: activeTab === 'admin' ? 'rgba(56, 189, 248, 0.55)' : 'rgba(99, 102, 241, 0.3)',
+                  color: activeTab === 'admin' ? '#38bdf8' : 'var(--color-text-main)',
+                }}
+              >
+                <Settings size={15} />
+                <span>Admin Panel</span>
+              </button>
             )}
-            <span style={styles.profileText}>
-              {currentUser.firstName} ({currentUser.robloxUsername})
-            </span>
-            {currentUser.isAdmin && <span className="badge badge-admin">Admin</span>}
+
+            <div style={styles.profileBadge} title={`${currentUser.firstName} (@${currentUser.robloxUsername})`}>
+              {currentUser.profilePicture ? (
+                <img src={currentUser.profilePicture} alt="PFP" style={{width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0}} />
+              ) : (
+                <User size={14} color="#818cf8" style={{ flexShrink: 0 }} />
+              )}
+              <span style={styles.profileText}>
+                {currentUser.firstName} <span style={{ color: 'var(--color-text-muted)', fontWeight: '400' }}>@{currentUser.robloxUsername}</span>
+              </span>
+              {currentUser.isAdmin && <span className="badge badge-admin">Admin</span>}
+            </div>
+
+            <div style={styles.iconActionsGroup}>
+              <button 
+                onClick={() => {
+                  setIsNotificationsOpen(true);
+                  if (markNotificationsAsSeen) markNotificationsAsSeen();
+                }} 
+                className="btn-secondary" 
+                style={{
+                  ...styles.iconActionBtn, 
+                  color: isDnd ? '#f87171' : 'var(--color-text-main)', 
+                  borderColor: isDnd ? 'rgba(239, 68, 68, 0.45)' : undefined,
+                  background: isDnd ? 'rgba(239, 68, 68, 0.14)' : undefined,
+                  position: 'relative'
+                }} 
+                title={isDnd ? "Notifications (Do Not Disturb ON)" : "Notifications"}
+              >
+                {isDnd ? <BellOff size={16} color="#f87171" /> : <Bell size={16} />}
+                {unseenNotificationsCount > 0 ? (
+                  <span style={{
+                    position: 'absolute',
+                    top: '-5px',
+                    right: '-5px',
+                    background: isDnd ? '#9ca3af' : '#ef4444',
+                    color: '#fff',
+                    fontSize: '10px',
+                    fontWeight: '700',
+                    borderRadius: '999px',
+                    minWidth: '17px',
+                    height: '17px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '0 4px',
+                    boxShadow: isDnd ? 'none' : '0 0 8px rgba(239, 68, 68, 0.6)'
+                  }}>
+                    {unseenNotificationsCount > 9 ? '9+' : unseenNotificationsCount}
+                  </span>
+                ) : (userNotifications && userNotifications.length > 0 && (
+                  <span style={{
+                    position: 'absolute',
+                    top: '-5px',
+                    right: '-5px',
+                    background: 'rgba(148, 163, 184, 0.28)',
+                    color: 'var(--color-text-main)',
+                    fontSize: '10px',
+                    fontWeight: '700',
+                    borderRadius: '999px',
+                    minWidth: '17px',
+                    height: '17px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '0 4px'
+                  }}>
+                    {userNotifications.length > 9 ? '9+' : userNotifications.length}
+                  </span>
+                ))}
+              </button>
+
+              <button 
+                onClick={() => setIsCallModalOpen(true)} 
+                className="btn-secondary" 
+                style={{
+                  ...styles.iconActionBtn, 
+                  color: '#10b981', 
+                  borderColor: 'rgba(16, 185, 129, 0.35)', 
+                  background: 'rgba(16, 185, 129, 0.1)' 
+                }}
+                title="Start Voice Call"
+              >
+                <Phone size={16} />
+              </button>
+
+              <button onClick={() => setIsSettingsOpen(true)} className="btn-secondary" style={{...styles.iconActionBtn, color: 'var(--color-text-main)'}} title="Settings">
+                <Settings size={16} />
+              </button>
+              
+              <button onClick={logout} className="btn-secondary" style={{...styles.iconActionBtn, color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.28)'}} title="Log Out">
+                <LogOut size={16} />
+              </button>
+            </div>
           </div>
-
-          <button 
-            onClick={() => {
-              setIsNotificationsOpen(true);
-              if (markNotificationsAsSeen) markNotificationsAsSeen();
-            }} 
-            className="btn-secondary" 
-            style={{
-              ...styles.logoutBtn, 
-              color: isDnd ? '#f87171' : 'var(--color-text-main)', 
-              borderColor: isDnd ? 'rgba(239, 68, 68, 0.4)' : undefined,
-              background: isDnd ? 'rgba(239, 68, 68, 0.15)' : undefined,
-              position: 'relative'
-            }} 
-            title={isDnd ? "Notifications (Do Not Disturb ON)" : "Notifications"}
-          >
-            {isDnd ? <BellOff size={16} color="#f87171" /> : <Bell size={16} />}
-            {unseenNotificationsCount > 0 ? (
-              <span style={{
-                position: 'absolute',
-                top: '-4px',
-                right: '-4px',
-                background: isDnd ? '#9ca3af' : '#ef4444',
-                color: '#fff',
-                fontSize: '10px',
-                fontWeight: '700',
-                borderRadius: '10px',
-                minWidth: '16px',
-                height: '16px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0 4px',
-                boxShadow: isDnd ? 'none' : '0 0 6px rgba(239, 68, 68, 0.6)'
-              }}>
-                {unseenNotificationsCount > 9 ? '9+' : unseenNotificationsCount}
-              </span>
-            ) : (userNotifications && userNotifications.length > 0 && (
-              <span style={{
-                position: 'absolute',
-                top: '-4px',
-                right: '-4px',
-                background: 'rgba(255, 255, 255, 0.2)',
-                color: '#94a3b8',
-                fontSize: '10px',
-                fontWeight: '700',
-                borderRadius: '10px',
-                minWidth: '16px',
-                height: '16px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0 4px'
-              }}>
-                {userNotifications.length > 9 ? '9+' : userNotifications.length}
-              </span>
-            ))}
-          </button>
-
-          <button 
-            onClick={() => setIsCallModalOpen(true)} 
-            className="btn-secondary" 
-            style={{
-              ...styles.logoutBtn, 
-              color: '#34d399', 
-              borderColor: 'rgba(16, 185, 129, 0.35)', 
-              background: 'rgba(16, 185, 129, 0.1)' 
-            }}
-            title="Start Voice Call"
-          >
-            <Phone size={16} />
-          </button>
-
-          <button onClick={() => setIsSettingsOpen(true)} className="btn-secondary" style={{...styles.logoutBtn, color: 'var(--color-text-main)'}}>
-            <Settings size={16} />
-          </button>
-          
-          <button onClick={logout} className="btn-secondary" style={styles.logoutBtn}>
-            <LogOut size={16} />
-          </button>
         </div>
 
-        <DashboardClockWidget 
-          showClockBattery={showClockBattery} 
-          useLongDateFormat={useLongDateFormat} 
-          use24HourClock={use24HourClock} 
-        />
+        {/* Integrated Status Strip: Flight Quota + Clock & Battery */}
+        <div className="dashboard-nav-strip" style={styles.navStatusStrip}>
+          <div
+            onClick={() => setActiveTab('allocation')}
+            style={styles.quotaWidget}
+            title={`${userCompletedFlights} of ${quotaTarget} completed flights — click to view flights`}
+          >
+            <div style={styles.quotaHeader}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Plane size={14} color={isQuotaFull ? '#10b981' : '#38bdf8'} />
+                <span style={styles.quotaLabel}>Flight Quota</span>
+              </div>
+              <span style={{ ...styles.quotaValue, color: isQuotaFull ? '#10b981' : 'var(--color-text-main)' }}>
+                <strong>{userCompletedFlights}</strong> / {quotaTarget} {isQuotaFull ? '✓ Done' : 'Flights'}
+              </span>
+            </div>
+            <div style={styles.quotaBarTrack}>
+              <div 
+                style={{
+                  ...styles.quotaBarFill,
+                  width: `${quotaPercent}%`,
+                  background: isQuotaFull 
+                    ? 'linear-gradient(90deg, #10b981 0%, #34d399 100%)' 
+                    : 'linear-gradient(90deg, #6366f1 0%, #38bdf8 100%)'
+                }} 
+              />
+            </div>
+          </div>
+
+          <DashboardClockWidget 
+            showClockBattery={showClockBattery} 
+            useLongDateFormat={useLongDateFormat} 
+            use24HourClock={use24HourClock} 
+          />
+        </div>
       </nav>
 
       {unreadInfractions.length > 0 && activeTab !== 'infractions' && (
@@ -1009,111 +1020,148 @@ const styles = {
     flexDirection: 'column',
   },
   navbar: {
-    position: 'relative',
     display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '16px 32px',
-    margin: '16px auto',
+    flexDirection: 'column',
+    padding: '12px 20px',
+    margin: '16px auto 6px auto',
     width: 'calc(100% - 32px)',
     maxWidth: '1200px',
     borderRadius: '16px',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
-    gap: '20px',
-    flexWrap: 'wrap'
-  },
-  quotaWidget: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-    minWidth: '220px',
-    maxWidth: '300px',
-    flex: 1,
-    padding: '8px 14px',
-    borderRadius: '10px',
-    background: 'rgba(255, 255, 255, 0.03)',
     border: '1px solid var(--color-border)',
+    gap: '10px',
   },
-  quotaHeader: {
+  navTopRow: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: '14px',
+    flexWrap: 'wrap',
+  },
+  navStatusStrip: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '16px',
+    flexWrap: 'wrap',
+    paddingTop: '10px',
+    borderTop: '1px solid var(--color-border)',
+  },
+  quotaWidget: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    flex: '1 1 260px',
+    maxWidth: '380px',
+    cursor: 'pointer',
+  },
+  quotaHeader: {
+    display: 'flex',
+    alignItems: 'center',
     gap: '8px',
     fontSize: '0.8rem',
+    whiteSpace: 'nowrap',
   },
   quotaLabel: {
     fontWeight: '700',
-    color: '#9ca3af',
+    color: 'var(--color-text-muted)',
     textTransform: 'uppercase',
     letterSpacing: '0.04em',
-    fontSize: '0.75rem',
+    fontSize: '0.72rem',
   },
   quotaValue: {
     fontSize: '0.82rem',
   },
   quotaBarTrack: {
-    width: '100%',
+    flex: 1,
+    minWidth: '72px',
     height: '6px',
     borderRadius: '999px',
-    background: 'rgba(255, 255, 255, 0.08)',
+    background: 'rgba(148, 163, 184, 0.16)',
     overflow: 'hidden',
   },
   quotaBarFill: {
     height: '100%',
     borderRadius: '999px',
-    transition: 'width 0.4s ease, background 0.4s ease',
+    transition: 'width 0.35s ease, background 0.35s ease',
   },
   navBrand: {
     display: 'flex',
     alignItems: 'center',
-    gap: '12px',
+    gap: '10px',
     cursor: 'pointer',
   },
-  navLogo: {
+  navLogoBox: {
     width: '36px',
     height: '36px',
-    borderRadius: '8px',
+    borderRadius: '10px',
+    background: 'rgba(99, 102, 241, 0.14)',
+    border: '1px solid rgba(99, 102, 241, 0.32)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  navLogo: {
+    width: '24px',
+    height: '24px',
     objectFit: 'contain',
   },
   navBrandText: {
-    fontWeight: '700',
-    fontSize: '1.25rem',
+    fontWeight: '800',
+    fontSize: '1.15rem',
     letterSpacing: '-0.3px',
     color: 'var(--color-text-main)',
   },
   navControls: {
     display: 'flex',
     alignItems: 'center',
-    gap: '16px',
+    gap: '10px',
+    flexWrap: 'wrap',
   },
   adminNavBtn: {
-    padding: '8px 14px',
-    borderRadius: '8px',
-    display: 'flex',
+    height: '36px',
+    padding: '0 13px',
+    borderRadius: '10px',
+    display: 'inline-flex',
     alignItems: 'center',
-    gap: '8px',
-    fontSize: '0.85rem',
+    gap: '7px',
+    fontSize: '0.84rem',
+    fontWeight: '600',
     cursor: 'pointer',
   },
   profileBadge: {
-    display: 'flex',
+    display: 'inline-flex',
     alignItems: 'center',
     gap: '8px',
-    background: 'rgba(255, 255, 255, 0.03)',
-    border: '1px solid rgba(255, 255, 255, 0.05)',
-    padding: '8px 12px',
-    borderRadius: '8px',
-    fontSize: '0.85rem',
+    background: 'rgba(99, 102, 241, 0.08)',
+    border: '1px solid var(--color-border)',
+    height: '36px',
+    padding: '0 12px',
+    borderRadius: '10px',
+    fontSize: '0.84rem',
+    maxWidth: '280px',
   },
   profileText: {
-    fontWeight: '500',
-    color: '#e5e7eb',
+    fontWeight: '600',
+    color: 'var(--color-text-main)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
   },
-  logoutBtn: {
-    padding: '8px 10px',
-    borderRadius: '8px',
+  iconActionsGroup: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  iconActionBtn: {
+    width: '36px',
+    height: '36px',
+    padding: 0,
+    borderRadius: '10px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     cursor: 'pointer',
-    color: '#ef4444',
   },
   mainContent: {
     flex: 1,
