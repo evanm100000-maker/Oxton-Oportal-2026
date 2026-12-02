@@ -53,41 +53,57 @@ export default function SupportTickets() {
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>
-        <div style={styles.headerText}>
-          <h3 style={styles.title}>Support Tickets</h3>
-          <p style={styles.subtitle}>{(currentUser?.isAdmin || currentUser?.siteRole === 'Moderator') ? 'Manage user and staff support requests and inquiries.' : 'Open a ticket for private support from admins.'}</p>
+      <div className="portal-hero-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{
+            width: '44px',
+            height: '44px',
+            borderRadius: '12px',
+            background: 'rgba(244, 63, 94, 0.16)',
+            border: '1px solid rgba(244, 63, 94, 0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <LifeBuoy size={22} color="#f43f5e" />
+          </div>
+          <div style={styles.headerText}>
+            <h3 style={styles.title}>Support Tickets</h3>
+            <p style={styles.subtitle}>{(currentUser?.isAdmin || currentUser?.siteRole === 'Moderator') ? 'View and reply to staff and passenger support tickets.' : 'Open a private ticket to message an admin.'}</p>
+          </div>
         </div>
-        <button style={styles.newButton} onClick={() => setShowForm(!showForm)}>
-          <Plus size={18} /> {showForm ? 'Cancel' : 'New Ticket'}
+        <button className={showForm ? 'btn-secondary' : 'btn-primary'} style={styles.newButton} onClick={() => setShowForm(!showForm)}>
+          <Plus size={17} /> {showForm ? 'Cancel' : 'New Ticket'}
         </button>
       </div>
 
-      <div style={{...styles.sectionNotice, background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)', padding: '12px 16px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px', color: '#93c5fd', fontSize: '0.9rem', marginBottom: '16px'}}>
-        <ShieldAlert size={18} />
-        <span><strong>Confidential:</strong> Tickets you create here are strictly confidential. Only you and Administrators can view your tickets.</span>
+      <div style={{ background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', padding: '12px 16px', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '10px', color: '#93c5fd', fontSize: '0.88rem' }}>
+        <ShieldAlert size={18} style={{ flexShrink: 0 }} />
+        <span><strong>Private:</strong> Only you and admins can see your tickets.</span>
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="glass-panel" style={styles.form}>
-          <h4 style={styles.formTitle}>Create Support Ticket</h4>
+        <form onSubmit={handleSubmit} className="glass-panel slam-element" style={styles.form}>
+          <h4 style={styles.formTitle}>New Support Ticket</h4>
           <div style={styles.formGroup}>
-            <label style={styles.label}>Issue Title</label>
-            <input required type="text" value={title} onChange={(e) => setTitle(e.target.value)} style={styles.input} placeholder="Brief summary of your issue..." />
+            <label style={styles.label}>Subject</label>
+            <input required type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="input-field" placeholder="Brief summary of your issue..." />
           </div>
           <div style={styles.formGroup}>
-            <label style={styles.label}>Description</label>
-            <textarea required value={description} onChange={(e) => setDescription(e.target.value)} style={{...styles.input, minHeight: '100px'}} placeholder="Provide as much detail as possible..."></textarea>
+            <label style={styles.label}>Details</label>
+            <textarea required value={description} onChange={(e) => setDescription(e.target.value)} className="input-field" style={{ minHeight: '100px', resize: 'vertical' }} placeholder="Describe what happened or what you need help with..."></textarea>
           </div>
-          <button type="submit" style={styles.submitBtn}>Submit Ticket</button>
+          <button type="submit" className="btn-primary" style={styles.submitBtn}>Submit Ticket</button>
         </form>
       )}
 
       <div style={styles.ticketList}>
         {ticketsToDisplay.length === 0 ? (
-          <div className="glass-panel" style={styles.emptyState}>
-            <LifeBuoy size={48} color="rgba(255,255,255,0.2)" />
-            <p>No support tickets found.</p>
+          <div className="portal-empty-state">
+            <LifeBuoy size={42} style={{ opacity: 0.35 }} />
+            <p style={{ margin: 0, fontWeight: '600', color: 'var(--color-text-main)' }}>No support tickets</p>
+            <span style={{ fontSize: '0.85rem' }}>Click New Ticket above if you need help from an admin.</span>
           </div>
         ) : (
           [...ticketsToDisplay].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).map(ticket => {
@@ -187,9 +203,10 @@ export default function SupportTickets() {
                             value={replyText} 
                             onChange={(e) => setReplyText(e.target.value)} 
                             placeholder="Type your reply..." 
-                            style={styles.replyInput} 
+                            className="input-field"
+                            style={{ flex: 1 }} 
                           />
-                          <button type="submit" style={styles.replyBtn}><Send size={16} /></button>
+                          <button type="submit" className="btn-primary" style={styles.replyBtn}><Send size={16} /></button>
                         </form>
                       )}
                     </div>
@@ -225,42 +242,38 @@ export default function SupportTickets() {
 }
 
 const styles = {
-  container: { display: 'flex', flexDirection: 'column', gap: '24px' },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  headerText: { display: 'flex', flexDirection: 'column', gap: '4px' },
-  title: { fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-text-main)' },
-  subtitle: { color: 'var(--color-text-muted)' },
-  newButton: { display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' },
+  container: { display: 'flex', flexDirection: 'column', gap: '20px' },
+  headerText: { display: 'flex', flexDirection: 'column', gap: '2px' },
+  title: { fontSize: '1.25rem', fontWeight: '800', color: 'var(--color-text-main)', margin: 0 },
+  subtitle: { color: 'var(--color-text-muted)', fontSize: '0.88rem', margin: 0 },
+  newButton: { display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 18px', borderRadius: '10px', fontSize: '0.88rem', fontWeight: '600', cursor: 'pointer' },
   form: { display: 'flex', flexDirection: 'column', gap: '16px', padding: '24px' },
-  formTitle: { fontSize: '1.2rem', fontWeight: '600', color: '#fff', marginBottom: '8px' },
+  formTitle: { fontSize: '1.15rem', fontWeight: '700', color: 'var(--color-text-main)', margin: 0 },
   formGroup: { display: 'flex', flexDirection: 'column', gap: '8px' },
-  label: { fontSize: '0.9rem', color: '#d1d5db', fontWeight: '500' },
-  input: { padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.2)', color: '#fff', fontSize: '0.95rem', outline: 'none' },
-  submitBtn: { padding: '12px', background: '#10b981', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', marginTop: '8px' },
-  ticketList: { display: 'flex', flexDirection: 'column', gap: '16px' },
-  emptyState: { padding: '48px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', color: 'rgba(255,255,255,0.5)', textAlign: 'center' },
-  ticketCard: { display: 'flex', flexDirection: 'column', cursor: 'pointer', transition: 'all 0.2s' },
-  ticketCardExpanded: { background: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.15)' },
-  ticketHeader: { padding: '20px', display: 'flex', flexDirection: 'column', gap: '8px' },
-  ticketTitleRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  ticketTitle: { fontSize: '1.1rem', fontWeight: '600', margin: 0, color: '#fff' },
-  statusBadge: { padding: '4px 10px', borderRadius: '20px', border: '1px solid', fontSize: '0.8rem', fontWeight: '600', textTransform: 'uppercase' },
-  ticketMeta: { color: '#9ca3af', fontSize: '0.85rem' },
-  ticketBody: { padding: '0 20px 20px 20px', display: 'flex', flexDirection: 'column', gap: '20px', cursor: 'default' },
-  ticketDescription: { padding: '16px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', fontSize: '0.95rem', color: '#d1d5db' },
+  label: { fontSize: '0.85rem', color: 'var(--color-text-muted)', fontWeight: '600' },
+  submitBtn: { padding: '11px 20px', borderRadius: '10px', fontWeight: '600', cursor: 'pointer', alignSelf: 'flex-start' },
+  ticketList: { display: 'flex', flexDirection: 'column', gap: '14px' },
+  ticketCard: { display: 'flex', flexDirection: 'column', cursor: 'pointer', transition: 'border-color 0.2s ease, background-color 0.2s ease' },
+  ticketCardExpanded: { borderColor: 'rgba(99, 102, 241, 0.45)' },
+  ticketHeader: { padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '8px' },
+  ticketTitleRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' },
+  ticketTitle: { fontSize: '1.08rem', fontWeight: '700', margin: 0, color: 'var(--color-text-main)' },
+  statusBadge: { padding: '4px 10px', borderRadius: '20px', border: '1px solid', fontSize: '0.75rem', fontWeight: '700', textTransform: 'uppercase' },
+  ticketMeta: { color: 'var(--color-text-muted)', fontSize: '0.83rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' },
+  ticketBody: { padding: '0 20px 20px 20px', display: 'flex', flexDirection: 'column', gap: '18px', cursor: 'default' },
+  ticketDescription: { padding: '16px', background: 'rgba(99, 102, 241, 0.06)', border: '1px solid var(--color-border)', borderRadius: '10px', fontSize: '0.92rem', color: 'var(--color-text-main)' },
   commentsSection: { display: 'flex', flexDirection: 'column', gap: '12px' },
-  commentsTitle: { fontSize: '1rem', fontWeight: '600', color: '#fff', margin: 0 },
-  noComments: { color: '#9ca3af', fontSize: '0.9rem', fontStyle: 'italic' },
-  commentsList: { display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '300px', overflowY: 'auto' },
-  comment: { padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '8px' },
-  adminComment: { background: 'rgba(239, 68, 68, 0.1)', borderLeft: '3px solid #ef4444' },
-  commentHeader: { display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#9ca3af' },
-  commentText: { fontSize: '0.95rem', color: '#fff', margin: 0, whiteSpace: 'pre-wrap' },
-  replyForm: { display: 'flex', gap: '8px', marginTop: '8px' },
-  replyInput: { flex: 1, padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.2)', color: '#fff', outline: 'none' },
-  replyBtn: { padding: '0 16px', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  adminActions: { marginTop: '8px', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', gap: '16px' },
-  actionLabel: { color: '#d1d5db', fontSize: '0.9rem' },
-  actionButtons: { display: 'flex', gap: '8px' },
-  actionBtn: { padding: '6px 12px', background: 'transparent', border: '1px solid', borderRadius: '6px', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer' }
+  commentsTitle: { fontSize: '0.98rem', fontWeight: '700', color: 'var(--color-text-main)', margin: 0 },
+  noComments: { color: 'var(--color-text-muted)', fontSize: '0.88rem', fontStyle: 'italic' },
+  commentsList: { display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '300px', overflowY: 'auto' },
+  comment: { padding: '12px 14px', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--color-border)', borderRadius: '10px', display: 'flex', flexDirection: 'column', gap: '6px' },
+  adminComment: { background: 'rgba(239, 68, 68, 0.08)', borderLeft: '3px solid #ef4444' },
+  commentHeader: { display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--color-text-muted)', gap: '8px', flexWrap: 'wrap' },
+  commentText: { fontSize: '0.92rem', color: 'var(--color-text-main)', margin: 0, whiteSpace: 'pre-wrap' },
+  replyForm: { display: 'flex', gap: '10px', marginTop: '8px' },
+  replyBtn: { padding: '0 18px', borderRadius: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  adminActions: { marginTop: '8px', paddingTop: '16px', borderTop: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' },
+  actionLabel: { color: 'var(--color-text-muted)', fontSize: '0.86rem' },
+  actionButtons: { display: 'flex', gap: '8px', flexWrap: 'wrap' },
+  actionBtn: { padding: '6px 12px', background: 'transparent', border: '1px solid', borderRadius: '8px', fontSize: '0.82rem', fontWeight: '600', cursor: 'pointer' }
 };

@@ -61,39 +61,54 @@ export default function Analytics() {
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>
-        <div style={styles.headerText}>
-          <h3 style={styles.title}>System Analytics</h3>
-          <p style={styles.subtitle}>Server-wide statistics and staff activity.</p>
+      <div className="portal-hero-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{
+            width: '44px',
+            height: '44px',
+            borderRadius: '12px',
+            background: 'rgba(99, 102, 241, 0.16)',
+            border: '1px solid rgba(99, 102, 241, 0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <BarChart2 size={22} color="#818cf8" />
+          </div>
+          <div style={styles.headerText}>
+            <h3 style={styles.title}>Analytics</h3>
+            <p style={styles.subtitle}>Staff activity, logs, and flight counts.</p>
+          </div>
         </div>
       </div>
 
-      <div style={styles.statsGrid}>
-        <div className="glass-panel" style={styles.statCard}>
-          <div style={{...styles.statIcon, background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa'}}><Users size={24}/></div>
+      <div className="portal-kpi-grid">
+        <div className="portal-kpi-card">
+          <div style={{...styles.statIcon, background: 'rgba(56, 189, 248, 0.16)', color: '#38bdf8'}}><Users size={22}/></div>
           <div style={styles.statInfo}>
-            <span style={styles.statLabel}>Total Active Staff</span>
+            <span style={styles.statLabel}>Active Staff</span>
             <strong style={styles.statValue}>{activeUsers.length}</strong>
           </div>
         </div>
-        <div className="glass-panel" style={styles.statCard}>
-          <div style={{...styles.statIcon, background: 'rgba(16, 185, 129, 0.2)', color: '#34d399'}}><Activity size={24}/></div>
+        <div className="portal-kpi-card">
+          <div style={{...styles.statIcon, background: 'rgba(16, 185, 129, 0.16)', color: '#10b981'}}><Activity size={22}/></div>
           <div style={styles.statInfo}>
-            <span style={styles.statLabel}>Currently Online</span>
+            <span style={styles.statLabel}>Online Now</span>
             <strong style={styles.statValue}>{Object.keys(onlineUsers).filter(k => onlineUsers[k]).length}</strong>
           </div>
         </div>
-        <div className="glass-panel" style={styles.statCard}>
-          <div style={{...styles.statIcon, background: 'rgba(139, 92, 246, 0.2)', color: '#a78bfa'}}><FileText size={24}/></div>
+        <div className="portal-kpi-card">
+          <div style={{...styles.statIcon, background: 'rgba(99, 102, 241, 0.16)', color: '#818cf8'}}><FileText size={22}/></div>
           <div style={styles.statInfo}>
-            <span style={styles.statLabel}>Total Flight Logs</span>
+            <span style={styles.statLabel}>Flight Logs</span>
             <strong style={styles.statValue}>{flightLogs.length}</strong>
           </div>
         </div>
-        <div className="glass-panel" style={styles.statCard}>
-          <div style={{...styles.statIcon, background: 'rgba(245, 158, 11, 0.2)', color: '#fbbf24'}}><Server size={24}/></div>
+        <div className="portal-kpi-card">
+          <div style={{...styles.statIcon, background: 'rgba(245, 158, 11, 0.16)', color: '#f59e0b'}}><Server size={22}/></div>
           <div style={styles.statInfo}>
-            <span style={styles.statLabel}>Total Allocations</span>
+            <span style={styles.statLabel}>Total Flights</span>
             <strong style={styles.statValue}>{totalAllocations}</strong>
           </div>
         </div>
@@ -105,7 +120,7 @@ export default function Analytics() {
           <div style={styles.chartContainer}>
             {logsPerDayData.map((d, i) => (
               <div key={i} style={styles.barWrapper}>
-                <div style={{...styles.bar, height: `${(d.count / maxLogs) * 100}%`, background: 'rgba(96, 165, 250, 0.5)'}}></div>
+                <div style={{...styles.bar, height: `${(d.count / maxLogs) * 100}%`, background: 'linear-gradient(180deg, #6366f1 0%, #38bdf8 100%)'}}></div>
                 <span style={styles.barLabel}>{d.date}</span>
                 <span style={styles.barValue}>{d.count}</span>
               </div>
@@ -118,7 +133,7 @@ export default function Analytics() {
           <div style={styles.chartContainer}>
             {reportsPerWeekData.map((d, i) => (
               <div key={i} style={styles.barWrapper}>
-                <div style={{...styles.bar, height: `${(d.count / maxReports) * 100}%`, background: 'rgba(248, 113, 113, 0.5)'}}></div>
+                <div style={{...styles.bar, height: `${(d.count / maxReports) * 100}%`, background: 'linear-gradient(180deg, #f43f5e 0%, #fb7185 100%)'}}></div>
                 <span style={styles.barLabel}>{d.week}</span>
                 <span style={styles.barValue}>{d.count}</span>
               </div>
@@ -131,23 +146,20 @@ export default function Analytics() {
 }
 
 const styles = {
-  container: { display: 'flex', flexDirection: 'column', gap: '24px' },
-  header: { borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '16px' },
-  headerText: { display: 'flex', flexDirection: 'column', gap: '4px' },
-  title: { fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-text-main)' },
-  subtitle: { color: 'var(--color-text-muted)' },
-  statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px' },
-  statCard: { display: 'flex', alignItems: 'center', gap: '16px', padding: '24px' },
-  statIcon: { padding: '12px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  container: { display: 'flex', flexDirection: 'column', gap: '20px' },
+  headerText: { display: 'flex', flexDirection: 'column', gap: '2px' },
+  title: { fontSize: '1.25rem', fontWeight: '800', color: 'var(--color-text-main)', margin: 0 },
+  subtitle: { color: 'var(--color-text-muted)', fontSize: '0.88rem', margin: 0 },
+  statIcon: { width: '42px', height: '42px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   statInfo: { display: 'flex', flexDirection: 'column' },
-  statLabel: { fontSize: '0.85rem', color: '#9ca3af' },
-  statValue: { fontSize: '1.5rem', fontWeight: '700', color: '#fff' },
-  chartsGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '24px' },
-  chartCard: { padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px' },
-  chartTitle: { margin: 0, fontSize: '1.1rem', fontWeight: '600', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' },
-  chartContainer: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: '220px', paddingTop: '20px' },
-  barWrapper: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', flex: 1, height: '100%', position: 'relative' },
-  bar: { width: '40px', borderRadius: '4px 4px 0 0', minHeight: '4px', transition: 'height 0.3s ease', alignSelf: 'flex-end' },
-  barLabel: { fontSize: '0.8rem', color: '#9ca3af' },
-  barValue: { fontSize: '0.8rem', fontWeight: 'bold', color: '#fff', position: 'absolute', top: '-24px' }
+  statLabel: { fontSize: '0.8rem', color: 'var(--color-text-muted)' },
+  statValue: { fontSize: '1.4rem', fontWeight: '800', color: 'var(--color-text-main)' },
+  chartsGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' },
+  chartCard: { padding: '22px', display: 'flex', flexDirection: 'column', gap: '18px' },
+  chartTitle: { margin: 0, fontSize: '1.05rem', fontWeight: '700', color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '8px', paddingBottom: '12px', borderBottom: '1px solid var(--color-border)' },
+  chartContainer: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: '190px', paddingTop: '16px', gap: '8px' },
+  barWrapper: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', flex: 1, height: '100%', justifyContent: 'flex-end' },
+  bar: { width: '100%', maxWidth: '38px', borderRadius: '6px 6px 0 0', minHeight: '6px', transition: 'height 0.25s ease' },
+  barLabel: { fontSize: '0.78rem', color: 'var(--color-text-muted)' },
+  barValue: { fontSize: '0.78rem', fontWeight: '700', color: 'var(--color-text-main)' }
 };

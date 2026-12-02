@@ -144,22 +144,42 @@ export default function AllocationRequests() {
 
   return (
     <div style={styles.container}>
-      <div style={{ ...styles.introHeader, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-        <p style={styles.introText}>
-          Review scheduled flights, request crew allocation, or launch server instances.
-        </p>
-        <div style={{ display: 'flex', gap: '8px', background: 'rgba(0,0,0,0.2)', padding: '4px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+      <div className="portal-hero-bar" style={{ marginBottom: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{
+            width: '44px',
+            height: '44px',
+            borderRadius: '12px',
+            background: 'rgba(59, 130, 246, 0.16)',
+            border: '1px solid rgba(59, 130, 246, 0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <Plane size={22} color="#60a5fa" />
+          </div>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '800', color: 'var(--color-text-main)' }}>Flight Allocations</h3>
+            <p style={{ margin: '2px 0 0 0', fontSize: '0.88rem', color: 'var(--color-text-muted)' }}>
+              Pick your attendance status or join the flight server.
+            </p>
+          </div>
+        </div>
+        <div className="portal-tab-strip">
           <button 
+            type="button"
             onClick={() => setViewMode('upcoming')}
-            style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: viewMode === 'upcoming' ? 'rgba(59, 130, 246, 0.2)' : 'transparent', color: viewMode === 'upcoming' ? '#60a5fa' : '#9ca3af', cursor: 'pointer', fontWeight: '500', transition: 'all 0.2s' }}
+            className={`portal-tab-btn ${viewMode === 'upcoming' ? 'is-active' : ''}`}
           >
-            Upcoming Flights
+            Upcoming ({upcomingFlights.length})
           </button>
           <button 
+            type="button"
             onClick={() => setViewMode('previous')}
-            style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: viewMode === 'previous' ? 'rgba(59, 130, 246, 0.2)' : 'transparent', color: viewMode === 'previous' ? '#60a5fa' : '#9ca3af', cursor: 'pointer', fontWeight: '500', transition: 'all 0.2s' }}
+            className={`portal-tab-btn ${viewMode === 'previous' ? 'is-active' : ''}`}
           >
-            Previous Flights
+            Previous ({previousFlights.length})
           </button>
         </div>
       </div>

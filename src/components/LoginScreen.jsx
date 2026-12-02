@@ -256,7 +256,7 @@ export default function LoginScreen({ onBack, initialChangePasswordEmail = null 
             <img src="./logo.png" alt="Oxton Logo" style={styles.logoIcon} />
           </div>
           <h1 style={styles.brandTitle}>Oxton Oportal</h1>
-          <p style={styles.brandSubtitle}>Staff Portal & Command Center</p>
+          <p style={styles.brandSubtitle}>Staff Portal</p>
         </div>
 
         {/* Temporary Password -> Set New Password Screen */}

@@ -327,15 +327,15 @@ export default function Dashboard() {
   const navGroups = [
     {
       id: 'operations',
-      title: 'Operations & Flight Schedule',
-      description: 'Manage airport flight allocations, log reports, and view upcoming schedules.',
+      title: 'Flights & Schedule',
+      description: 'Flight allocations, calendar, events, and meetings.',
       icon: Plane,
       color: '#3b82f6',
       items: [
         {
           id: 'allocation',
           title: 'Allocation Requests',
-          description: 'View airport flight allocations and server connections.',
+          description: 'View flight allocations and server links.',
           icon: Plane,
           color: '#2563eb',
           component: AllocationRequests,
@@ -343,8 +343,8 @@ export default function Dashboard() {
         },
         {
           id: 'calendar',
-          title: 'Calendar Overview',
-          description: 'View upcoming flights, events, and meetings for the year.',
+          title: 'Calendar',
+          description: 'Flights, events, and meetings by date.',
           icon: Calendar,
           color: '#f59e0b',
           component: CalendarPage
@@ -352,7 +352,7 @@ export default function Dashboard() {
         {
           id: 'events',
           title: 'Upcoming Events',
-          description: 'View scheduled events and meetings.',
+          description: 'Scheduled staff events and activities.',
           icon: Calendar,
           color: '#10b981',
           component: Events
@@ -360,7 +360,7 @@ export default function Dashboard() {
         {
           id: 'meetings',
           title: 'Upcoming Meetings',
-          description: 'View scheduled meetings and receive reminders.',
+          description: 'Scheduled briefings and staff meetings.',
           icon: Calendar,
           color: '#60a5fa',
           component: Meetings
@@ -369,15 +369,15 @@ export default function Dashboard() {
     },
     {
       id: 'communications',
-      title: 'Communications & Team',
-      description: 'Official notices, team communication, and staff recognition.',
+      title: 'Team & Chat',
+      description: 'Notices, staff chat, directory, and weekly standings.',
       icon: Megaphone,
       color: '#8b5cf6',
       items: [
         {
           id: 'announcements',
           title: 'Announcements',
-          description: 'View the latest news and updates from the administration.',
+          description: 'Latest news and updates from admins.',
           icon: Megaphone,
           color: '#8b5cf6',
           component: Announcements,
@@ -386,7 +386,7 @@ export default function Dashboard() {
         {
           id: 'staffChat',
           title: 'Messages',
-          description: 'Communicate with staff and security in real-time.',
+          description: 'Chat with staff and security channels.',
           icon: MessageSquare,
           color: '#10b981',
           component: StaffChat,
@@ -395,7 +395,7 @@ export default function Dashboard() {
         {
           id: 'allStaff',
           title: 'All Staff',
-          description: 'View the complete staff roster and online presence.',
+          description: 'Staff list, roles, and online status.',
           icon: User,
           color: '#8b5cf6',
           component: AllStaff
@@ -403,7 +403,7 @@ export default function Dashboard() {
         {
           id: 'leaderboard',
           title: 'Staff of the Week',
-          description: 'View the top performing staff based on approved flights.',
+          description: 'Weekly points leaderboard.',
           icon: Trophy,
           color: '#f59e0b',
           component: Leaderboard
@@ -412,15 +412,15 @@ export default function Dashboard() {
     },
     {
       id: 'personal',
-      title: 'Staff Duties & Workspace',
-      description: 'Your personal activity stats, assigned tasks, support tickets, and leave.',
+      title: 'Your Work',
+      description: 'Stats, tasks, homework, leave requests, and tickets.',
       icon: Activity,
       color: '#10b981',
       items: [
         {
           id: 'performance',
           title: 'My Performance',
-          description: 'View your activity, logs, badges, and overall performance.',
+          description: 'Flight counts, badges, and activity.',
           icon: Activity,
           color: '#ec4899',
           component: Performance
@@ -428,7 +428,7 @@ export default function Dashboard() {
         {
           id: 'tasks',
           title: 'Tasks & Assignments',
-          description: 'Manage and complete tasks assigned by administrators.',
+          description: 'Tasks assigned to you by admins.',
           icon: CheckSquare,
           color: '#14b8a6',
           component: Tasks,
@@ -438,15 +438,15 @@ export default function Dashboard() {
           id: 'homework',
           alias: 'homwork',
           title: 'Homework',
-          description: 'Access Google Classroom training assignments and homework modules.',
+          description: 'Google Classroom training and homework.',
           icon: GraduationCap,
           color: '#10b981',
           component: Homework
         },
         {
           id: 'loa',
-          title: 'Leave of Absence Requests',
-          description: 'Request time off and monitor administrative replies.',
+          title: 'Leave of Absence',
+          description: 'Request time off and view replies.',
           icon: Calendar,
           color: '#1d4ed8',
           component: LeaveOfAbsence
@@ -454,7 +454,7 @@ export default function Dashboard() {
         {
           id: 'tickets',
           title: 'Support Tickets',
-          description: 'Open a ticket for private support and communication with admins.',
+          description: 'Private support tickets with admins.',
           icon: LifeBuoy,
           color: '#f43f5e',
           component: SupportTickets
@@ -462,7 +462,7 @@ export default function Dashboard() {
         {
           id: 'infractions',
           title: 'My Consequences',
-          description: 'Track disciplinary record. 35 consequences will result in termination from the staff team.',
+          description: 'Disciplinary record and appeals.',
           icon: Slash,
           color: '#1e3a8a',
           component: Infractions,
@@ -472,15 +472,15 @@ export default function Dashboard() {
     },
     {
       id: 'resources',
-      title: 'Documentation & Reports',
-      description: 'Operations manuals, protocols, guidelines, and player moderation reports.',
+      title: 'Docs & Reports',
+      description: 'Manuals, Luma Airways policies, and player reports.',
       icon: FileText,
       color: '#f59e0b',
       items: [
         {
           id: 'documents',
           title: 'Documents',
-          description: 'Read operations manuals, protocols, and manuals.',
+          description: 'Operations manuals, guides, and protocols.',
           icon: FileText,
           color: '#1e40af',
           component: Documents,
@@ -489,7 +489,7 @@ export default function Dashboard() {
         {
           id: 'policies',
           title: 'Policies',
-          description: 'View official Luma Airways policies and staff guidelines.',
+          description: 'Luma Airways rules and staff policies.',
           icon: ShieldCheck,
           color: '#6366f1',
           component: Policies
@@ -497,7 +497,7 @@ export default function Dashboard() {
         {
           id: 'reports',
           title: 'Reports',
-          description: 'Report rule-breaking players. Review admin actions.',
+          description: 'Report rule-breaking players.',
           icon: AlertTriangle,
           color: '#2563eb',
           component: Reports,
@@ -507,15 +507,15 @@ export default function Dashboard() {
     },
     ...(currentUser.isAdmin ? [{
       id: 'administration',
-      title: 'Administration & Oversight',
-      description: 'Executive control center, server-wide statistics, and staff oversight.',
+      title: 'Admin',
+      description: 'Staff approvals, schedules, and portal settings.',
       icon: Settings,
       color: '#06b6d4',
       items: [
         {
           id: 'admin',
-          title: 'Admin Control Center',
-          description: 'Manage approvals, allocate staff schedules, review LOAs, post documents, and log infractions.',
+          title: 'Admin Panel',
+          description: 'Manage staff, flights, LOAs, tickets, and settings.',
           icon: Settings,
           color: '#06b6d4',
           component: AdminPanel,
@@ -524,7 +524,7 @@ export default function Dashboard() {
         {
           id: 'analytics',
           title: 'Analytics',
-          description: 'View server-wide statistics, staff activity, and analytics.',
+          description: 'Server stats and staff activity.',
           icon: BarChart2,
           color: '#8b5cf6',
           component: Analytics
@@ -781,10 +781,10 @@ export default function Dashboard() {
               transition={{ duration: 0.16, ease: pageEase }}
               style={styles.homeContainer}
             >
-            {/* Header Greeting */}
-            <div style={styles.greetingHeader}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '8px', justifyContent: 'space-between' }}>
-                <h1 style={{ ...styles.greetingText, marginBottom: 0 }}>
+            {/* Home Overview Banner & Quick Stats */}
+            <div className="portal-hero-bar" style={{ marginTop: '14px' }}>
+              <div>
+                <h1 style={{ ...styles.greetingText, marginBottom: '4px' }}>
                   {(() => {
                     const hour = new Date().getHours();
                     if (hour >= 6 && hour < 12) return 'Morning';
@@ -793,19 +793,87 @@ export default function Dashboard() {
                     return 'Night';
                   })()}, {currentUser.firstName}!
                 </h1>
+                <p style={{ ...styles.greetingSub, marginTop: 0 }}>
+                  Check your flights, tasks, messages, and staff updates below.
+                </p>
               </div>
-              <p style={{ ...styles.greetingSub, marginTop: '8px' }}>
-                Welcome to Oxton Oportal, your central command hub to coordinate flights, log reports, and manage staff operations.
-              </p>
-              
+
               {(currentUser.goldMedals > 0 || currentUser.silverMedals > 0 || currentUser.bronzeMedals > 0) && (
-                <div style={{ display: 'flex', gap: '12px', marginTop: '16px', background: 'var(--color-bg-card)', padding: '10px 16px', borderRadius: '12px', width: 'fit-content', border: '1px solid var(--color-border)' }}>
-                  <div style={{ color: 'var(--color-text-main)', fontSize: '0.9rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', marginRight: '8px' }}>Star of the Week Medals:</div>
-                  {currentUser.goldMedals > 0 && <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 'bold' }}><Trophy size={16}/> {currentUser.goldMedals}</span>}
-                  {currentUser.silverMedals > 0 && <span style={{ color: '#9ca3af', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 'bold' }}><Medal size={16}/> {currentUser.silverMedals}</span>}
-                  {currentUser.bronzeMedals > 0 && <span style={{ color: '#b45309', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 'bold' }}><Award size={16}/> {currentUser.bronzeMedals}</span>}
+                <div style={{ display: 'flex', gap: '12px', background: 'rgba(13, 21, 41, 0.55)', padding: '10px 14px', borderRadius: '12px', border: '1px solid var(--color-border)', alignItems: 'center' }}>
+                  <span style={{ color: 'var(--color-text-muted)', fontSize: '0.82rem', fontWeight: '600' }}>Medals</span>
+                  {currentUser.goldMedals > 0 && <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Trophy size={15}/> {currentUser.goldMedals}</span>}
+                  {currentUser.silverMedals > 0 && <span style={{ color: '#9ca3af', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Medal size={15}/> {currentUser.silverMedals}</span>}
+                  {currentUser.bronzeMedals > 0 && <span style={{ color: '#b45309', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Award size={15}/> {currentUser.bronzeMedals}</span>}
                 </div>
               )}
+            </div>
+
+            <div className="portal-kpi-grid">
+              {[
+                {
+                  tab: 'allocation',
+                  label: 'Flight Quota',
+                  value: isQuotaFull ? `${userCompletedFlights} / ${quotaTarget} Done` : `${userCompletedFlights} / ${quotaTarget}`,
+                  icon: Plane,
+                  color: isQuotaFull ? '#10b981' : '#38bdf8',
+                  bg: isQuotaFull ? 'rgba(16, 185, 129, 0.14)' : 'rgba(56, 189, 248, 0.14)'
+                },
+                {
+                  tab: 'tasks',
+                  label: 'Open Tasks',
+                  value: pendingTasksCount,
+                  icon: CheckSquare,
+                  color: '#14b8a6',
+                  bg: 'rgba(20, 184, 166, 0.14)'
+                },
+                {
+                  tab: 'staffChat',
+                  label: 'Unread Messages',
+                  value: unreadChatCount,
+                  icon: MessageSquare,
+                  color: '#818cf8',
+                  bg: 'rgba(99, 102, 241, 0.14)'
+                },
+                {
+                  tab: 'announcements',
+                  label: 'New Notices',
+                  value: unreadAnnouncementsCount,
+                  icon: Megaphone,
+                  color: '#f59e0b',
+                  bg: 'rgba(245, 158, 11, 0.14)'
+                }
+              ].map((stat) => {
+                const StatIcon = stat.icon;
+                return (
+                  <button
+                    key={stat.tab}
+                    type="button"
+                    onClick={() => setActiveTab(stat.tab)}
+                    className="portal-kpi-card"
+                  >
+                    <div style={{
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '11px',
+                      background: stat.bg,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      <StatIcon size={19} color={stat.color} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '1.2rem', fontWeight: '800', lineHeight: 1.15, color: 'var(--color-text-main)' }}>
+                        {stat.value}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                        {stat.label}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
             <div style={styles.groupSectionsWrapper}>
@@ -899,14 +967,15 @@ export default function Dashboard() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16, ease: pageEase }}
           >
-            <div style={styles.backBar}>
-              <button onClick={() => setActiveTab('home')} className="btn-secondary" style={styles.backBtn}>
-                <ArrowLeft size={16} />
-                <span>Return to Dashboard</span>
-              </button>
-              <div style={styles.pageTitleContainer}>
+            <div className="portal-subpage-bar">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <button onClick={() => setActiveTab('home')} className="btn-secondary" style={styles.backBtn}>
+                  <ArrowLeft size={16} />
+                  <span>Home</span>
+                </button>
+                <div style={{ width: '1px', height: '22px', background: 'var(--color-border)' }} />
                 <h2 style={styles.pageTitle}>
-                  {activeTab === 'admin' ? 'Admin Control Center' : (activeTab === 'flightRegister' || activeTab === 'logs' || activeTab === 'register' ? 'Flight Register' : navItems.find(i => i.id === activeTab)?.title)}
+                  {activeTab === 'admin' ? 'Admin Panel' : (activeTab === 'flightRegister' || activeTab === 'logs' || activeTab === 'register' ? 'Flight Register' : navItems.find(i => i.id === activeTab)?.title)}
                 </h2>
               </div>
             </div>
@@ -1112,13 +1181,13 @@ const styles = {
     marginTop: '24px',
   },
   greetingText: {
-    fontSize: '2.5rem',
+    fontSize: '1.95rem',
     fontWeight: '800',
     color: 'var(--color-text-main)',
     letterSpacing: '-0.5px',
   },
   greetingSub: {
-    fontSize: '1.05rem',
+    fontSize: '0.96rem',
     color: 'var(--color-text-muted)',
     marginTop: '4px',
   },
@@ -1187,8 +1256,8 @@ const styles = {
   },
   cardGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(4, 1fr)',
-    gap: '24px',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(265px, 1fr))',
+    gap: '16px',
   },
   menuCard: {
     padding: '24px',

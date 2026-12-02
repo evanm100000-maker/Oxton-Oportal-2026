@@ -101,14 +101,30 @@ export default function Performance() {
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>
-        <div style={styles.headerText}>
-          <h3 style={styles.title}>Performance Dashboard</h3>
-          <p style={styles.subtitle}>Track activity, badges, and staff statistics.</p>
+      <div className="portal-hero-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{
+            width: '44px',
+            height: '44px',
+            borderRadius: '12px',
+            background: 'rgba(236, 72, 153, 0.16)',
+            border: '1px solid rgba(236, 72, 153, 0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <TrendingUp size={22} color="#ec4899" />
+          </div>
+          <div style={styles.headerText}>
+            <h3 style={styles.title}>Performance</h3>
+            <p style={styles.subtitle}>Flights, badges, and activity for {targetUser.firstName}.</p>
+          </div>
         </div>
         {currentUser.isAdmin && (
           <select 
-            style={styles.select} 
+            className="input-field"
+            style={{ width: 'auto', minWidth: '220px', padding: '9px 12px' }} 
             value={selectedEmail} 
             onChange={(e) => setSelectedEmail(e.target.value)}
           >
@@ -120,37 +136,37 @@ export default function Performance() {
         )}
       </div>
 
-      <div style={styles.topCards}>
-        <div className="glass-panel" style={{ ...styles.card, borderColor: currentQuota >= 3 ? 'rgba(16, 185, 129, 0.4)' : 'rgba(59, 130, 246, 0.4)' }}>
-          <div style={styles.cardIcon}><Plane size={24} color={currentQuota >= 3 ? "#10b981" : "#3b82f6"} /></div>
+      <div className="portal-kpi-grid">
+        <div className="portal-kpi-card" style={{ borderColor: currentQuota >= 3 ? 'rgba(16, 185, 129, 0.4)' : 'rgba(56, 189, 248, 0.35)' }}>
+          <div style={{ ...styles.cardIcon, background: currentQuota >= 3 ? 'rgba(16, 185, 129, 0.14)' : 'rgba(56, 189, 248, 0.14)' }}><Plane size={22} color={currentQuota >= 3 ? "#10b981" : "#38bdf8"} /></div>
           <div style={styles.cardInfo}>
             <span style={styles.cardLabel}>Flight Quota</span>
-            <strong style={{ ...styles.cardValue, color: currentQuota >= 3 ? '#34d399' : '#60a5fa' }}>{currentQuota} / 3 {currentQuota >= 3 ? '✓ Full' : 'Flights'}</strong>
+            <strong style={{ ...styles.cardValue, color: currentQuota >= 3 ? '#10b981' : '#38bdf8' }}>{currentQuota} / 3 {currentQuota >= 3 ? '✓ Full' : 'Flights'}</strong>
           </div>
         </div>
-        <div className="glass-panel" style={styles.card}>
-          <div style={styles.cardIcon}><CheckCircle size={24} color="#10b981" /></div>
+        <div className="portal-kpi-card">
+          <div style={{ ...styles.cardIcon, background: 'rgba(16, 185, 129, 0.14)' }}><CheckCircle size={22} color="#10b981" /></div>
           <div style={styles.cardInfo}>
             <span style={styles.cardLabel}>Completed Flights</span>
             <strong style={styles.cardValue}>{flightsCount}</strong>
           </div>
         </div>
-        <div className="glass-panel" style={styles.card}>
-          <div style={styles.cardIcon}><FileText size={24} color="#3b82f6" /></div>
+        <div className="portal-kpi-card">
+          <div style={{ ...styles.cardIcon, background: 'rgba(99, 102, 241, 0.14)' }}><FileText size={22} color="#818cf8" /></div>
           <div style={styles.cardInfo}>
             <span style={styles.cardLabel}>Logs Submitted</span>
             <strong style={styles.cardValue}>{userFlightLogs.length}</strong>
           </div>
         </div>
-        <div className="glass-panel" style={styles.card}>
-          <div style={styles.cardIcon}><AlertTriangle size={24} color="#f59e0b" /></div>
+        <div className="portal-kpi-card">
+          <div style={{ ...styles.cardIcon, background: 'rgba(245, 158, 11, 0.14)' }}><AlertTriangle size={22} color="#f59e0b" /></div>
           <div style={styles.cardInfo}>
             <span style={styles.cardLabel}>Reports Handled</span>
             <strong style={styles.cardValue}>{userReports.length}</strong>
           </div>
         </div>
-        <div className="glass-panel" style={styles.card}>
-          <div style={styles.cardIcon}><Shield size={24} color="#ef4444" /></div>
+        <div className="portal-kpi-card">
+          <div style={{ ...styles.cardIcon, background: 'rgba(239, 68, 68, 0.14)' }}><Shield size={22} color="#ef4444" /></div>
           <div style={styles.cardInfo}>
             <span style={styles.cardLabel}>Infractions</span>
             <strong style={styles.cardValue}>{userInfractions.length}</strong>
@@ -252,28 +268,28 @@ export default function Performance() {
           }
 
           return (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px' }}>
               {list.map((item, idx) => (
-                <div key={idx} style={{ padding: '14px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                <div key={idx} style={{ padding: '14px', borderRadius: '12px', background: 'rgba(99, 102, 241, 0.05)', border: '1px solid var(--color-border)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ color: '#fff', fontSize: '1.02rem' }}>{item.flightCode}</strong>
+                    <strong style={{ color: 'var(--color-text-main)', fontSize: '1rem' }}>{item.flightCode}</strong>
                     <span style={{
                       padding: '3px 8px',
                       borderRadius: '6px',
-                      fontSize: '0.78rem',
+                      fontSize: '0.76rem',
                       fontWeight: '700',
-                      background: item.status === 'Present' ? 'rgba(16, 185, 129, 0.2)' : item.status === 'Late' ? 'rgba(245, 158, 11, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                      color: item.status === 'Present' ? '#34d399' : item.status === 'Late' ? '#fbbf24' : '#f87171',
-                      border: `1px solid ${item.status === 'Present' ? '#10b981' : item.status === 'Late' ? '#f59e0b' : '#ef4444'}`
+                      background: item.status === 'Present' ? 'rgba(16, 185, 129, 0.16)' : item.status === 'Late' ? 'rgba(245, 158, 11, 0.16)' : 'rgba(239, 68, 68, 0.16)',
+                      color: item.status === 'Present' ? '#10b981' : item.status === 'Late' ? '#f59e0b' : '#ef4444',
+                      border: `1px solid ${item.status === 'Present' ? 'rgba(16, 185, 129, 0.4)' : item.status === 'Late' ? 'rgba(245, 158, 11, 0.4)' : 'rgba(239, 68, 68, 0.4)'}`
                     }}>
                       {item.status}
                     </span>
                   </div>
-                  <div style={{ color: '#9ca3af', fontSize: '0.85rem', marginTop: '6px' }}>
+                  <div style={{ color: 'var(--color-text-muted)', fontSize: '0.84rem', marginTop: '6px' }}>
                     {item.location} &bull; {item.date} {item.time ? `at ${item.time}` : ''}
                   </div>
                   {item.isSubmitted && (
-                    <div style={{ color: '#34d399', fontSize: '0.75rem', marginTop: '6px', fontWeight: '600' }}>
+                    <div style={{ color: '#10b981', fontSize: '0.75rem', marginTop: '6px', fontWeight: '600' }}>
                       ✓ Verified on Register
                     </div>
                   )}
@@ -288,31 +304,27 @@ export default function Performance() {
 }
 
 const styles = {
-  container: { display: 'flex', flexDirection: 'column', gap: '24px' },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' },
-  headerText: { display: 'flex', flexDirection: 'column', gap: '4px' },
-  title: { fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-text-main)' },
-  subtitle: { color: 'var(--color-text-muted)' },
-  select: { padding: '8px 12px', borderRadius: '6px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', outline: 'none' },
-  topCards: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' },
-  card: { display: 'flex', alignItems: 'center', gap: '16px', padding: '20px' },
-  cardIcon: { padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px' },
+  container: { display: 'flex', flexDirection: 'column', gap: '20px' },
+  headerText: { display: 'flex', flexDirection: 'column', gap: '2px' },
+  title: { fontSize: '1.25rem', fontWeight: '800', color: 'var(--color-text-main)', margin: 0 },
+  subtitle: { color: 'var(--color-text-muted)', fontSize: '0.88rem', margin: 0 },
+  cardIcon: { padding: '10px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   cardInfo: { display: 'flex', flexDirection: 'column' },
-  cardLabel: { fontSize: '0.85rem', color: 'var(--color-text-muted)' },
-  cardValue: { fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-text-main)' },
-  mainGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '24px' },
-  section: { padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' },
-  sectionTitle: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem', fontWeight: '600', color: 'var(--color-text-main)', paddingBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.05)' },
-  chartContainer: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '200px', paddingTop: '20px' },
-  barWrapper: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', flex: 1, height: '100%', position: 'relative' },
-  bar: { width: '40px', background: 'rgba(59, 130, 246, 0.5)', borderRadius: '4px 4px 0 0', minHeight: '4px', transition: 'height 0.3s ease', alignSelf: 'flex-end' },
-  barLabel: { fontSize: '0.8rem', color: 'var(--color-text-muted)' },
-  barValue: { fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--color-text-main)' },
-  badgeContainer: { display: 'flex', flexDirection: 'column', gap: '20px' },
-  badgeItem: { display: 'flex', alignItems: 'center', gap: '20px', padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' },
-  badgeCircle: { width: '64px', height: '64px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' },
-  badgeInfo: { display: 'flex', flexDirection: 'column', gap: '4px' },
-  badgeLegend: { marginTop: '16px', padding: '16px', background: 'rgba(0,0,0,0.2)', borderRadius: '8px' },
-  legendTitle: { fontSize: '0.9rem', marginBottom: '8px', color: 'var(--color-text-main)' },
-  legendGrid: { display: 'flex', gap: '16px', fontSize: '0.85rem', fontWeight: '600' }
+  cardLabel: { fontSize: '0.8rem', color: 'var(--color-text-muted)' },
+  cardValue: { fontSize: '1.35rem', fontWeight: '800', color: 'var(--color-text-main)' },
+  mainGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '20px' },
+  section: { padding: '22px', display: 'flex', flexDirection: 'column', gap: '18px' },
+  sectionTitle: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.05rem', fontWeight: '700', color: 'var(--color-text-main)', paddingBottom: '12px', borderBottom: '1px solid var(--color-border)', margin: 0 },
+  chartContainer: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '190px', paddingTop: '16px', gap: '8px' },
+  barWrapper: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', flex: 1, height: '100%', justifyContent: 'flex-end' },
+  bar: { width: '100%', maxWidth: '38px', background: 'linear-gradient(180deg, #6366f1 0%, #38bdf8 100%)', borderRadius: '6px 6px 0 0', minHeight: '6px', transition: 'height 0.25s ease' },
+  barLabel: { fontSize: '0.78rem', color: 'var(--color-text-muted)' },
+  barValue: { fontSize: '0.78rem', fontWeight: '700', color: 'var(--color-text-main)' },
+  badgeContainer: { display: 'flex', flexDirection: 'column', gap: '14px' },
+  badgeItem: { display: 'flex', alignItems: 'center', gap: '16px', padding: '14px', background: 'rgba(99, 102, 241, 0.05)', borderRadius: '12px', border: '1px solid var(--color-border)' },
+  badgeCircle: { width: '56px', height: '56px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(13, 21, 41, 0.25)', flexShrink: 0 },
+  badgeInfo: { display: 'flex', flexDirection: 'column', gap: '2px', color: 'var(--color-text-main)' },
+  badgeLegend: { marginTop: '6px', padding: '14px', background: 'rgba(99, 102, 241, 0.05)', border: '1px solid var(--color-border)', borderRadius: '10px' },
+  legendTitle: { fontSize: '0.84rem', fontWeight: '600', marginBottom: '8px', color: 'var(--color-text-main)' },
+  legendGrid: { display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '0.82rem', fontWeight: '700' }
 };

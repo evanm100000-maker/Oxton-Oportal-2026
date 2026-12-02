@@ -186,53 +186,32 @@ export default function LeaveOfAbsence() {
 
   return (
     <div style={styles.container}>
-      <div style={styles.tabHeader}>
+      <div className="portal-tab-strip" style={{ width: 'fit-content' }}>
         <button
           type="button"
           onClick={() => setActiveTab('request')}
-          className="btn-secondary"
-          style={{
-            ...styles.tabBtn,
-            background: activeTab === 'request' ? 'rgba(37, 99, 235, 0.2)' : 'transparent',
-            borderColor: activeTab === 'request' ? '#2563eb' : 'transparent',
-            color: activeTab === 'request' ? '#ffffff' : '#9ca3af',
-            fontWeight: activeTab === 'request' ? '700' : '500'
-          }}
+          className={`portal-tab-btn ${activeTab === 'request' ? 'is-active' : ''}`}
         >
-          <Calendar size={16} />
+          <Calendar size={15} />
           Submit LOA Request
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('active')}
-          className="btn-secondary"
-          style={{
-            ...styles.tabBtn,
-            background: activeTab === 'active' ? 'rgba(37, 99, 235, 0.2)' : 'transparent',
-            borderColor: activeTab === 'active' ? '#2563eb' : 'transparent',
-            color: activeTab === 'active' ? '#ffffff' : '#9ca3af',
-            fontWeight: activeTab === 'active' ? '700' : '500'
-          }}
+          className={`portal-tab-btn ${activeTab === 'active' ? 'is-active' : ''}`}
         >
-          <Clock size={16} />
-          Active & Pending LOAs ({activeRequests.length})
+          <Clock size={15} />
+          Active &amp; Pending ({activeRequests.length})
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('history')}
-          className="btn-secondary"
-          style={{
-            ...styles.tabBtn,
-            background: activeTab === 'history' ? 'rgba(37, 99, 235, 0.2)' : 'transparent',
-            borderColor: activeTab === 'history' ? '#2563eb' : 'transparent',
-            color: activeTab === 'history' ? '#ffffff' : '#9ca3af',
-            fontWeight: activeTab === 'history' ? '700' : '500'
-          }}
+          className={`portal-tab-btn ${activeTab === 'history' ? 'is-active' : ''}`}
         >
-          <History size={16} />
-          LOA History ({historyRequests.length})
+          <History size={15} />
+          History ({historyRequests.length})
         </button>
       </div>
 

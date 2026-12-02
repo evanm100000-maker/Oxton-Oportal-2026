@@ -33,7 +33,7 @@ export default function Policies() {
           <div>
             <h2 style={styles.headerTitle}>Luma Airways Policies</h2>
             <p style={styles.headerDesc}>
-              Official airline rules, staff conduct standards, operational procedures, and policy handbook.
+              Staff conduct rules, flight procedures, and airline policies.
             </p>
           </div>
         </div>
@@ -46,14 +46,14 @@ export default function Policies() {
             <Scale size={15} color="#818cf8" />
             <span>Luma Airways</span>
           </div>
-          <span style={styles.officialBadge}>Official Policy Portal</span>
+          <span style={styles.officialBadge}>Policy Site</span>
         </div>
 
         <div style={styles.heroBody}>
           <div style={styles.heroTextCol}>
-            <h3 style={styles.heroTitle}>Staff Policy &amp; Compliance Hub</h3>
+            <h3 style={styles.heroTitle}>Staff Rules &amp; Policies</h3>
             <p style={styles.heroSubtitle}>
-              All official Luma Airways staff policies, code of conduct rules, flight operations standards, and confidentiality guidelines are maintained on our dedicated policy website.
+              Read the full Luma Airways rules, flight standards, confidentiality terms, and appeals info on the policy site.
             </p>
 
             <div style={styles.urlBox}>
@@ -87,10 +87,10 @@ export default function Policies() {
               style={styles.launchBtn}
             >
               <BookOpen size={20} />
-              <span>Open Policies Portal</span>
+              <span>Open Policies</span>
               <ExternalLink size={18} />
             </a>
-            <span style={styles.launchNote}>Opens in a secure new tab</span>
+            <span style={styles.launchNote}>Opens in a new tab</span>
           </div>
         </div>
       </div>

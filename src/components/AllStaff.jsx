@@ -70,25 +70,40 @@ export default function AllStaff() {
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>
-        <div style={styles.headerText}>
-          <h3 style={styles.title}>All Staff Members</h3>
-          <p style={styles.subtitle}>View online status and roles of all active staff.</p>
+      <div className="portal-hero-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{
+            width: '44px',
+            height: '44px',
+            borderRadius: '12px',
+            background: 'rgba(139, 92, 246, 0.16)',
+            border: '1px solid rgba(139, 92, 246, 0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <Users size={22} color="#a78bfa" />
+          </div>
+          <div style={styles.headerText}>
+            <h3 style={styles.title}>All Staff</h3>
+            <p style={styles.subtitle}>Roles, online status, and staff directory.</p>
+          </div>
         </div>
         <div style={styles.statsBadge}>
           <Users size={16} />
-          <span>{displayUsers.length} Total Staff</span>
+          <span>{displayUsers.length} Staff</span>
         </div>
       </div>
       
-      <div style={{ marginBottom: '16px' }}>
+      <div>
         <input 
           type="text" 
           placeholder="Search staff by name or username..." 
           value={searchQuery} 
           onChange={(e) => setSearchQuery(e.target.value)} 
           className="input-field" 
-          style={{ width: '100%', maxWidth: '400px' }} 
+          style={{ width: '100%', maxWidth: '380px' }} 
         />
       </div>
 

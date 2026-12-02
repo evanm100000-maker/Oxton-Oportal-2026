@@ -640,11 +640,11 @@ export default function AdminPanel() {
       ]
     },
     {
-      label: 'System & Oversight',
+      label: 'System',
       items: [
         { id: 'status', title: 'System Status', desc: 'Configure banners, maintenance mode, page visibility, and version lock.', icon: Settings, color: '#06b6d4' },
-        { id: 'pointLogs', title: 'Point Logs', desc: 'Audit point additions and deductions across all staff.', icon: Award, color: '#f59e0b' },
-        { id: 'emergencyAlert', title: 'Emergency Alert', desc: 'Dispatch or clear high-priority system-wide emergency broadcasts.', icon: AlertOctagon, color: '#ef4444', isDanger: true }
+        { id: 'pointLogs', title: 'Point Logs', desc: 'View point additions and deductions across all staff.', icon: Award, color: '#f59e0b' },
+        { id: 'emergencyAlert', title: 'Emergency Alert', desc: 'Send or clear a portal-wide emergency alert.', icon: AlertOctagon, color: '#ef4444', isDanger: true }
       ]
     }
   ];
@@ -675,7 +675,7 @@ export default function AdminPanel() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '800', color: 'var(--color-text-main)', letterSpacing: '-0.02em' }}>
-                Executive Control Center
+                Admin Panel
               </h2>
               <span className="badge badge-admin">{currentUser?.siteRole || 'Admin'}</span>
             </div>
@@ -2249,7 +2249,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.0"
+                    placeholder="2.2.1"
                   />
                 </div>
                 <button

@@ -321,32 +321,30 @@ button {
   text-transform: uppercase;
 }
 
-.badge-pending {
-  background: rgba(245, 158, 11, 0.1);
-  color: var(--color-warning);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.1);
+.badge-approved,
+.badge-success {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.28);
 }
 
-.badge-approved {
-  background: rgba(16, 185, 129, 0.1);
-  color: var(--color-success);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.1);
+.badge-pending,
+.badge-warning {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.28);
 }
 
 .badge-denied {
-  background: rgba(239, 68, 68, 0.1);
-  color: var(--color-danger);
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.1);
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.28);
 }
 
 .badge-admin {
-  background: rgba(6, 182, 212, 0.1);
-  color: var(--color-accent);
-  border: 1px solid rgba(6, 182, 212, 0.25);
-  box-shadow: 0 0 10px rgba(6, 182, 212, 0.1);
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.28);
 }
 
 /* Smooth Spinner (Loading Icon) */
@@ -792,13 +790,15 @@ body.light-mode textarea::placeholder {
 }
 
 /* Status Badges */
-body.light-mode .badge-pending {
+body.light-mode .badge-pending,
+body.light-mode .badge-warning {
   background: rgba(245, 158, 11, 0.15) !important;
   color: #b45309 !important;
   border-color: rgba(245, 158, 11, 0.35) !important;
 }
 
-body.light-mode .badge-approved {
+body.light-mode .badge-approved,
+body.light-mode .badge-success {
   background: rgba(16, 185, 129, 0.15) !important;
   color: #047857 !important;
   border-color: rgba(16, 185, 129, 0.35) !important;
@@ -1458,6 +1458,148 @@ div[style*="tableWrapper"] table {
     right: 14px;
     bottom: 14px;
   }
+}
+
+/* =========================================================
+   SHARED PORTAL UI SYSTEM (DARK & LIGHT MODE)
+   ========================================================= */
+
+.portal-hero-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(13, 21, 41, 0.86) 60%, rgba(56, 189, 248, 0.08) 100%);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  box-shadow: 0 10px 28px -12px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.portal-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 12px;
+}
+
+.portal-kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  background: rgba(13, 21, 41, 0.72);
+  border: 1px solid var(--color-border);
+  text-align: left;
+  color: var(--color-text-main);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+button.portal-kpi-card {
+  cursor: pointer;
+}
+
+button.portal-kpi-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(20, 31, 58, 0.9);
+  box-shadow: 0 10px 22px -10px rgba(79, 70, 229, 0.35);
+}
+
+.portal-tab-strip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(13, 21, 41, 0.65);
+  border: 1px solid var(--color-border);
+}
+
+.portal-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.portal-tab-btn:hover {
+  color: var(--color-text-main);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.portal-tab-btn.is-active {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22) 0%, rgba(56, 189, 248, 0.12) 100%);
+  color: #c7d2fe;
+  border-color: rgba(99, 102, 241, 0.45);
+}
+
+.portal-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 52px 24px;
+  border-radius: 16px;
+  border: 1px dashed var(--color-border);
+  background: rgba(13, 21, 41, 0.38);
+  color: var(--color-text-muted);
+}
+
+.portal-subpage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 20px;
+  margin: 16px 0 18px 0;
+  border-radius: 14px;
+  background: rgba(13, 21, 41, 0.72);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 8px 22px -12px rgba(2, 6, 23, 0.5);
+}
+
+body.light-mode .portal-hero-bar,
+body.light-mode .portal-kpi-card,
+body.light-mode .portal-subpage-bar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(203, 213, 225, 0.85) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.light-mode button.portal-kpi-card:hover {
+  background: #ffffff !important;
+  border-color: rgba(79, 70, 229, 0.45) !important;
+}
+
+body.light-mode .portal-tab-strip {
+  background: rgba(241, 245, 249, 0.95) !important;
+  border-color: rgba(203, 213, 225, 0.9) !important;
+}
+
+body.light-mode .portal-tab-btn.is-active {
+  background: #ffffff !important;
+  color: #4338ca !important;
+  border-color: rgba(99, 102, 241, 0.4) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+body.light-mode .portal-empty-state {
+  background: rgba(248, 250, 252, 0.8) !important;
+  border-color: rgba(203, 213, 225, 0.9) !important;
 }
 
 

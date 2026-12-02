@@ -174,14 +174,14 @@ export default function Homework() {
             <span style={{ color: '#EA4335', fontWeight: '800' }}>e</span>
             <span style={{ color: '#fff', marginLeft: '6px', fontWeight: '700' }}>Classroom</span>
           </div>
-          <span style={styles.officialBadge}>Official Training Portal</span>
+          <span style={styles.officialBadge}>Training</span>
         </div>
 
         <div style={styles.heroBody}>
           <div style={styles.heroTextCol}>
-            <h3 style={styles.heroTitle}>Staff Curriculum & Homework Hub</h3>
+            <h3 style={styles.heroTitle}>Staff Homework &amp; Training</h3>
             <p style={styles.heroSubtitle}>
-              All official homework assignments, flight operation study guides, in-flight protocol exams, and training tasks are hosted on our dedicated Google Classroom. Click below to launch directly.
+              All training assignments, study guides, and homework tasks are on Google Classroom. Click below to open it.
             </p>
 
             {classCode && (
@@ -212,7 +212,7 @@ export default function Homework() {
               <span>Launch Google Classroom</span>
               <ExternalLink size={18} />
             </button>
-            <span style={styles.launchNote}>Opens in a secure new tab</span>
+            <span style={styles.launchNote}>Opens in a new tab</span>
           </div>
         </div>
       </div>
