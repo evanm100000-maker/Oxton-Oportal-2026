@@ -8,7 +8,8 @@ import {
   GraduationCap, Phone, ShieldCheck
 } from 'lucide-react';
 
-import { formatCustomLongDate } from '../utils/timeUtils';
+import { formatCustomLongDate, formatFlightForViewer } from '../utils/timeUtils';
+import { isScheduledSanctionType } from './ConsequenceLoggedModal';
 
 // Code-split subcomponents for fast initial page load and minimal memory footprint
 const Announcements = React.lazy(() => import('./Announcements'));
@@ -298,10 +299,28 @@ export default function Dashboard() {
   const unreadDocumentsCount = Math.max(0, (Array.isArray(documents) ? documents.length : 0) - lastReadDocumentsCount);
   const unreadReportsCount = Math.max(0, (Array.isArray(reports) ? reports.length : 0) - lastReadReportsCount);
   const myInfractions = React.useMemo(
-    () => (Array.isArray(infractions) ? infractions : []).filter(inf => inf && inf.staffEmail === currentUser?.email),
+    () => (Array.isArray(infractions) ? infractions : []).filter(inf => inf && inf.staffEmail?.toLowerCase().trim() === currentUser?.email?.toLowerCase().trim()),
     [infractions, currentUser?.email]
   );
   const unreadInfractions = myInfractions.filter(inf => inf && !reviewedInfractionIds.includes(inf.id));
+  const upcomingSanctionsCount = React.useMemo(
+    () => myInfractions.filter(inf => (isScheduledSanctionType(inf.type) || inf.detentionStatus === 'Scheduled') && inf.detentionStatus !== 'Passed').length,
+    [myInfractions]
+  );
+
+  const upcomingFlightsCount = React.useMemo(() => {
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const cutoff = now.getTime() - 4 * 60 * 60 * 1000;
+    return (Array.isArray(flights) ? flights : []).filter(f => {
+      if (!f) return false;
+      const timing = formatFlightForViewer(f);
+      if (timing.utcDate) {
+        return timing.utcDate.getTime() >= cutoff;
+      }
+      return f.date >= todayStr;
+    }).length;
+  }, [flights]);
 
   const myTasks = React.useMemo(
     () => (tasks || []).filter(t => t && t.assignedToEmail === currentUser?.email && t.status !== 'Completed'),
@@ -823,19 +842,19 @@ export default function Dashboard() {
               {[
                 {
                   tab: 'allocation',
-                  label: 'Flight Quota',
-                  value: isQuotaFull ? `${userCompletedFlights} / ${quotaTarget} Done` : `${userCompletedFlights} / ${quotaTarget}`,
+                  label: 'Upcoming Flights',
+                  value: upcomingFlightsCount,
                   icon: Plane,
-                  color: isQuotaFull ? '#10b981' : '#38bdf8',
-                  bg: isQuotaFull ? 'rgba(16, 185, 129, 0.14)' : 'rgba(56, 189, 248, 0.14)'
+                  color: '#38bdf8',
+                  bg: 'rgba(56, 189, 248, 0.14)'
                 },
                 {
-                  tab: 'tasks',
-                  label: 'Open Tasks',
-                  value: pendingTasksCount,
-                  icon: CheckSquare,
-                  color: '#14b8a6',
-                  bg: 'rgba(20, 184, 166, 0.14)'
+                  tab: 'infractions',
+                  label: 'Upcoming Sanctions',
+                  value: upcomingSanctionsCount,
+                  icon: AlertTriangle,
+                  color: upcomingSanctionsCount > 0 ? '#f59e0b' : '#10b981',
+                  bg: upcomingSanctionsCount > 0 ? 'rgba(245, 158, 11, 0.14)' : 'rgba(16, 185, 129, 0.14)'
                 },
                 {
                   tab: 'staffChat',
