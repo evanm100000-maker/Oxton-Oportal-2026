@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { 
   ShieldAlert, ShieldCheck, AlertTriangle, Flame, Clock, 
   User, CheckCircle2, X, ArrowUpRight, Award, AlertOctagon 
@@ -433,7 +434,7 @@ export default function ConsequenceLoggedModal({
 
   const meterColor = isTerminated ? '#ef4444' : isNearTermination ? '#f59e0b' : totalPoints >= 15 ? '#38bdf8' : '#10b981';
 
-  return (
+  return createPortal(
     <div style={modalStyles.overlay}>
       <div className="glass-panel" style={modalStyles.container}>
         
@@ -763,7 +764,8 @@ export default function ConsequenceLoggedModal({
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -774,7 +776,9 @@ const modalStyles = {
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(2, 6, 23, 0.8)',
+    backgroundColor: 'rgba(2, 6, 23, 0.72)',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',

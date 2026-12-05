@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { ShieldAlert, X } from 'lucide-react';
 import { canTakeAction } from '../context/AppContext';
 import {
@@ -120,7 +121,7 @@ const LogConsequenceModal = React.memo(function LogConsequenceModal({
     resetForm();
   };
 
-  return (
+  return createPortal(
     <div style={modalStyles.overlay} onClick={e => { if (e.target === e.currentTarget) handleClose(); }}>
       <div className="glass-panel" style={modalStyles.box}>
         <div style={modalStyles.header}>
@@ -267,7 +268,8 @@ const LogConsequenceModal = React.memo(function LogConsequenceModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 });
 
@@ -275,7 +277,9 @@ const modalStyles = {
   overlay: {
     position: 'fixed',
     inset: 0,
-    backgroundColor: 'rgba(2, 6, 23, 0.78)',
+    backgroundColor: 'rgba(2, 6, 23, 0.72)',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',

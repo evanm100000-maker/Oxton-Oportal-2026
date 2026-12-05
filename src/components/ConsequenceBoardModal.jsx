@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import {
   ClipboardList,
@@ -151,7 +152,7 @@ export default function ConsequenceBoardModal({ isOpen, onClose }) {
     onClose();
   };
 
-  return (
+  return createPortal(
     <div style={styles.overlay} onClick={e => { if (e.target === e.currentTarget) handleClose(); }}>
       <div className="glass-panel" style={styles.modal}>
         {/* Header */}
@@ -396,7 +397,8 @@ export default function ConsequenceBoardModal({ isOpen, onClose }) {
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -404,12 +406,13 @@ const styles = {
   overlay: {
     position: 'fixed',
     inset: 0,
-    background: 'rgba(2, 6, 23, 0.8)',
-    backdropFilter: 'blur(8px)',
+    background: 'rgba(2, 6, 23, 0.72)',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 1200,
+    zIndex: 9999,
     padding: '20px',
   },
   modal: {

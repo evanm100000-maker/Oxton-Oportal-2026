@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp, canTakeAction, getRankWeight } from '../context/AppContext';
 import FlightRegister from './FlightRegister';
 import FlightQuotaProgress from './FlightQuotaProgress';
@@ -708,24 +709,6 @@ export default function AdminPanel() {
               <span>EMERGENCY LIVE</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setShowConsequenceBoard(true)}
-            className="btn-secondary"
-            style={{ padding: '8px 14px', borderRadius: '10px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <Activity size={15} color="#38bdf8" />
-            <span>Consequence Board</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowInfractionModal(true)}
-            className="btn-primary"
-            style={{ padding: '8px 14px', borderRadius: '10px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <Plus size={15} />
-            <span>Log Consequence</span>
-          </button>
         </div>
       </div>
 
@@ -2249,7 +2232,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.3"
+                    placeholder="2.2.4"
                   />
                 </div>
                 <button
@@ -3030,8 +3013,13 @@ export default function AdminPanel() {
       </div>
       )}
 
+      </div>
+      </div>
+
+    </div>
+
       {/* Audit Log Modal */}
-      {selectedAuditLog && (
+      {selectedAuditLog && createPortal(
         <div style={styles.overlay} onClick={(e) => { if (e.target === e.currentTarget) setSelectedAuditLog(null); }}>
           <div className="glass-panel" style={{...styles.modal, width: '500px'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0}}>
@@ -3044,7 +3032,8 @@ export default function AdminPanel() {
               </pre>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Infraction Modal */}
@@ -3075,7 +3064,7 @@ export default function AdminPanel() {
       />
 
       {/* Reschedule Detention Modal */}
-      {rescheduleModalItem && (
+      {rescheduleModalItem && createPortal(
         <div style={styles.overlay} onClick={(e) => { if (e.target === e.currentTarget) setRescheduleModalItem(null); }}>
           <div className="glass-panel" style={{ ...styles.modal, width: '440px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0 }}>
@@ -3180,11 +3169,12 @@ export default function AdminPanel() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Temporary Password Notification Modal */}
-      {tempPasswordModal && (
+      {tempPasswordModal && createPortal(
         <div style={styles.overlay}>
           <div className="glass-panel" style={{ ...styles.modal, width: '420px', textAlign: 'center' }}>
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -3248,14 +3238,10 @@ export default function AdminPanel() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-
-      </div>
-      </div>
-
-    </div>
     </div>
   );
 }
@@ -3318,13 +3304,12 @@ const styles = {
   loaActionBtn: { padding: '8px 16px', borderRadius: '6px', fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' },
   overlay: { 
     position: 'fixed', 
-    top: 0, 
-    left: 0, 
-    right: 0,
-    bottom: 0,
+    inset: 0,
     width: '100vw', 
     height: '100vh', 
-    background: 'rgba(2, 6, 23, 0.78)', 
+    background: 'rgba(2, 6, 23, 0.72)', 
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
     zIndex: 9999, 
     display: 'flex', 
     alignItems: 'center', 

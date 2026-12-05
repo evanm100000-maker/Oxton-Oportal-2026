@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import {
   BookOpen,
@@ -167,7 +168,7 @@ export default function BehavioralCourseModal({ isOpen, onClose, sanction, onCom
   ) || sanction;
 
   if (!liveSanction.courseUnlocked) {
-    return (
+    return createPortal(
       <div style={styles.overlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
         <div className="glass-panel" style={{ ...styles.modal, maxWidth: '520px', textAlign: 'center', alignItems: 'center' }}>
           <button type="button" onClick={onClose} style={{ ...styles.closeBtn, position: 'absolute', top: '18px', right: '18px' }} title="Close">
@@ -208,7 +209,8 @@ export default function BehavioralCourseModal({ isOpen, onClose, sanction, onCom
             Close
           </button>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
@@ -241,7 +243,7 @@ export default function BehavioralCourseModal({ isOpen, onClose, sanction, onCom
     setErrorMsg('');
   };
 
-  return (
+  return createPortal(
     <div style={styles.overlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="glass-panel" style={styles.modal}>
         {/* Progress Strip */}
@@ -459,7 +461,8 @@ export default function BehavioralCourseModal({ isOpen, onClose, sanction, onCom
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -467,12 +470,13 @@ const styles = {
   overlay: {
     position: 'fixed',
     inset: 0,
-    background: 'rgba(2, 6, 23, 0.82)',
-    backdropFilter: 'blur(8px)',
+    background: 'rgba(2, 6, 23, 0.72)',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 1250,
+    zIndex: 9999,
     padding: '20px',
     overflowY: 'auto',
   },

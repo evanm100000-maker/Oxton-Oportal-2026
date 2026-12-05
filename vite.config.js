@@ -4,7 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import fs from 'fs'
 
 const BUILD_TIME = Date.now();
-const APP_VERSION = '2.2.3';
+const APP_VERSION = '2.2.4';
 
 // Plugin to write public/version.json on build
 function versionEmitterPlugin() {
