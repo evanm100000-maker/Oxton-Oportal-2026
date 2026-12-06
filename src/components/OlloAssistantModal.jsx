@@ -11,6 +11,9 @@ const STARTER_PROMPTS = [
   'How do I appeal my C4B?',
   "What's my flight quota?",
   'What time is it in UTC?',
+  'Do I have any pending tasks?',
+  'How do I report a staff member?',
+  'How do I request an LOA?',
   'Where are Luma policies?',
 ];
 
@@ -229,8 +232,9 @@ export default function OlloAssistantModal({
                   </h2>
                   <span className="ollo-scope-badge">
                     <Sparkles size={11} />
-                    Luma &amp; Oxton Assistant
+                    Oxton &amp; Luma
                   </span>
+                  <span className="ollo-online-dot" title="Ready" />
                 </div>
                 <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
                   Flights, sanctions &amp; appeals, policies, and live time
@@ -268,18 +272,20 @@ export default function OlloAssistantModal({
             </div>
           </div>
 
-          {/* Starter Chips */}
+          {/* Scrolling Starter Question Marquee */}
           <div className="ollo-chips-bar">
-            {STARTER_PROMPTS.map((prompt) => (
-              <button
-                key={prompt}
-                type="button"
-                onClick={() => sendQuestion(prompt)}
-                className="ollo-prompt-chip"
-              >
-                {prompt}
-              </button>
-            ))}
+            <div className="ollo-chips-track">
+              {[...STARTER_PROMPTS, ...STARTER_PROMPTS].map((prompt, idx) => (
+                <button
+                  key={`${prompt}-${idx}`}
+                  type="button"
+                  onClick={() => sendQuestion(prompt)}
+                  className="ollo-prompt-chip"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Messages */}
@@ -351,27 +357,22 @@ export default function OlloAssistantModal({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about flights, C4B appeals, Luma rules, or the time..."
-              className="input-field"
-              style={{ flex: 1, padding: '11px 14px', fontSize: '0.92rem' }}
+              placeholder="Ask Ollo"
+              className="input-field ollo-chat-input"
+              style={{ flex: 1, padding: '12px 16px', fontSize: '0.94rem', borderRadius: '12px' }}
             />
             <button
               type="submit"
               disabled={!input.trim() || isThinking}
-              className="btn-primary"
+              className="btn-primary ollo-send-btn"
+              title="Send message"
+              aria-label="Send message"
               style={{
-                height: '44px',
-                padding: '0 16px',
-                borderRadius: '10px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                opacity: !input.trim() || isThinking ? 0.55 : 1,
-                flexShrink: 0,
+                opacity: !input.trim() || isThinking ? 0.5 : 1,
+                cursor: !input.trim() || isThinking ? 'not-allowed' : 'pointer',
               }}
             >
-              <Send size={16} />
-              <span className="ollo-hide-xs">Ask</span>
+              <Send size={18} />
             </button>
           </form>
         </motion.div>

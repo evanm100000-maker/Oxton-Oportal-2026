@@ -10,7 +10,7 @@ import { useId } from 'react';
  * @param {'happy'|'idle'|'thinking'|'talking'|'excited'|'strict'} [props.mood='happy'] Current expression mood
  * @param {boolean} [props.animate=true] Enable floating, blink, and sparkle animations
  */
-export default function OlloAvatar({ size = 64, mood = 'happy', animate = true }) {
+export default function OlloAvatar({ size = 64, mood = 'happy', animate = true, tiltDeg = 0 }) {
   const uid = useId().replace(/:/g, '');
 
   const isTalking = mood === 'talking';
@@ -37,6 +37,8 @@ export default function OlloAvatar({ size = 64, mood = 'happy', animate = true }
         justifyContent: 'center',
         flexShrink: 0,
         userSelect: 'none',
+        transform: tiltDeg ? `rotate(${tiltDeg}deg)` : undefined,
+        transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)',
         filter: `drop-shadow(0 0 ${Math.max(4, Math.round(size * 0.14))}px ${glowColor})`,
       }}
       aria-hidden="true"

@@ -113,7 +113,7 @@ export function askOllo(rawQuery, ctx = {}) {
   if (isExplicitOffTopic && !hasLumaKeyword) {
     return {
       text:
-        "I can't answer that — I'm strictly built to help with **Luma Airways**, **Oxton Oportal** (flights, quotas, consequences & appeals, LOAs, policies), and **time or date** questions.\n\nIf you meant a staff health leave or absence issue, ask me how to submit a **Leave of Absence (LOA)** instead!",
+        "I'm unable to assist with anything not relating to **Oxton Oportal** or **Luma Airways** (other than time and date checks). Is there anything else I can help you with?\n\nIf this is about needing time off for health reasons, I can explain how to submit a **Leave of Absence (LOA)**.",
       mood: 'strict',
       blocked: true,
       actions: [
@@ -126,7 +126,7 @@ export function askOllo(rawQuery, ctx = {}) {
   if (!hasLumaKeyword && !hasTimeKeyword && !isGreetingOnly) {
     return {
       text:
-        "I can only help with **Luma Airways**, **Oxton Oportal** tools & rules, or **time/date** questions. Try asking something like:\n• *\"When is the next flight?\"*\n• *\"How do I appeal my C4B?\"*\n• *\"What's my current flight quota?\"*\n• *\"What time is it in UTC?\"*",
+        "I'm unable to assist with anything not relating to **Oxton Oportal** or **Luma Airways** (other than time and date checks). Is there anything else I can help you with?",
       mood: 'strict',
       blocked: true,
       actions: [
@@ -158,17 +158,23 @@ export function askOllo(rawQuery, ctx = {}) {
     const firstName = currentUser?.firstName || 'there';
     if (/thank|ty|thx/i.test(q)) {
       return {
-        text: `You're welcome, ${firstName}! Let me know anytime you need help with flights, sanctions, policies, or time checks.`,
+        text: `You're welcome, ${firstName}! Is there anything else I can help you with?`,
         mood: 'excited',
       };
     }
+    if (/\b(what can you do|help me|how do you work)\b/i.test(q)) {
+      return {
+        text: `Hi **${firstName}**! I'm **Ollo**. I can help you with:\n• **Upcoming flights** & allocation status\n• **Consequences & appeals** (C1–C6, C4B detention, points)\n• **Flight quotas**, LOAs, tasks, documents, & Luma policies\n• **Current time, date & timezone** checks`,
+        mood: 'happy',
+        actions: [
+          { label: 'Open Flights', tab: 'allocation' },
+          { label: 'Take Portal Tour', replayTour: true },
+        ],
+      };
+    }
     return {
-      text: `Hey ${firstName}! I'm **Ollo**, your Oxton Oportal & Luma Airways assistant. Ask me about:\n• **Upcoming flights** & your allocation status\n• **Consequences & appeals** (C1–C6, C4B detention, points)\n• **Flight quotas**, LOAs, tasks, documents, or Luma policies\n• **Current time, date & timezone** checks`,
+      text: `Hi **${firstName}**! How can I help?`,
       mood: 'happy',
-      actions: [
-        { label: 'Open Flights', tab: 'allocation' },
-        { label: 'Replay Portal Tour', replayTour: true },
-      ],
     };
   }
 
@@ -385,6 +391,16 @@ export function askOllo(rawQuery, ctx = {}) {
       actions: [
         { label: 'Open Calendar', tab: 'calendar' },
         { label: 'Upcoming Meetings', tab: 'meetings' },
+      ],
+    };
+  }
+
+  if (/\b(report.*staff|staff.*report|report.*member|report.*admin|report.*mod)\b/i.test(q)) {
+    return {
+      text: `To report a member of staff privately to management, open a **Support Ticket** so only administration can view and handle it.\n\n*(Note: The **Reports** page is specifically for reporting rule-breaking players in-game.)*`,
+      mood: 'talking',
+      actions: [
+        { label: 'Open Support Tickets', tab: 'tickets' },
       ],
     };
   }
