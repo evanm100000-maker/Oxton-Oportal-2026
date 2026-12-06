@@ -2529,6 +2529,15 @@ body.light-mode .ollo-speak-pill.is-speaking {
   border-color: rgba(14, 165, 233, 0.65);
 }
 
+.ollo-mistake-disclaimer {
+  margin-top: 5px;
+  padding-left: 6px;
+  font-size: 0.69rem;
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  opacity: 0.72;
+}
+
 @keyframes olloHandWave {
   0%, 100% {
     transform: rotate(-10deg);

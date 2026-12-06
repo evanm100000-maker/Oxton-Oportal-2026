@@ -1,45 +1,77 @@
 import { formatFlightForViewer, getFlightUtcDate, formatCustomLongDate } from './timeUtils';
 import { isScheduledSanctionType, formatUpcomingSanctionTime } from '../components/ConsequenceLoggedModal';
 import { normalizeAppealStatus } from './appealUtils';
+import { CURRENT_APP_VERSION } from './versionUtils';
 
 /**
- * Guardrailed knowledge & live-data response engine for Ollo.
- * Ollo ONLY answers questions about Luma Airways, Oxton Oportal, and time/date/timezone queries.
+ * Full-portal knowledge & live-data assistant engine for Ollo.
+ * Grounded directly in Oxton Oportal pages, Luma Airways staff rules (1.0.1–1.13.1),
+ * Firebase live records, and multi-timezone support, while keeping unrelated non-Luma
+ * topics out of scope.
  */
 
 const OFF_TOPIC_PATTERNS = [
   /\b(diabetes|cancer|symptom|disease|illness|diagnos|medicine|medication|doctor|hospital|chest pain|fever|headache|allergy|prescription|therapy|surgery|covid|flu|asthma|blood pressure|insulin|pregnant|rash|infection|heart attack|stroke|vitamin)\b/i,
   /\b(recipe|cook|bake|calories|workout|diet|weight loss|crypto|bitcoin|stock market|forex|betting|casino)\b/i,
-  /\b(capital of|who won|world cup|super bowl|president of|prime minister|write an essay|solve this math|integral|derivative|photosynthesis|periodic table|weather in|horoscope|zodiac)\b/i,
+  /\b(capital of|who won|world cup|super bowl|president of|prime minister|write an essay|solve this math|math homework|science homework|integral|derivative|photosynthesis|periodic table|weather in|horoscope|zodiac)\b/i,
 ];
 
 const LUMA_OXTON_KEYWORDS = [
   'luma', 'oxton', 'oportal', 'ollo', 'portal', 'flight', 'flights', 'allocation', 'allocate',
-  'quota', 'quotas', 'register', 'log', 'logs', 'consequence', 'consequences', 'infraction', 'infractions',
-  'sanction', 'sanctions', 'warning', 'warnings', 'detention', 'detentions', 'behavioral', 'behavioural',
-  'course', 'c1', 'c2', 'c3', 'c4', 'c4a', 'c4b', 'c5', 'c5a', 'c5b', 'c6', 'suspend', 'suspension',
-  'appeal', 'appeals', 'appealing', 'loa', 'leave of absence', 'absence', 'absent', 'attending',
-  'ticket', 'tickets', 'support', 'report', 'reports', 'policy', 'policies', 'rule', 'rules',
-  'document', 'documents', 'manual', 'guide', 'homework', 'classroom', 'task', 'tasks',
-  'announcement', 'announcements', 'notice', 'notices', 'meeting', 'meetings', 'event', 'events',
-  'calendar', 'blackout', 'unavailable', 'chat', 'message', 'messages', 'security', 'channel',
-  'call', 'voice', 'staff', 'admin', 'moderator', 'role', 'rank', 'roblox', 'uniform', 'server',
-  'host', 'points', 'medal', 'medals', 'leaderboard', 'staff of the week', 'performance',
-  'password', 'reset', 'login', 'signup', 'sign up', 'account', 'approve', 'approval', 'tour',
-  'dnd', 'do not disturb', 'settings', 'profile', 'theme', 'dark mode', 'light mode', 'crew',
-  'passenger', 'airport', 'airways', 'briefing', 'confidentiality', 'termination', 'terminate',
-  'reschedule', 'absent', 'late', 'present'
+  'quota', 'quotas', 'register', 'log', 'logs', 'flight log', 'consequence', 'consequences',
+  'infraction', 'infractions', 'sanction', 'sanctions', 'warning', 'warnings', 'detention',
+  'detentions', 'behavioral', 'behavioural', 'course', 'courses', 'c1', 'c1s', 'c2', 'c2s',
+  'c3', 'c3s', 'c4', 'c4s', 'c4a', 'c4as', 'c4b', 'c4bs', 'c5', 'c5s', 'c5a', 'c5b', 'c6', 'c6s',
+  'suspend', 'suspended', 'suspension', 'suspensions', 'rehabilitation', 'rehab', 'strike', 'strikes',
+  'disciplinary', 'trouble', 'record', 'records', 'appeal', 'appeals', 'appealing', 'loa', 'loas',
+  'leave of absence', 'absence', 'absent', 'attending', 'rsvp', 'ticket', 'tickets', 'support',
+  'report', 'reports', 'policy', 'policies', 'rule', 'rules', 'spag', 'grammar', 'spelling',
+  'command', 'commands', 'whisper', 'advertising', 'advertise', 'afk', 'trainee', 'trainees',
+  'reapply', 'resign', 'resigned', 'leaking', 'leak', 'document', 'documents', 'manual',
+  'manuals', 'guide', 'guides', 'protocol', 'protocols', 'homework', 'classroom', 'class code',
+  'task', 'tasks', 'assignment', 'assignments', 'announcement', 'announcements', 'notice', 'notices',
+  'meeting', 'meetings', 'event', 'events', 'calendar', 'blackout', 'unavailable', 'month', 'year',
+  'chat', 'message', 'messages', 'security', 'channel', 'global', 'group chat', 'reaction', 'reply',
+  'call', 'calls', 'voice', 'mic', 'microphone', 'volume', 'staff', 'team', 'admin', 'admins',
+  'moderator', 'super admin', 'management', 'role', 'roles', 'rank', 'badge', 'badges', 'bronze',
+  'silver', 'gold', 'platinum', 'unranked', 'promotion', 'promotions', 'hint', 'hinting', 'demotion',
+  'roblox', 'uniform', 'server', 'hall', 'host', 'co-pilot', 'copilot', 'photo proof', 'screenshot',
+  '80%', '50 minutes', '30 minutes', 'points', 'point', 'deduct', 'deduction', 'earn', 'medal',
+  'medals', 'leaderboard', 'staff of the week', 'performance', 'activity', 'password', 'reset',
+  'login', 'signup', 'sign up', 'account', 'approve', 'approved', 'approval', 'tour', 'dnd',
+  'do not disturb', 'settings', 'profile', 'pfp', 'crop', 'theme', 'dark mode', 'light mode',
+  'battery', '24 hour', '12 hour', 'crew', 'passenger', 'airways', 'airport', 'briefing',
+  'confidentiality', 'confidential', 'termination', 'terminate', 'fired', 'reschedule', 'escalate',
+  'escalation', 'fail', 'failed', 'failing', 'pass', 'passed', 'late', 'present', 'missed', 'miss',
+  'skip', 'shift', 'shifts', 'notification', 'notifications', 'unread', 'online', 'offline', 'idle',
+  'busy', 'feedback', 'version', 'update', 'changelog', 'speak', 'mute', 'asleep', 'sleep', 'locked'
 ];
 
 const TIME_KEYWORDS = [
   'time', 'date', 'today', 'tomorrow', 'yesterday', 'clock', 'timezone', 'time zone',
-  'utc', 'gmt', 'bst', 'est', 'edt', 'cst', 'pst', 'pdt', 'cet', 'aest',
-  'what day', 'day is it', 'month is it', 'year is it', 'current hour', 'how long until', 'countdown'
+  'utc', 'gmt', 'bst', 'est', 'edt', 'cst', 'cdt', 'mst', 'pst', 'pdt', 'cet', 'cest', 'aest', 'jst', 'ist',
+  'what day', 'day is it', 'month is it', 'year is it', 'current hour', 'how long until', 'countdown',
+  'london', 'new york', 'tokyo', 'sydney', 'paris', 'berlin', 'dubai', 'toronto', 'los angeles', 'singapore'
 ];
 
 const GREETING_PATTERNS = [
   /^(hi|hello|hey|hiya|yo|morning|afternoon|evening|greetings|sup|what's up|whats up|howdy|ello)\b/i,
   /\b(who are you|what are you|what can you do|help me|how do you work|thank you|thanks|ty|thx)\b/i,
+];
+
+const WORLD_ZONES = [
+  { pattern: /\b(utc|gmt|zulu)\b/i, label: 'UTC / GMT', tz: 'UTC' },
+  { pattern: /\b(uk|london|britain|england|bst)\b/i, label: 'UK (London)', tz: 'Europe/London' },
+  { pattern: /\b(est|edt|new york|ny|eastern)\b/i, label: 'US Eastern (New York)', tz: 'America/New_York' },
+  { pattern: /\b(cst|cdt|chicago|central)\b/i, label: 'US Central (Chicago)', tz: 'America/Chicago' },
+  { pattern: /\b(pst|pdt|los angeles|la|pacific|california)\b/i, label: 'US Pacific (Los Angeles)', tz: 'America/Los_Angeles' },
+  { pattern: /\b(toronto|canada)\b/i, label: 'Canada (Toronto)', tz: 'America/Toronto' },
+  { pattern: /\b(cet|cest|paris|france)\b/i, label: 'Europe (Paris)', tz: 'Europe/Paris' },
+  { pattern: /\b(berlin|germany)\b/i, label: 'Europe (Berlin)', tz: 'Europe/Berlin' },
+  { pattern: /\b(dubai|uae|gst)\b/i, label: 'Dubai (UAE)', tz: 'Asia/Dubai' },
+  { pattern: /\b(singapore|sgt)\b/i, label: 'Singapore', tz: 'Asia/Singapore' },
+  { pattern: /\b(tokyo|japan|jst)\b/i, label: 'Tokyo (Japan)', tz: 'Asia/Tokyo' },
+  { pattern: /\b(sydney|australia|aest|aedt)\b/i, label: 'Sydney (Australia)', tz: 'Australia/Sydney' },
 ];
 
 function getMyFlightStatus(flight, email) {
@@ -80,11 +112,85 @@ function formatTimeCountdown(targetDate) {
   return `in ${parts.join(' ')}`;
 }
 
+function getSanctionPoints(item) {
+  if (item?.points !== undefined && item?.points !== null) return Number(item.points) || 0;
+  const t = String(item?.type || '').toUpperCase();
+  if (t.startsWith('C6')) return 6;
+  if (t.startsWith('C5')) return 5;
+  if (t.startsWith('C4')) return 4;
+  if (t.startsWith('C3')) return 3;
+  if (t.startsWith('C2')) return 2;
+  return 1;
+}
+
+function isSanctionUpcoming(item) {
+  if (!item || !isScheduledSanctionType(item.type)) return false;
+  if (item.archived || item.courseCompleted || item.detentionPassed) return false;
+  const ds = String(item.detentionStatus || '').toLowerCase();
+  if (ds === 'passed' || ds === 'failed' || ds === 'completed') return false;
+  return true;
+}
+
+function formatSanctionLine(item, idx) {
+  const dateStr = item.timestamp || item.date ? new Date(item.timestamp || item.date).toLocaleDateString() : 'Recent';
+  const statusTag =
+    item.detentionStatus === 'Passed' || item.detentionPassed
+      ? 'Passed'
+      : item.detentionStatus === 'Failed'
+        ? 'Failed'
+        : item.courseCompleted
+          ? 'Course Completed'
+          : item.archived
+            ? 'Archived'
+            : isScheduledSanctionType(item.type)
+              ? '**Upcoming / Scheduled**'
+              : 'Logged';
+  const sched = item.detentionDate
+    ? ` • Scheduled: **${item.detentionDate}** at **${formatUpcomingSanctionTime(item.detentionTime, item.type)}**${item.detentionLocation ? ` (${item.detentionLocation})` : ''}`
+    : '';
+  const appealNote = item.appeal?.text ? ` • Appeal: *${normalizeAppealStatus(item.appeal.status)}*` : '';
+  const reasonNote = item.mainMessage ? ` — *"${String(item.mainMessage).slice(0, 75)}${String(item.mainMessage).length > 75 ? '...' : ''}"*` : '';
+  return `${idx + 1}. **${item.type || 'Sanction'}** (${dateStr} • ${statusTag})${sched}${appealNote}${reasonNote}`;
+}
+
+function getCompletedFlightsTotal(email, flights, flightLogs) {
+  if (!email) return 0;
+  const normEmail = email.toLowerCase().trim();
+  const safeEmail = normEmail.replace(/\./g, ',');
+  const ids = new Set();
+
+  (flightLogs || []).forEach(l => {
+    const sub = (l.submitterEmail || l.userEmail || '').toLowerCase().trim();
+    const copilot = (l.copilotEmail || '').toLowerCase().trim();
+    if (l.status === 'Approved' && (sub === normEmail || copilot === normEmail)) {
+      ids.add(l.flightId || l.id);
+    }
+  });
+
+  (flights || []).forEach(f => {
+    const rec = f.attendanceRecord || {};
+    const mark = rec[safeEmail] || rec[normEmail];
+    if (f.registerSubmitted && (mark === 'Present' || mark === 'Late')) {
+      ids.add(f.id);
+    }
+  });
+
+  return ids.size;
+}
+
+function getFlightRankBadge(flightsCount) {
+  if (flightsCount >= 50) return 'Platinum (50+ flights)';
+  if (flightsCount >= 30) return 'Gold (30+ flights)';
+  if (flightsCount >= 20) return 'Silver (20+ flights)';
+  if (flightsCount >= 10) return 'Bronze (10+ flights)';
+  return 'Unranked (<10 flights)';
+}
+
 /**
  * Generates Ollo's structured answer + mood + quick action navigation hints.
  * @param {string} rawQuery User question text
  * @param {object} ctx Current AppContext data + userCompletedFlights
- * @returns {{ text: string, mood: 'happy'|'idle'|'thinking'|'talking'|'excited'|'strict', actions?: Array<{label: string, tab?: string, url?: string, replayTour?: boolean}>, blocked?: boolean }}
+ * @returns {{ text: string, mood: 'happy'|'idle'|'thinking'|'talking'|'excited'|'strict', actions?: Array<{label: string, tab?: string, prompt?: string, replayTour?: boolean}>, blocked?: boolean }}
  */
 export function askOllo(rawQuery, ctx = {}) {
   const query = (rawQuery || '').trim();
@@ -92,7 +198,7 @@ export function askOllo(rawQuery, ctx = {}) {
 
   if (!query) {
     return {
-      text: "Ask me anything about **Luma Airways**, **Oxton Oportal** (like your next flight, quotas, or appealing a sanction), or the **current time & date**!",
+      text: "Ask me anything about **Luma Airways**, **Oxton Oportal**, your personal stats/schedule, or the **current time & date**!",
       mood: 'happy',
       actions: [
         { label: 'View Upcoming Flights', tab: 'allocation' },
@@ -101,7 +207,9 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  const hasLumaKeyword = LUMA_OXTON_KEYWORDS.some(k => {
+  const hasTierCode = /\bc[1-6](?:a|b)?s?\b/i.test(q);
+  const hasRuleCode = /\b1\.\d{1,2}\.\d{1,2}\b/.test(q);
+  const hasLumaKeyword = hasTierCode || hasRuleCode || LUMA_OXTON_KEYWORDS.some(k => {
     const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`\\b${escaped}\\b`, 'i').test(q);
   });
@@ -138,9 +246,14 @@ export function askOllo(rawQuery, ctx = {}) {
 
   const {
     currentUser,
+    activeUsers = [],
+    onlineUsers = {},
+    busyUsers = {},
     flights = [],
+    flightLogs = [],
     events = [],
     meetings = [],
+    unavailableDates = [],
     tasks = [],
     infractions = [],
     informalSanctions = [],
@@ -148,23 +261,34 @@ export function askOllo(rawQuery, ctx = {}) {
     documents = [],
     loaRequests = [],
     tickets = [],
+    reports = [],
     quotaConfig,
+    homeworkConfig,
+    applicationConfig,
     userCompletedFlights = 0,
+    unseenNotificationsCount = 0,
     use24HourClock = false,
+    useLongDateFormat = false,
+    showClockBattery = true,
+    isDnd = false,
+    theme = 'dark',
+    siteVersion,
   } = ctx;
+
+  const firstName = currentUser?.firstName || 'there';
+  const userEmail = (currentUser?.email || '').toLowerCase().trim();
 
   // 1. Greeting / Capabilities
   if (isGreetingOnly && !hasLumaKeyword && !hasTimeKeyword) {
-    const firstName = currentUser?.firstName || 'there';
     if (/thank|ty|thx/i.test(q)) {
       return {
         text: `You're welcome, ${firstName}! Is there anything else I can help you with?`,
         mood: 'excited',
       };
     }
-    if (/\b(what can you do|help me|how do you work)\b/i.test(q)) {
+    if (/\b(what can you do|help me|how do you work|who are you|what are you)\b/i.test(q)) {
       return {
-        text: `Hi **${firstName}**! I'm **Ollo**. I can help you with:\n• **Upcoming flights** & allocation status\n• **Consequences & appeals** (C1–C6, C4B detention, points)\n• **Flight quotas**, LOAs, tasks, documents, & Luma policies\n• **Current time, date & timezone** checks`,
+        text: `Hi **${firstName}**! I'm **Ollo**, your Oxton Oportal & Luma Airways assistant. Ask me day-to-day questions about:\n• **Flights, Quotas, Logs & Shift Rules** (80% / 50m rule, 30m absence notice, voice calls)\n• **Consequences, Detention Escalations (C4A→C4B→C5), C6 Course, Rehab & Appeals**\n• **Luma Rules (1.0.1–1.13.1)** (SPaG, commands, AFK, confidentiality, trainees)\n• **Leaderboard, Staff Points, Badges (Bronze–Platinum) & Star Medals**\n• **Calendar, Meetings, Events, Blackout Dates, LOAs, Homework, Tasks, Tickets & Reports**\n• **Settings, DND, Profile/Password & World Timezones**`,
         mood: 'happy',
         actions: [
           { label: 'Open Flights', tab: 'allocation' },
@@ -178,36 +302,182 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  // 2. Appeal & Consequence Questions (including specific C4B, C4A, C5, C6, Detention, etc.)
-  if (/\b(appeal|appeals|appealing|c1|c2|c3|c4|c4a|c4b|c5|c5a|c5b|c6|consequence|consequences|infraction|infractions|sanction|sanctions|detention|behavioral|behavioural|suspension|points)\b/i.test(q)) {
-    const userEmail = (currentUser?.email || '').toLowerCase();
-    const myInfractions = (infractions || []).filter(i => (i.staffEmail || '').toLowerCase() === userEmail);
-    const myInformal = (informalSanctions || []).filter(i => (i.staffEmail || '').toLowerCase() === userEmail);
-    const allMine = [...myInfractions, ...myInformal].sort((a, b) => new Date(b.timestamp || b.date || 0) - new Date(a.timestamp || a.date || 0));
-    const totalPoints = allMine.reduce((sum, item) => sum + Number(item.points ?? (item.type?.startsWith('C6') ? 6 : item.type?.startsWith('C5') ? 5 : item.type?.startsWith('C4') ? 4 : item.type?.startsWith('C3') ? 3 : item.type?.startsWith('C2') ? 2 : 1)), 0);
+  // 2. Specific Operational Luma Rules (Commands, SPaG, AFK, Trainees, Reapply, Exclusivity, Confidentiality)
+  if (
+    hasRuleCode ||
+    /\b(command|commands|whisper|spag|grammar|spelling|advertising|advertise|afk|trainee|trainees|reapply|resign|resigned|leaking|leak|exclusivity|recreation|1\.0\.|1\.1\.|1\.2\.|1\.3\.|1\.4\.|1\.5\.|1\.6\.|1\.7\.|1\.8\.|1\.9\.|1\.10\.|1\.11\.|1\.12\.|1\.13\.)\b/i.test(q)
+  ) {
+    if (/\b(command|commands|whisper)\b/i.test(q) || /\b1\.0\.3|1\.4\./.test(q)) {
+      return {
+        text: `**Luma Airways Admin Command Rules (1.0.3 & 1.4.1–1.4.4):**\n• Never run commands visibly in public chat where passengers can see them — use the **Command bar**, **/e [command]**, or **whisper** to another staff member.\n• **Never type "me"** — always type your own username.\n• For non-urgent commands, type **6+ letters** of the username (preferably the full username).\n• Unrealistic / harmful commands (**speed, jheight, flying, r15**, etc.) on users are forbidden unless instructed.`,
+        mood: 'talking',
+        actions: [{ label: 'Open Luma Policies', tab: 'policies' }],
+      };
+    }
+    if (/\b(trainee|trainees)\b/i.test(q) || /\b1\.9\./.test(q)) {
+      return {
+        text: `**Trainee Staff Rules (1.9.1 – 1.9.3):**\n• Trainees are limited to **1 role** and **2 user pings per day** for requests.\n• Trainees are hired temporarily and must stay "fit for staff" (**adequate device, speed & competency, and SPaG**).`,
+        mood: 'talking',
+        actions: [{ label: 'Open Luma Policies', tab: 'policies' }],
+      };
+    }
+    if (/\b(afk)\b/i.test(q) || /\b1\.5\.1\b/.test(q)) {
+      return {
+        text: `**Going AFK (Rule 1.5.1):** If you need to step away / go AFK at any point during operations, you must inform your **department manager** with adequate notice.`,
+        mood: 'talking',
+        actions: [{ label: 'Open Messages', tab: 'staffChat' }],
+      };
+    }
+    if (/\b(reapply|resign|resigned|cooldown)\b/i.test(q) || /\b1\.10\.1\b/.test(q)) {
+      return {
+        text: `**Resigning & Reapplying (Rule 1.10.1 & 1.8.2):**\n• If you resign or are terminated, you must wait **7 days** before reapplying.\n• Terminations may be appealed through a **Support Ticket** or by messaging senior management.`,
+        mood: 'talking',
+        actions: [{ label: 'Open Support Tickets', tab: 'tickets' }],
+      };
+    }
+    if (/\b(leaking|leak|confidential|confidentiality|recreation|exclusivity|advertising|advertise)\b/i.test(q) || /\b1\.(0\.4|6\.1|12\.|13\.)/.test(q)) {
+      return {
+        text: `**Confidentiality, Advertising & Exclusivity Rules:**\n• **No Leaking (1.6.1 / 1.12.1–1.12.2):** Never share Luma manuals, exams, internal docs, emergency flights, or staff media with non-staff.\n• **No Advertising (1.0.4):** Promoting external groups/services in Luma Roblox games, servers, or chats is forbidden.\n• **Exclusivity (1.13.1):** Staff cannot work for or own another Roblox recreation of Luma (72 hours notice is given if violated).`,
+        mood: 'strict',
+        actions: [{ label: 'Open Luma Policies', tab: 'policies' }],
+      };
+    }
+    return {
+      text: `**Core Luma Airways Conduct Rules:**\n• **SPaG Required (1.0.1):** Proper spelling, punctuation, and grammar are required at all times on flights, events, and chats.\n• **No Discussing Infractions (1.1.1–1.1.2):** Do not discuss infractions with other staff — dispute them privately in a **Support Ticket**.\n• **No Promotion Hinting (1.1.3):** Hinting for a promotion of any kind results in an automatic strike.\n• **Zero Tolerance (1.0.6 / 1.0.8):** Violating Roblox/Discord TOS or any discrimination/threats results in immediate termination.`,
+      mood: 'talking',
+      actions: [{ label: 'Open Luma Policies', tab: 'policies' }],
+    };
+  }
 
-    const mentionsC4b = /\bc4b\b/i.test(q);
-    const mentionsAppeal = /\bappeal|dispute|contest|remove|clear\b/i.test(q);
-    const matchingC4b = myInfractions.filter(i => (i.type || '').toLowerCase().includes('c4b') || (i.type || '').toLowerCase().includes('40m'));
+  // 3. Failure / Escalation Rules (e.g. "What happens if I fail to complete my C4?")
+  if (
+    /\b(fail|failed|failing|miss|missed|skip|skipping)\b/i.test(q) &&
+    /\b(c[1-6](?:a|b)?s?|detention|detentions|consequence|consequences|sanction|sanctions|course|behavioral|behavioural|rehab|rehabilitation)\b/i.test(q)
+  ) {
+    if (/\bc4a\b/i.test(q)) {
+      return {
+        text: `**What happens if you fail or miss a C4A (20m Detention)?**\n• The C4A detention is marked **Failed**.\n• It **automatically escalates to a C4B (40m Detention)** scheduled for the next day (**17:15 – 17:55 UK** in Hall).\n• You gain **+4 more sanction points** (8 total on the 35-pt scale) and lose **-10 staff/leaderboard points**.\n\nIf you know beforehand you can't make it, open a **Support Ticket** to ask for a reschedule!`,
+        mood: 'strict',
+        actions: [
+          { label: 'Open Support Tickets', tab: 'tickets' },
+          { label: 'My Consequences', tab: 'infractions' },
+        ],
+      };
+    }
+    if (/\bc4b\b/i.test(q)) {
+      return {
+        text: `**What happens if you fail or miss a C4B (40m Detention)?**\n• The C4B detention is marked **Failed**.\n• It **automatically escalates to a C5A (2-Day / 48-hour Suspension)**.\n• That adds **+5 sanction points** to your record and suspends portal access until expired/lifted + **Rehabilitation** (8 modules) is completed.\n\nHave a valid scheduling conflict? Open a **Support Ticket** beforehand to request a reschedule!`,
+        mood: 'strict',
+        actions: [
+          { label: 'Open Support Tickets', tab: 'tickets' },
+          { label: 'My Consequences', tab: 'infractions' },
+        ],
+      };
+    }
+    return {
+      text: `**What happens if you fail to complete a C4 Detention (or Course)?**\n• **Failing/missing a C4A (20m Detention):** Marks it Failed, **auto-escalates to a C4B (40m Detention)** the next day (**17:15 – 17:55 UK** in Hall), adds **+4 sanction points**, and deducts **-10 staff points**.\n• **Failing/missing a C4B (40m Detention):** Marks it Failed and **auto-escalates to a C5A (2-Day / 48h Suspension)** (+5 sanction points) requiring **8-step Rehabilitation** afterward.\n• **C6 Behavioral Course (17:15 – 18:00 UK):** Must be unlocked by an admin and completed.\n\n**Tip:** Open a **Support Ticket** before detention starts if you need a reschedule!`,
+      mood: 'strict',
+      actions: [
+        { label: 'Open Support Tickets', tab: 'tickets' },
+        { label: 'My Consequences', tab: 'infractions' },
+      ],
+    };
+  }
 
-    if (mentionsAppeal || mentionsC4b) {
+  // 4. Appeal & Consequence Questions (Live Records, Upcoming vs Past, Tier Scale, Rehab, Suspension)
+  if (
+    /\b(appeal|appeals|appealing|c[1-6](?:a|b)?s?|consequence|consequences|infraction|infractions|sanction|sanctions|detention|detentions|behavioral|behavioural|suspension|suspensions|suspended|rehabilitation|rehab|strike|strikes|disciplinary|trouble|record|records|reschedule|termination|terminate|fired|35 points|hall)\b/i.test(q) ||
+    /\b(infraction|sanction|consequence) points\b/i.test(q)
+  ) {
+    const myInfractions = (infractions || []).filter(i => (i.staffEmail || '').toLowerCase().trim() === userEmail);
+    const myInformal = (informalSanctions || []).filter(i => (i.staffEmail || '').toLowerCase().trim() === userEmail);
+    const allMine = [...myInfractions, ...myInformal].sort(
+      (a, b) => new Date(b.timestamp || b.date || 0) - new Date(a.timestamp || a.date || 0)
+    );
+    const totalPoints = allMine.reduce((sum, item) => sum + getSanctionPoints(item), 0);
+
+    const tierMatch = q.match(/\b(c[1-6](?:a|b)?)s?\b/i);
+    const queriedTier = tierMatch ? tierMatch[1].toUpperCase() : null;
+    const mentionsC4b = /\bc4bs?\b/i.test(q);
+    const mentionsAppeal = /\bappeal|appeals|appealing|dispute|contest|remove|clear\b/i.test(q);
+    const asksUpcoming = /\b(upcoming|scheduled|pending|active|due|next|left|need to do|do i have|have i got|any|check|list|show)\b/i.test(q);
+    const asksMeaning = /\b(what is|what does|what are|mean|meaning|how long|scale|explain|difference|rule|threshold|how does|where is)\b/i.test(q);
+
+    if (/\breschedule\b/i.test(q)) {
+      return {
+        text: `If you cannot attend a scheduled **C4A / C4B Detention** or **C6 Behavioral Course** (default **17:15 UK** in Hall), open a **Support Ticket** before it starts so management can move the date cleanly without failing it.`,
+        mood: 'talking',
+        actions: [
+          { label: 'Open Support Tickets', tab: 'tickets' },
+          { label: 'My Consequences', tab: 'infractions' },
+        ],
+      };
+    }
+
+    if (/\b(termination|terminate|fired|35 points)\b/i.test(q)) {
+      return {
+        text: `On the **Consequence Board**, sanction points accumulate toward a **35-point termination limit**:\n• C1 = 1 pt • C2 = 2 pts • C3 = 3 pts • C4A/C4B = 4 pts • C5 = 5 pts • C6 = 6 pts.\n\nReaching **35 points** results in dismissal/termination from the staff team. Your current sanction score: **${totalPoints} / 35** (${totalPoints === 0 ? 'Clean Standing' : totalPoints >= 28 ? 'Near Limit' : 'Active Standing'}).`,
+        mood: totalPoints >= 28 ? 'strict' : 'talking',
+        actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
+      };
+    }
+
+    if (/\b(rehab|rehabilitation)\b/i.test(q)) {
+      return {
+        text: `**Post-Suspension Rehabilitation:**\n• Required whenever a **C5 Suspension** expires or is unsuspended by management.\n• Consists of **8 modules**: *Respect, Accountability, Responsibility, Determination, Professionalism, Integrity, Rule Consequences,* and *Reflection & Reinstatement Agreement*.\n• Each page has a **10-second reading timer** before unlocking Next, followed by your final acknowledgment.`,
+        mood: 'talking',
+        actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
+      };
+    }
+
+    if (/\b(suspend|suspended|suspension|suspensions)\b/i.test(q) && !asksMeaning) {
+      const isSuspended = currentUser?.suspendedUntil && new Date(currentUser.suspendedUntil).getTime() > Date.now();
+      return {
+        text: isSuspended
+          ? `Your account has an active **C5 Suspension** until **${new Date(currentUser.suspendedUntil).toLocaleString()}**${currentUser.suspendedReason ? ` (*${currentUser.suspendedReason}*)` : ''}. You can submit a **Suspension Appeal** (minimum 10 characters) right on the suspension screen.`
+          : `You are **not suspended** right now.\n• **C5A (48h / 2 Days)** or **C5B (7 Days)** suspensions add **5 sanction points**, deduct **-12 staff points**, allow a **Suspension Appeal**, and require completing **8-step Rehabilitation** afterward.`,
+        mood: isSuspended ? 'strict' : 'happy',
+        actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
+      };
+    }
+
+    if (asksMeaning && !mentionsAppeal && !/\b(do i|have i|my)\b/i.test(q)) {
+      if (/\bc6\b/i.test(q) || /\bbehavioral|behavioural\b/i.test(q)) {
+        return {
+          text: `**C6 Behavioral Course (6 Sanction Points • -15 Staff Points):**\n• Runs **45 minutes** (**17:15 – 18:00 UK**), covering 4 Luma Policy & Ethics modules + quiz.\n• Requires an admin to **unlock course access** for you before completion can be recorded.`,
+          mood: 'talking',
+          actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
+        };
+      }
+      return {
+        text: `**Oxton Oportal Consequence Scale (35-Point Limit):**\n• **C1 Warning:** 1 sanction pt (-2 leaderboard pts)\n• **C2 Warning:** 2 sanction pts (-2 leaderboard pts)\n• **C3 Informal Sanction:** 3 sanction pts (-5 leaderboard pts)\n• **C4A Detention:** 4 sanction pts (-10 pts) — **20m Detention** (**17:15–17:35 UK** in Hall)\n• **C4B Detention:** 4 sanction pts (-10 pts) — **40m Detention** (**17:15–17:55 UK** in Hall)\n• **C5 Suspension:** 5 sanction pts (-12 pts) — **2-Day (C5A)** or **7-Day (C5B)** + Rehabilitation\n• **C6 Behavioral Course:** 6 sanction pts (-15 pts) — **45m Course** (**17:15–18:00 UK**)\n\nEscalation: **Failing C4A** -> **C4B**; **failing C4B** -> **2-Day C5A Suspension**.`,
+        mood: 'talking',
+        actions: [
+          { label: 'My Consequences', tab: 'infractions' },
+          { label: 'Luma Policies', tab: 'policies' },
+        ],
+      };
+    }
+
+    if (mentionsAppeal) {
+      const matchingC4b = myInfractions.filter(i => (i.type || '').toLowerCase().includes('c4b') || (i.type || '').toLowerCase().includes('40m'));
       let extraStatus = '';
       if (mentionsC4b) {
         if (matchingC4b.length > 0) {
           const latest = matchingC4b[0];
           const appealState = latest.appeal?.text ? `Your current appeal status is **${normalizeAppealStatus(latest.appeal.status)}**.` : 'You haven’t submitted an appeal on this record yet.';
-          extraStatus = `\n\n📌 **Your C4B Record:** Logged on **${new Date(latest.timestamp || latest.date).toLocaleDateString()}**${latest.detentionDate ? ` (Detention scheduled: ${latest.detentionDate} at ${formatUpcomingSanctionTime(latest.detentionTime, latest.type)})` : ''}. ${appealState}`;
+          extraStatus = `\n\n📌 **Your Latest C4B:** Logged on **${new Date(latest.timestamp || latest.date).toLocaleDateString()}**${latest.detentionDate ? ` (Detention: ${latest.detentionDate} at ${formatUpcomingSanctionTime(latest.detentionTime, latest.type)})` : ''}. ${appealState}`;
         } else {
-          extraStatus = `\n\n📌 I checked your record and you don't currently have an active **C4B** logged on your account (total points: **${totalPoints} / 35**).`;
+          extraStatus = `\n\n📌 I checked your record and you don't currently have a **C4B** logged (total points: **${totalPoints} / 35**).`;
         }
       }
 
       const tierNote = mentionsC4b
-        ? '**What is a C4B?** It is a **40-minute Staff Detention (4 sanction points)** on the Consequence scale.'
+        ? '**What is a C4B?** A **40-minute Staff Detention (4 sanction points)** held **17:15–17:55 UK** in Hall.'
         : 'Sanction points scale from **C1 (1 pt)** up to **C6 Behavioral Course (6 pts)**, with termination at **35 points**.';
 
       return {
-        text: `${tierNote}\n\n**How to Appeal in Oxton Oportal:**\n1. Open **My Consequences** from the Home dashboard.\n2. Find the consequence card (such as your C4B detention) and click **Appeal**.\n3. Write a calm, factual explanation with any relevant flight/evidence context and submit.\n4. Track its live status badge (**Pending → In Review → Escalated / Declined**) and read admin replies right on the card.\n\nIf you need a detention rescheduled or extra follow-up after an appeal, open a **Support Ticket** too.${extraStatus}`,
+        text: `${tierNote}\n\n**How to Appeal in Oxton Oportal:**\n1. Open **My Consequences** from Home.\n2. Find the consequence card and click **Appeal Consequence**.\n3. Write a calm, factual explanation and submit.\n4. Track its live status (**Pending → In Review → Escalated / Declined**) and read admin replies right on the card.\n\n*(Per Rule 1.1.2: Never discuss infractions with other staff — use appeals or private Support Tickets.)*${extraStatus}`,
         mood: 'talking',
         actions: [
           { label: 'Go to My Consequences', tab: 'infractions' },
@@ -216,19 +486,124 @@ export function askOllo(rawQuery, ctx = {}) {
       };
     }
 
-    // General consequences / points status query
-    const upcomingSanctions = allMine.filter(inf => isScheduledSanctionType(inf.type) && !inf.detentionPassed && !inf.courseCompleted && !inf.archived);
+    const activeUpcoming = allMine.filter(isSanctionUpcoming);
+    const onlyUpcomingRequested = /\b(upcoming|scheduled|pending|active|due|next|left|need to do)\b/i.test(q);
+
+    if (queriedTier) {
+      const tierAll = allMine.filter(item => {
+        const typeStr = String(item.type || '').toUpperCase();
+        return typeStr.startsWith(queriedTier) || typeStr.includes(queriedTier);
+      });
+      const tierUpcoming = tierAll.filter(isSanctionUpcoming);
+
+      if (onlyUpcomingRequested) {
+        if (tierUpcoming.length === 0) {
+          const pastNote = tierAll.length > 0
+            ? ` (You do have **${tierAll.length}** completed/past ${queriedTier} record(s) in your history.)`
+            : '';
+          return {
+            text: `No — you have **0 upcoming ${queriedTier} sanctions** scheduled right now.${pastNote} Overall record: **${allMine.length}** item(s), **${totalPoints} / 35** sanction points.`,
+            mood: 'happy',
+            actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
+          };
+        }
+
+        const preview = tierUpcoming.slice(0, 4).map((item, idx) => formatSanctionLine(item, idx)).join('\n');
+        return {
+          text: `Yes — you have **${tierUpcoming.length} upcoming ${queriedTier} sanction(s)** scheduled (overall: **${totalPoints} / 35** sanction pts):\n${preview}\n\nMake sure to attend on time (default **17:15 UK** in Hall) so it doesn't escalate — or open a **Support Ticket** beforehand to reschedule.`,
+          mood: 'talking',
+          actions: [
+            { label: 'Open My Consequences', tab: 'infractions' },
+            { label: 'Request Reschedule (Ticket)', tab: 'tickets' },
+          ],
+        };
+      }
+
+      if (tierAll.length === 0) {
+        return {
+          text: `You currently have **0 ${queriedTier} sanctions** logged on your account (overall record: **${allMine.length}** item(s), **${totalPoints} / 35** points).`,
+          mood: 'happy',
+          actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
+        };
+      }
+
+      const preview = tierAll.slice(0, 4).map((item, idx) => formatSanctionLine(item, idx)).join('\n');
+      return {
+        text: `You have **${tierAll.length} ${queriedTier} sanction(s)** on your record (**${tierUpcoming.length} upcoming/active**, total: **${totalPoints} / 35** sanction pts):\n${preview}`,
+        mood: 'talking',
+        actions: [
+          { label: 'Open My Consequences', tab: 'infractions' },
+          { label: 'Open Support Tickets', tab: 'tickets' },
+        ],
+      };
+    }
+
+    if (/\b(detention|detentions|behavioral|behavioural|course|courses)\b/i.test(q) || (onlyUpcomingRequested && asksUpcoming)) {
+      if (activeUpcoming.length === 0) {
+        return {
+          text: `You have **0 upcoming detentions or behavioral courses** scheduled right now! Your overall record has **${allMine.length}** logged item(s) totaling **${totalPoints} / 35** sanction points.`,
+          mood: 'happy',
+          actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
+        };
+      }
+      const list = activeUpcoming.slice(0, 4).map((item, idx) => formatSanctionLine(item, idx)).join('\n');
+      return {
+        text: `You have **${activeUpcoming.length} upcoming scheduled sanction(s)** (total: **${totalPoints} / 35** sanction pts):\n${list}`,
+        mood: 'talking',
+        actions: [
+          { label: 'Open My Consequences', tab: 'infractions' },
+          { label: 'Open Support Tickets', tab: 'tickets' },
+        ],
+      };
+    }
+
     return {
-      text: `You currently have **${allMine.length}** logged record item(s) totaling **${totalPoints} / 35** sanction points.${upcomingSanctions.length > 0 ? ` You have **${upcomingSanctions.length}** upcoming scheduled sanction(s) (detention or behavioral course).` : ' You have no pending scheduled detentions right now.'}\n\n• **C1 / C2 Warnings:** 1–2 pts\n• **C3 Informal Sanction:** 3 pts\n• **C4A (20m) / C4B (40m) Detention:** 4 pts\n• **C5 Suspension:** 5 pts\n• **C6 Behavioral Course:** 6 pts`,
+      text: `You currently have **${allMine.length}** logged consequence item(s) totaling **${totalPoints} / 35** sanction points.${activeUpcoming.length > 0 ? ` You have **${activeUpcoming.length}** upcoming scheduled sanction(s).` : ' You have **0 upcoming detentions** right now.'}\n\n• **C1 / C2 Warnings:** 1–2 pts • **C3:** 3 pts\n• **C4A (20m) / C4B (40m) Detention:** 4 pts\n• **C5 Suspension:** 5 pts • **C6 Behavioral Course:** 6 pts`,
       mood: 'talking',
-      actions: [
-        { label: 'Open My Consequences', tab: 'infractions' },
-      ],
+      actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
     };
   }
 
-  // 3. Flight Quota Questions
-  if (/\b(quota|quotas|completed flights|how many flights|flight progress)\b/i.test(q)) {
+  // 5. Flight Logs, Why Flight Missing in Logbook, Missed Flight Notice, Quota & Register Rules
+  if (/\b(quota|quotas|completed flights|how many flights|flight progress|flight log|flight logs|logbook|photo proof|80%|50 minutes|30 minutes|missed flight|miss a flight|skip a flight|flight register|register|late|present|locked)\b/i.test(q)) {
+    if (/\b(miss|missed|skip|30 minutes)\b/i.test(q)) {
+      return {
+        text: `**Flight Cancellation & Missed Flight Rules:**\n• Per **Rule 1.3.4**, if you reacted/allocated to a flight and cannot attend, you **MUST notify your team leader at least 30 minutes before departure** (failing to do so can result in a strike).\n• Always switch your RSVP to **Absent** (a reason is required) in **Allocation Requests** before the flight locks.\n• An unexcused missed flight without an active **approved LOA** deducts **-2 staff points**.`,
+        mood: 'talking',
+        actions: [
+          { label: 'Open Allocation Requests', tab: 'allocation' },
+          { label: 'Submit an LOA', tab: 'loa' },
+        ],
+      };
+    }
+
+    if (/\b(flight log|flight logs|logbook|photo proof|80%|50 minutes)\b/i.test(q)) {
+      const myLogs = (flightLogs || []).filter(l => (l.submitterEmail || l.userEmail || '').toLowerCase().trim() === userEmail);
+      const pendingLogs = myLogs.filter(l => l.status === 'Pending').length;
+      const approvedLogs = myLogs.filter(l => l.status === 'Approved').length;
+      return {
+        text: `**How Flight Logs Work (Rules 1.3.2 & 1.11.1–1.11.3):**\n• **Why a flight appears in the dropdown:** Only flights that are **Locked or Register Submitted** AND where you were marked **Present or Late** appear.\n• **Timing & Attendance:** You must have attended **at least 80% of the flight** and **never submit a log before 50 minutes** (early/short logs get deleted, and repeated abuse causes a strike or termination for forging).\n• **Proof & Co-Pilot:** Upload **photo proof** (auto-compressed) and optionally credit a co-pilot. Approved logs award **+7 pts** & **+1 quota credit**.\n\nYour stats: **${myLogs.length}** submitted (**${approvedLogs} approved**, **${pendingLogs} pending review**).`,
+        mood: 'talking',
+        actions: [{ label: 'My Performance', tab: 'performance' }],
+      };
+    }
+
+    if (/\b(locked)\b/i.test(q)) {
+      return {
+        text: `When a flight is **Locked** by an admin in **Allocation Requests**, RSVP buttons (**Attending / Not Yet Decided / Absent**) are disabled for staff so the host can finalize the **Flight Register**. Contact management via **Support Ticket** or Discord/chat if you need an urgent last-minute change.`,
+        mood: 'talking',
+        actions: [{ label: 'Open Allocation Requests', tab: 'allocation' }],
+      };
+    }
+
+    if (/\b(register|late|present)\b/i.test(q) && /\b(flight|quota|credit)\b/i.test(q)) {
+      return {
+        text: `When a host submits the **Flight Register**, both **Present** and **Late** marks count toward your **3-flight quota** and grant **+7 leaderboard points**. Being marked **Absent** does not grant quota credit.`,
+        mood: 'talking',
+        actions: [{ label: 'Open Allocation Requests', tab: 'allocation' }],
+      };
+    }
+
     const target = 3;
     const done = Number(userCompletedFlights) || 0;
     const remaining = Math.max(0, target - done);
@@ -237,17 +612,30 @@ export function askOllo(rawQuery, ctx = {}) {
       text:
         done >= target
           ? `Nice work! Your **Flight Quota** is complete at **${done} / ${target} flights** since ${resetLabel}. ✓`
-          : `You have completed **${done} / ${target} flights** since ${resetLabel}. You need **${remaining} more verified flight${remaining === 1 ? '' : 's'}** (marked Present/Late on a submitted Flight Register or approved Flight Log) to hit 100%.`,
+          : `You have completed **${done} / ${target} flights** since ${resetLabel}. You need **${remaining} more verified flight${remaining === 1 ? '' : 's'}** (marked Present/Late on a submitted Flight Register or via an approved Flight Log) to hit 100%.`,
       mood: done >= target ? 'excited' : 'talking',
       actions: [
         { label: 'View Allocation Requests', tab: 'allocation' },
-        { label: 'View My Performance', tab: 'performance' },
+        { label: 'My Performance', tab: 'performance' },
       ],
     };
   }
 
-  // 4. Upcoming / Next Flight Questions
-  if (/\b(flight|flights|allocation|next flight|upcoming flight|schedule|flying|server link)\b/i.test(q)) {
+  // 6. How Leaderboard Points Work
+  if (/\b(earn|get|gain|lose|deduct|deduction|how do points|points work|point reset)\b/i.test(q) && /\b(point|points|leaderboard)\b/i.test(q)) {
+    const resetStr = applicationConfig?.nextPointResetDate ? new Date(applicationConfig.nextPointResetDate).toLocaleString() : 'scheduled by management';
+    return {
+      text: `**How Staff / Leaderboard Points Work:**\n**Ways to Earn Points:**\n• Marked **Present** or **Late** on a submitted Flight Register: **+7 pts**\n• Approved **Flight Log** (submitter & co-pilot): **+7 pts**\n• Completed assigned **Task**: **+3 pts**\n• Submitted **Player Report** that gets **Actioned**: **+2 pts**\n• Cancelled Informal Sanction refund: **+2 pts**\n\n**What Deducts Points:**\n• Missed Flight (no active LOA): **-2 pts** • Informal Sanction: **-2 pts**\n• C1 / C2: **-2 pts** • C3: **-5 pts** • C4A / C4B (or failed C4A escalation): **-10 pts** • C5 Suspension: **-12 pts** • C6 Course: **-15 pts**\n\nYour current balance: **${Number(currentUser?.points || 0)} pts** (Next reset: *${resetStr}*).`,
+      mood: 'talking',
+      actions: [
+        { label: 'Open Leaderboard', tab: 'leaderboard' },
+        { label: 'My Performance', tab: 'performance' },
+      ],
+    };
+  }
+
+  // 7. Upcoming / Next Flight & Shift Allocation Questions + Flight Crew Voice Calls
+  if (/\b(flight|flights|allocation|allocate|next flight|upcoming flight|schedule|flying|server link|host|shift|shifts|rsvp|attending|crew)\b/i.test(q)) {
     const cutoff = Date.now() - 4 * 60 * 60 * 1000;
     const upcoming = (flights || [])
       .map(f => ({ flight: f, timing: formatFlightForViewer(f), utcDate: getFlightUtcDate(f) }))
@@ -269,6 +657,7 @@ export function askOllo(rawQuery, ctx = {}) {
       };
     }
 
+    const myAttending = upcoming.filter(item => getMyFlightStatus(item.flight, currentUser?.email) === 'Attending');
     const next = upcoming[0];
     const myStatus = getMyFlightStatus(next.flight, currentUser?.email);
     const countdown = next.utcDate ? formatTimeCountdown(next.utcDate) : '';
@@ -281,7 +670,7 @@ export function askOllo(rawQuery, ctx = {}) {
       .join('\n');
 
     return {
-      text: `The next flight is **${next.flight.flightCode}** at **${next.flight.location || 'TBD'}** (${next.timing.date}, **${next.timing.time} ${next.timing.timezone}**${countdown ? ` — *${countdown}*` : ''}).\nHost: **${next.flight.host || 'Staff'}** • Your response: **${myStatus}**\n\n${upcoming.length > 1 ? `**Upcoming Schedule (${upcoming.length} total):**\n${listPreview}` : 'Remember to mark yourself **Attending** or **Absent** (with a reason) in Allocation Requests!'}`,
+      text: `The next flight is **${next.flight.flightCode}** at **${next.flight.location || 'TBD'}** (${next.timing.date}, **${next.timing.time} ${next.timing.timezone}**${countdown ? ` — *${countdown}*` : ''}).\nHost: **${next.flight.host || 'Staff'}** • Your response: **${myStatus}**${myAttending.length > 0 ? ` • Attending upcoming: **${myAttending.length}**` : ''}\n\n${upcoming.length > 1 ? `**Upcoming Schedule (${upcoming.length} total):**\n${listPreview}\n\n*(Tip: Open any unlocked flight card in **Allocation Requests** to join the Roblox link or start a **Flight Crew Voice Call**.)*` : 'Remember to mark yourself **Attending** or **Absent** (with a reason) in Allocation Requests!'}`,
       mood: 'excited',
       actions: [
         { label: 'Open Allocation Requests', tab: 'allocation' },
@@ -290,14 +679,34 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  // 5. Time, Date & Timezone Questions
+  // 8. Time, Date & World Timezone Questions
   if (hasTimeKeyword) {
     const now = new Date();
+    const matchedZone = WORLD_ZONES.find(z => z.pattern.test(q));
     const localTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: !use24HourClock });
     const utcTime = formatTimeZone(now, 'UTC', true);
     const ukTime = formatTimeZone(now, 'Europe/London', use24HourClock);
     const estTime = formatTimeZone(now, 'America/New_York', use24HourClock);
     const longDate = formatCustomLongDate(now);
+
+    if (matchedZone) {
+      const requestedTime = formatTimeZone(now, matchedZone.tz, use24HourClock);
+      const requestedDate = now.toLocaleDateString('en-GB', {
+        timeZone: matchedZone.tz,
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+      return {
+        text: `Current time in **${matchedZone.label}**: **${requestedTime}** (${requestedDate})\n• **Your Local Time:** **${localTime}** (${longDate})\n• **UTC / GMT:** **${utcTime}**`,
+        mood: 'talking',
+        actions: [
+          { label: 'Check Upcoming Flights', tab: 'allocation' },
+          { label: 'Open Calendar', tab: 'calendar' },
+        ],
+      };
+    }
 
     return {
       text: `Here is the current time right now:\n• **Your Local Time:** **${localTime}** (${longDate})\n• **UTC / GMT:** **${utcTime}**\n• **UK (London):** **${ukTime}**\n• **US Eastern (NY):** **${estTime}**`,
@@ -309,10 +718,105 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  // 6. Policies & Rules / Luma Airways Policy Site
-  if (/\b(policy|policies|rule|rules|conduct|uniform|confidential|luma airways|handbook)\b/i.test(q)) {
+  // 9. Profile, Flight Badges (Bronze-Platinum), Medals, Leaderboard, Promotions & Online Directory
+  if (
+    /\b(leaderboard|staff of the week|points|point|medal|medals|badge|badges|bronze|silver|gold|platinum|unranked|my role|role|rank|promotion|promotions|demotion|who am i|roblox|online|offline|idle|busy|how many staff|team|all staff|management|admin|admins|super admin|performance|activity|notification|notifications|unread)\b/i.test(q)
+  ) {
+    if (/\b(badge|badges|bronze|silver|gold|platinum|unranked)\b/i.test(q)) {
+      const totalDone = getCompletedFlightsTotal(userEmail, flights, flightLogs);
+      const myBadge = getFlightRankBadge(totalDone);
+      return {
+        text: `**Flight Rank Badges (Performance & All Staff):**\n• **Unranked:** Under 10 completed flights\n• **Bronze:** **10+** completed flights\n• **Silver:** **20+** completed flights\n• **Gold:** **30+** completed flights\n• **Platinum:** **50+** completed flights\n\n*(Star of the Week Gold / Silver / Bronze Medals are awarded separately by leadership!)*\nYour progress: **${totalDone}** verified flights — Current badge: **${myBadge}**.`,
+        mood: 'excited',
+        actions: [
+          { label: 'My Performance', tab: 'performance' },
+          { label: 'Open All Staff', tab: 'allStaff' },
+        ],
+      };
+    }
+
+    if (/\b(promotion|promotions|demotion)\b/i.test(q)) {
+      return {
+        text: `**Promotions & Standing:**\n• Leadership reviews promotions based on consistent **flight attendance, hitting your 3-flight quota, task completion, Leaderboard standing, and clean Consequence Board points**.\n• **Important (Rule 1.1.3):** Hinting for a promotion in any way results in an automatic **strike**!`,
+        mood: 'talking',
+        actions: [
+          { label: 'Open Leaderboard', tab: 'leaderboard' },
+          { label: 'My Performance', tab: 'performance' },
+        ],
+      };
+    }
+
+    if (/\b(notification|notifications|unread)\b/i.test(q)) {
+      return {
+        text: `You currently have **${unseenNotificationsCount} unread notification(s)** in the top-bar notification bell.`,
+        mood: unseenNotificationsCount > 0 ? 'talking' : 'happy',
+      };
+    }
+
+    if (/\b(online|offline|idle|busy|how many staff|team|all staff)\b/i.test(q)) {
+      const onlineKeys = Object.keys(onlineUsers || {});
+      const busyKeys = Object.keys(busyUsers || {});
+      const idleCount = onlineKeys.filter(k => onlineUsers[k]?.state === 'idle').length;
+      const activeCount = Math.max(0, onlineKeys.length - idleCount);
+      const totalActive = (activeUsers || []).length;
+      return {
+        text: `**Live Staff Presence (All Staff Directory):**\n• **Online:** **${onlineKeys.length}** of **${totalActive}** active staff (**${activeCount}** active, **${idleCount}** idle/away, **${busyKeys.length}** busy in calls).\n• On **All Staff**, you can search by name or Roblox username, check badges/medals, and start a 1-on-1 voice call.`,
+        mood: 'happy',
+        actions: [{ label: 'View All Staff', tab: 'allStaff' }],
+      };
+    }
+
+    if (/\b(leaderboard|staff of the week)\b/i.test(q)) {
+      const sorted = [...(activeUsers || [])].sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
+      const myRankIdx = sorted.findIndex(u => (u.email || '').toLowerCase().trim() === userEmail);
+      const leader = sorted[0];
+      const top3 = sorted
+        .slice(0, 3)
+        .map((u, idx) => `${idx + 1}. **${u.firstName} ${u.lastName || ''}** (${Number(u.points || 0)} pts)`)
+        .join('\n');
+
+      return {
+        text: `${leader ? `Current **Staff of the Week / Leaderboard #1** is **${leader.firstName} ${leader.lastName || ''}** with **${Number(leader.points || 0)} pts**.` : 'Leaderboard standings are available in the **Leaderboard** tab.'}${myRankIdx >= 0 ? `\n\nYour rank: **#${myRankIdx + 1} of ${sorted.length}** (**${Number(currentUser?.points || 0)} pts**).` : ''}${top3 ? `\n\n**Top 3 Standings:**\n${top3}` : ''}`,
+        mood: 'excited',
+        actions: [
+          { label: 'Open Leaderboard', tab: 'leaderboard' },
+          { label: 'My Performance', tab: 'performance' },
+        ],
+      };
+    }
+
+    if (/\b(management|admin|admins|super admin)\b/i.test(q)) {
+      const admins = (activeUsers || []).filter(u => u.isAdmin || u.siteRole === 'Admin' || u.siteRole === 'Owner');
+      const names = admins.slice(0, 6).map(u => `${u.firstName} ${u.lastName || ''}`.trim()).join(', ');
+      return {
+        text: `You can reach **Administration / Management** privately anytime via a **Support Ticket** (or check roles in **All Staff**).${admins.length > 0 ? `\n\nActive admins on portal (**${admins.length}**): **${names}**${admins.length > 6 ? ', ...' : ''}.` : ''}`,
+        mood: 'talking',
+        actions: [
+          { label: 'Support Tickets', tab: 'tickets' },
+          { label: 'All Staff', tab: 'allStaff' },
+        ],
+      };
+    }
+
+    const totalDone = getCompletedFlightsTotal(userEmail, flights, flightLogs);
+    const goldM = Number(currentUser?.goldMedals || 0);
+    const silverM = Number(currentUser?.silverMedals || 0);
+    const bronzeM = Number(currentUser?.bronzeMedals || 0);
+    const roleLabel = currentUser?.customRole || currentUser?.siteRole || currentUser?.role || 'Staff';
     return {
-      text: `All Luma Airways staff rules, code of conduct, confidentiality standards, uniform requirements, and disciplinary guidelines live on the **Policies** page (**https://luma-airways-policies.vercel.app/**).\n\nYou can also browse operations manuals & flight guides inside **Documents**.`,
+      text: `Here is your **Oxton Oportal** profile summary:\n• **Name:** ${currentUser?.firstName || ''} ${currentUser?.lastName || ''}\n• **Role / Rank:** **${roleLabel}**\n• **Roblox Username:** ${currentUser?.robloxUsername || 'Not set'}\n• **Flight Badge:** **${getFlightRankBadge(totalDone)}** (${totalDone} verified flights)\n• **Staff Points:** **${Number(currentUser?.points || 0)} pts**\n• **Star of the Week Medals:** 🥇 **${goldM}** Gold • 🥈 **${silverM}** Silver • 🥉 **${bronzeM}** Bronze (${Number(currentUser?.sotwWins || 0)} SOTW wins)`,
+      mood: 'happy',
+      actions: [
+        { label: 'My Performance', tab: 'performance' },
+        { label: 'Open Leaderboard', tab: 'leaderboard' },
+      ],
+    };
+  }
+
+  // 10. Policies & Rules / Luma Airways Policy Site
+  if (/\b(policy|policies|rule|rules|conduct|uniform|luma airways|handbook|airways|briefing)\b/i.test(q)) {
+    return {
+      text: `All Luma Airways staff rules, code of conduct, confidentiality standards, uniform requirements, and disciplinary guidelines live on the **Policies** page (**https://luma-airways-policies.vercel.app/**).\n\nYou can also browse guides & manuals inside **Documents**.`,
       mood: 'talking',
       actions: [
         { label: 'Open Policies Page', tab: 'policies' },
@@ -321,41 +825,56 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  // 7. LOA (Leave of Absence)
-  if (/\b(loa|leave of absence|time off|vacation|holiday|break|unavailable)\b/i.test(q)) {
-    const myLoas = (loaRequests || []).filter(r => (r.email || '').toLowerCase() === (currentUser?.email || '').toLowerCase());
+  // 11. LOA (Leave of Absence)
+  if (/\b(loa|loas|leave of absence|time off|vacation|holiday|break|unavailable)\b/i.test(q) && !q.includes('date')) {
+    const myLoas = (loaRequests || []).filter(r => (r.userEmail || r.email || '').toLowerCase().trim() === userEmail);
     const pendingCount = myLoas.filter(r => r.status === 'Pending').length;
+    const approvedCount = myLoas.filter(r => r.status === 'Approved').length;
     return {
-      text: `To take time off from flights & quotas, go to **Leave of Absence (LOA)** on the Home screen and submit your start/end dates and reason.\n\nYou currently have **${myLoas.length}** LOA request(s) on file${pendingCount > 0 ? ` (**${pendingCount} pending review**)` : ''}. Once approved, you're covered during those dates.`,
+      text: `To take time off from flights & quotas, go to **Leave of Absence (LOA)** (tabs: *Request Leave, Active / Pending, History*):\n• Choose Start/End Dates and explain your reason — all admins are notified automatically.\n• While on an **approved LOA**, missed-flight point deductions (**-2 pts**) do not apply.\n• Returning early? Open your active LOA card and click **Request End LOA Early**.\n\nYour LOAs: **${myLoas.length}** total (**${approvedCount} approved**, **${pendingCount} pending review**).`,
       mood: 'talking',
       actions: [{ label: 'Open Leave of Absence', tab: 'loa' }],
     };
   }
 
-  // 8. Documents Search
-  if (/\b(document|documents|manual|manuals|guide|protocol)\b/i.test(q)) {
-    const terms = q.split(/\s+/).filter(w => w.length > 3 && !['document', 'documents', 'manual', 'guide', 'about', 'what', 'where'].includes(w));
-    const matchedDoc = (documents || []).find(d => terms.some(t => `${d.title} ${d.content}`.toLowerCase().includes(t)));
+  // 12. Documents Search
+  if (/\b(document|documents|manual|manuals|guide|guides|protocol|protocols)\b/i.test(q)) {
+    const terms = q.split(/\s+/).filter(w => w.length > 3 && !['document', 'documents', 'manual', 'manuals', 'guide', 'guides', 'about', 'what', 'where'].includes(w));
+    const matchedDoc = (documents || []).find(d => terms.some(t => `${d.title} ${d.content} ${d.category}`.toLowerCase().includes(t)));
     if (matchedDoc) {
       return {
-        text: `I found **${matchedDoc.title}** (*${matchedDoc.category}*) in Documents:\n\n${(matchedDoc.content || '').slice(0, 220)}${(matchedDoc.content || '').length > 220 ? '...' : ''}`,
+        text: `I found **${matchedDoc.title}** (*${matchedDoc.category || 'Document'}*) in Documents:\n\n${(matchedDoc.content || '').slice(0, 240)}${(matchedDoc.content || '').length > 240 ? '...' : ''}`,
         mood: 'talking',
         actions: [{ label: 'Open Documents', tab: 'documents' }],
       };
     }
     return {
-      text: `There are currently **${documents.length}** staff document(s) and operational guides available in the **Documents** section.`,
+      text: `There are currently **${documents.length}** staff document(s) and operational guides available in **Documents**${documents[0] ? ` (including **${documents[0].title}**)` : ''}.`,
       mood: 'talking',
       actions: [{ label: 'Open Documents', tab: 'documents' }],
     };
   }
 
-  // 9. Tasks / Homework
-  if (/\b(task|tasks|assignment|homework|classroom)\b/i.test(q)) {
-    const myEmail = (currentUser?.email || '').toLowerCase();
-    const pendingTasks = (tasks || []).filter(t => (t.assigneeEmail === 'ALL' || (t.assigneeEmail || '').toLowerCase() === myEmail) && t.status !== 'Completed');
+  // 13. Tasks & Google Classroom Homework (with live classCode & URL!)
+  if (/\b(homework|classroom|class code)\b/i.test(q)) {
+    const classTitle = homeworkConfig?.title || 'Oxton Staff Training & Homework';
+    const classCode = homeworkConfig?.classCode || '';
+    const classUrl = homeworkConfig?.classroomUrl || 'https://classroom.google.com/';
     return {
-      text: `You have **${pendingTasks.length}** pending task(s) assigned to you.${q.includes('homework') || q.includes('classroom') ? ' Google Classroom training assignments are located under the **Homework** page.' : ''}`,
+      text: `**${classTitle}** (Google Classroom):\n• Open the **Homework** page to launch Google Classroom directly (**${classUrl}**).${classCode ? `\n• Current Class Joining Code: **${classCode}** (there is a one-click Copy button on the Homework page).` : '\n• If a joining code is needed, check with an admin on the Homework page or via Support Ticket.'}`,
+      mood: 'talking',
+      actions: [{ label: 'Open Homework', tab: 'homework' }],
+    };
+  }
+
+  if (/\b(task|tasks|assignment|assignments)\b/i.test(q)) {
+    const pendingTasks = (tasks || []).filter(t => {
+      const assignee = (t.assignedToEmail || t.assigneeEmail || '').toLowerCase().trim();
+      return (assignee === 'all' || assignee === userEmail) && t.status !== 'Completed';
+    });
+    const preview = pendingTasks.slice(0, 3).map((t, i) => `${i + 1}. **${t.title}**${t.dueDate ? ` (Due: ${t.dueDate})` : ''}`).join('\n');
+    return {
+      text: `You have **${pendingTasks.length}** pending task(s) assigned to you (completing a task awards **+3 staff points**).${preview ? `\n${preview}` : ''}`,
       mood: 'talking',
       actions: [
         { label: 'View Tasks', tab: 'tasks' },
@@ -364,51 +883,75 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  // 10. Events, Meetings, Announcements, Chat, Tickets, Tour, Password
+  // 14. Tour, Feedback, Version, Ollo Controls
   if (/\b(tour|onboarding|guide me|show me around)\b/i.test(q)) {
     return {
-      text: "Happy to show you around Oxton Oportal! Click **Start Portal Tour** below to replay the guided tour.",
+      text: "Happy to show you around Oxton Oportal! Click **Start Portal Tour** below to replay the voiced guided tour where I point out every page.",
       mood: 'excited',
       actions: [{ label: 'Start Portal Tour', replayTour: true }],
     };
   }
 
+  if (/\b(feedback|version|update|changelog|speak|mute|asleep|sleep)\b/i.test(q)) {
+    const ver = siteVersion || CURRENT_APP_VERSION;
+    return {
+      text: `Oxton Oportal is currently running **v${ver}**!\n• Click **Feedback** at the top of my window to send ratings & notes straight to Firebase for leadership.\n• Press **Speak / Stop** under any of my replies to hear me read it aloud, or use **Voice On / Muted** during the Portal Tour.\n• If management toggles Ask Ollo off in Page Access Toggles, you'll see me sleeping with ZZZs.`,
+      mood: 'happy',
+      actions: [{ label: 'Take Portal Tour', replayTour: true }],
+    };
+  }
+
+  // 15. Announcements
   if (/\b(announcement|announcements|news|notice|notices)\b/i.test(q)) {
     const latest = (announcements || [])[0];
     return {
       text: latest
-        ? `There are **${announcements.length}** announcement(s). Latest: **${latest.title}** — *${(latest.content || '').slice(0, 160)}${(latest.content || '').length > 160 ? '...' : ''}*`
+        ? `There are **${announcements.length}** announcement(s). Latest: **${latest.title}** — *${(latest.content || '').slice(0, 180)}${(latest.content || '').length > 180 ? '...' : ''}*`
         : 'There are no announcements posted at the moment.',
       mood: 'talking',
       actions: [{ label: 'View Announcements', tab: 'announcements' }],
     };
   }
 
-  if (/\b(meeting|meetings|event|events|calendar|blackout)\b/i.test(q)) {
+  // 16. Meetings, Events, Calendar (Month/Year View) & Unavailable Blackout Dates
+  if (/\b(meeting|meetings|event|events|calendar|blackout|unavailable|month|year)\b/i.test(q)) {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const upcomingMeetings = (meetings || [])
+      .filter(m => !m.date || m.date >= todayStr)
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const upcomingEvents = (events || [])
+      .filter(e => !e.date || e.date >= todayStr)
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const upcomingBlackout = (unavailableDates || []).filter(d => (d.date || d) >= todayStr);
+
+    const nextM = upcomingMeetings[0];
+    const nextE = upcomingEvents[0];
+
     return {
-      text: `There are currently **${events.length}** event(s) and **${meetings.length}** scheduled staff meeting(s). Check **Calendar**, **Events**, or **Meetings** for dates and details.`,
+      text: `Here is your **Calendar & Schedule** summary:\n• **Upcoming Meetings:** ${upcomingMeetings.length}${nextM ? ` (Next: **${nextM.title}** on **${nextM.date}**${nextM.time ? ` at ${nextM.time}` : ''})` : ''}\n• **Upcoming Events:** ${upcomingEvents.length}${nextE ? ` (Next: **${nextE.title}** on **${nextE.date}**)` : ''}\n• **Unavailable Blackout Dates:** ${upcomingBlackout.length} upcoming (highlighted striped red on the Calendar).\n\nSwitch between **Month** and **Year** view in **Calendar**, or click any day to jump straight to that flight, event, or meeting.`,
       mood: 'talking',
       actions: [
         { label: 'Open Calendar', tab: 'calendar' },
         { label: 'Upcoming Meetings', tab: 'meetings' },
+        { label: 'Upcoming Events', tab: 'events' },
       ],
     };
   }
 
+  // 17. Reports & Support Tickets
   if (/\b(report.*staff|staff.*report|report.*member|report.*admin|report.*mod)\b/i.test(q)) {
     return {
-      text: `To report a member of staff privately to management, open a **Support Ticket** so only administration can view and handle it.\n\n*(Note: The **Reports** page is specifically for reporting rule-breaking players in-game.)*`,
+      text: `To report a member of staff privately to management, open a **Support Ticket** so only you and administrators/moderators can view it.\n\n*(Note: The **Reports** page is for reporting rule-breaking players in-game, which awards **+2 pts** when Actioned.)*`,
       mood: 'talking',
-      actions: [
-        { label: 'Open Support Tickets', tab: 'tickets' },
-      ],
+      actions: [{ label: 'Open Support Tickets', tab: 'tickets' }],
     };
   }
 
-  if (/\b(ticket|tickets|support|report|player report)\b/i.test(q)) {
-    const myTickets = (tickets || []).filter(t => (t.creatorEmail || '').toLowerCase() === (currentUser?.email || '').toLowerCase() && t.status !== 'Closed');
+  if (/\b(ticket|tickets|support|report|reports|player report)\b/i.test(q)) {
+    const myTickets = (tickets || []).filter(t => (t.authorEmail || t.creatorEmail || '').toLowerCase().trim() === userEmail && t.status !== 'Closed');
+    const myReports = (reports || []).filter(r => (r.reporterEmail || '').toLowerCase().trim() === userEmail);
     return {
-      text: `For private help from administration, open a **Support Ticket** (you have **${myTickets.length}** open ticket(s)). To report rule-breaking players, use the **Reports** page.`,
+      text: `• **Support Tickets (Private to you & Admins):** Open a ticket for appeal follow-ups, detention reschedules, or staff issues (**${myTickets.length}** open ticket(s) — statuses: *Open, Escalated, Closed*).\n• **Player Reports:** Submit in-game rule-breaking reports (Low / Medium / High / Critical) with optional staff visibility (**${myReports.length}** submitted; **+2 pts** when Actioned).`,
       mood: 'talking',
       actions: [
         { label: 'Support Tickets', tab: 'tickets' },
@@ -417,24 +960,42 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  if (/\b(chat|message|messages|voice|call|security)\b/i.test(q)) {
+  // 18. Chat Channels, Replies/Reactions & Voice Calls
+  if (/\b(chat|message|messages|voice|call|calls|security|channel|global|group chat|reaction|reply|mic|microphone|volume)\b/i.test(q)) {
     return {
-      text: "Staff communication happens in **Messages** (`#staff-chat`, `#security`, `#global`, and group chats). You can also start voice calls from the phone button in the top bar or inside group chats.",
+      text: `**Messages & Voice Calls:**\n• **Chat Channels:** Talk in **Staff Chat**, **Security**, **Global**, or create **Group Chats** with message replies, emoji reactions, compressed image attachments, and message flagging.\n• **Voice Calls:** Start 1-on-1 calls from **All Staff** or the top-bar phone icon, start **Group Calls** inside a Group Chat, or launch a **Flight Crew Voice Call** inside Allocation Requests.\n• Adjust your **Microphone input, Mic Volume, and Peer Volume** inside **Settings**!`,
       mood: 'happy',
       actions: [{ label: 'Open Messages', tab: 'staffChat' }],
     };
   }
 
-  if (/\b(password|settings|theme|dnd|do not disturb|profile|pfp)\b/i.test(q)) {
+  // 19. Settings, Account, Signup Approval & Password Reset
+  if (/\b(password|reset|login|signup|sign up|account|approve|approved|approval|settings|theme|dark mode|light mode|dnd|do not disturb|profile|pfp|crop|battery|24 hour|12 hour)\b/i.test(q)) {
     return {
-      text: "Click the **Settings gear** icon in the top bar to update your profile picture, name, Roblox username, light/dark theme, clock/date formatting, and audio call settings. For password resets, use **Forgot Password** on the login screen.",
+      text: `**Account & Settings Guide:**\n• **Your Current Preferences:** Theme = **${theme === 'light' ? 'Light Mode' : 'Dark Mode'}** • Clock = **${use24HourClock ? '24h' : '12h'}** • Long Dates = **${useLongDateFormat ? 'On' : 'Off'}** • Clock/Battery Strip = **${showClockBattery ? 'On' : 'Off'}** • DND = **${isDnd ? 'Enabled' : 'Off'}**.\n• Click the **Settings gear** in the top bar to update your name, cropped profile picture, Roblox username, theme, clock/date format, audio devices, or replay the **Ollo Tour**.\n• Toggle **DND** in the top bar to pause alerts while focusing.\n• **Password / Signup:** Forgot password? Use **Forgot Password** on login to send an admin-approved reset. New staff signups enter pending review until approved by an admin.`,
       mood: 'talking',
     };
   }
 
-  // Fallback for general Oxton / Luma question that matched Luma domain words
+  // 20. Admin Panel & Analytics (Admin-aware guidance)
+  if (/\b(admin panel|analytics|page toggle|page access|maintenance|emergency alert|audit log|flight register)\b/i.test(q)) {
+    return {
+      text: currentUser?.isAdmin
+        ? `**Admin Control Center & Tools:**\n• Open the **Admin Panel** from Home (or the top-bar Shield button) to manage **Pending Signups, Password Resets, Staff Roles, Flights & Quotas, Detention/Course Passes & Escalations, Page Access Toggles (including Ask Ollo sleep mode), Emergency Alerts, Maintenance Mode, and Audit Logs**.\n• Check **Analytics** for server stats, quota trends, and staff activity.`
+        : `**Admin & Operations Tools:**\n• **Flight Registers** are submitted by hosts/admins in the portal to mark staff Present, Late, or Absent.\n• **Page Access Toggles**, **Maintenance Mode**, and **Emergency Alerts** are managed by administration — if you need admin assistance, open a **Support Ticket**.`,
+      mood: 'talking',
+      actions: currentUser?.isAdmin
+        ? [
+            { label: 'Open Admin Panel', tab: 'admin' },
+            { label: 'Open Analytics', tab: 'analytics' },
+          ]
+        : [{ label: 'Open Support Tickets', tab: 'tickets' }],
+    };
+  }
+
+  // Fallback for general Oxton / Luma question that matched domain terms
   return {
-    text: `I'm here to help with anything inside **Luma Airways** & **Oxton Oportal**! You can ask me specific things like:\n• *"When is the next flight?"*\n• *"How do I appeal my C4B?"*\n• *"What's my flight quota?"*\n• *"Where are Luma policies?"*\n• *"What time is it right now?"*`,
+    text: `I can help with virtually anything in **Luma Airways** & **Oxton Oportal**, ${firstName}! Try asking specifically about:\n• *"Do I have any C4s upcoming?"* or *"What happens if I fail to complete my C4?"*\n• *"When is the next flight?"*, *"Why isn't my flight in Flight Logs?"*, or *"What's my flight quota?"*\n• *"How do leaderboard points work?"*, *"What flight badges exist?"*, or *"Where am I ranked?"*\n• *"What is the Homework class code?"*, *"How does LOA work?"*, or *"What time is it in London?"*`,
     mood: 'happy',
     actions: [
       { label: 'Upcoming Flights', tab: 'allocation' },

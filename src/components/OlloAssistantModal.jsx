@@ -615,41 +615,57 @@ export default function OlloAssistantModal({
                       )}
 
                       <div
-                        className={
-                          isUser
-                            ? 'ollo-bubble-user'
-                            : msg.blocked
-                              ? 'ollo-bubble-guardrail'
-                              : 'ollo-bubble-bot'
-                        }
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: isUser ? 'flex-end' : 'flex-start',
+                          maxWidth: isUser ? '82%' : '86%',
+                        }}
                       >
-                        {renderFormattedText(msg.text)}
+                        <div
+                          className={
+                            isUser
+                              ? 'ollo-bubble-user'
+                              : msg.blocked
+                                ? 'ollo-bubble-guardrail'
+                                : 'ollo-bubble-bot'
+                          }
+                          style={{ maxWidth: '100%' }}
+                        >
+                          {renderFormattedText(msg.text)}
 
-                        {!isUser && (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', marginTop: '10px' }}>
-                            {isSpeechSupported() && (
-                              <button
-                                type="button"
-                                onClick={() => handleSpeakMessage(msg)}
-                                className={`ollo-speak-pill ${speakingMsgId === msg.id ? 'is-speaking' : ''}`}
-                                title={speakingMsgId === msg.id ? 'Stop speaking' : 'Listen to Ollo'}
-                              >
-                                {speakingMsgId === msg.id ? <VolumeX size={13} /> : <Volume2 size={13} />}
-                                <span>{speakingMsgId === msg.id ? 'Stop' : 'Speak'}</span>
-                              </button>
-                            )}
-                            {Array.isArray(msg.actions) && msg.actions.map((act, idx) => (
-                              <button
-                                key={idx}
-                                type="button"
-                                onClick={() => handleActionClick(act)}
-                                className="ollo-action-pill"
-                              >
-                                <span>{act.label}</span>
-                                <ArrowUpRight size={13} />
-                              </button>
-                            ))}
-                          </div>
+                          {!isUser && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', marginTop: '10px' }}>
+                              {isSpeechSupported() && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSpeakMessage(msg)}
+                                  className={`ollo-speak-pill ${speakingMsgId === msg.id ? 'is-speaking' : ''}`}
+                                  title={speakingMsgId === msg.id ? 'Stop speaking' : 'Listen to Ollo'}
+                                >
+                                  {speakingMsgId === msg.id ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                                  <span>{speakingMsgId === msg.id ? 'Stop' : 'Speak'}</span>
+                                </button>
+                              )}
+                              {Array.isArray(msg.actions) && msg.actions.map((act, idx) => (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={() => handleActionClick(act)}
+                                  className="ollo-action-pill"
+                                >
+                                  <span>{act.label}</span>
+                                  <ArrowUpRight size={13} />
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {!isUser && msg.id.startsWith('o-') && (
+                          <span className="ollo-mistake-disclaimer">
+                            Ollo may make mistakes.
+                          </span>
                         )}
                       </div>
                     </div>
