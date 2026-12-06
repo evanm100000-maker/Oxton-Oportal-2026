@@ -1,0 +1,382 @@
+import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Send, Sparkles, Compass, ArrowUpRight, RotateCcw } from 'lucide-react';
+import OlloAvatar from './OlloAvatar';
+import { askOllo } from '../utils/olloKnowledge';
+import { useApp } from '../context/AppContext';
+
+const STARTER_PROMPTS = [
+  'When is the next flight?',
+  'How do I appeal my C4B?',
+  "What's my flight quota?",
+  'What time is it in UTC?',
+  'Where are Luma policies?',
+];
+
+function renderFormattedText(text) {
+  if (!text) return null;
+  const lines = String(text).split('\n');
+  return lines.map((line, lineIdx) => {
+    const tokens = [];
+    let remaining = line;
+    let keyCounter = 0;
+
+    while (remaining.length > 0) {
+      const boldMatch = remaining.match(/\*\*(.+?)\*\*/);
+      const italicMatch = remaining.match(/\*([^*]+?)\*/);
+
+      let nextMatch = null;
+      let type = null;
+      if (boldMatch && (!italicMatch || boldMatch.index <= italicMatch.index)) {
+        nextMatch = boldMatch;
+        type = 'bold';
+      } else if (italicMatch) {
+        nextMatch = italicMatch;
+        type = 'italic';
+      }
+
+      if (!nextMatch) {
+        tokens.push(<span key={`t-${lineIdx}-${keyCounter}`}>{remaining}</span>);
+        break;
+      }
+
+      if (nextMatch.index > 0) {
+        tokens.push(
+          <span key={`t-${lineIdx}-${keyCounter++}`}>
+            {remaining.slice(0, nextMatch.index)}
+          </span>
+        );
+      }
+
+      if (type === 'bold') {
+        tokens.push(
+          <strong key={`b-${lineIdx}-${keyCounter++}`} style={{ color: 'var(--color-text-main)', fontWeight: 700 }}>
+            {nextMatch[1]}
+          </strong>
+        );
+      } else {
+        tokens.push(
+          <em key={`i-${lineIdx}-${keyCounter++}`} style={{ opacity: 0.9 }}>
+            {nextMatch[1]}
+          </em>
+        );
+      }
+
+      remaining = remaining.slice(nextMatch.index + nextMatch[0].length);
+    }
+
+    return (
+      <div
+        key={`line-${lineIdx}`}
+        style={{
+          minHeight: line.trim() === '' ? '8px' : undefined,
+          lineHeight: 1.5,
+        }}
+      >
+        {tokens}
+      </div>
+    );
+  });
+}
+
+export default function OlloAssistantModal({
+  isOpen,
+  onClose,
+  onNavigateTab,
+  onReplayTour,
+  userCompletedFlights = 0,
+}) {
+  const appCtx = useApp();
+  const firstName = appCtx.currentUser?.firstName || 'there';
+
+  const [messages, setMessages] = useState(() => [
+    {
+      id: 'ollo-welcome',
+      sender: 'ollo',
+      mood: 'happy',
+      text: `Hi **${firstName}**! I'm **Ollo**. Ask me about upcoming Luma Airways flights, quotas, consequences or appealing a sanction (like a **C4B**), policies, or the current time & date.`,
+      actions: [
+        { label: 'Take Portal Tour', replayTour: true },
+      ],
+    },
+  ]);
+  const [input, setInput] = useState('');
+  const [isThinking, setIsThinking] = useState(false);
+  const [avatarMood, setAvatarMood] = useState('happy');
+  const msgIdCounter = useRef(0);
+  const bottomRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const t = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 120);
+    return () => clearTimeout(t);
+  }, [isOpen]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isThinking, isOpen]);
+
+  const sendQuestion = (questionText) => {
+    const trimmed = (questionText || '').trim();
+    if (!trimmed || isThinking) return;
+
+    msgIdCounter.current += 1;
+    const userMsg = {
+      id: `u-${msgIdCounter.current}`,
+      sender: 'user',
+      text: trimmed,
+    };
+
+    setMessages(prev => [...prev, userMsg]);
+    setInput('');
+    setIsThinking(true);
+    setAvatarMood('thinking');
+
+    setTimeout(() => {
+      const reply = askOllo(trimmed, {
+        ...appCtx,
+        userCompletedFlights,
+      });
+
+      msgIdCounter.current += 1;
+      const olloMsg = {
+        id: `o-${msgIdCounter.current}`,
+        sender: 'ollo',
+        mood: reply.mood || 'talking',
+        text: reply.text,
+        actions: reply.actions || [],
+        blocked: Boolean(reply.blocked),
+      };
+
+      setMessages(prev => [...prev, olloMsg]);
+      setAvatarMood(reply.mood || 'talking');
+      setIsThinking(false);
+
+      setTimeout(() => {
+        setAvatarMood(reply.blocked ? 'idle' : 'happy');
+      }, 2800);
+    }, 340);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    sendQuestion(input);
+  };
+
+  const handleActionClick = (action) => {
+    if (action.prompt) {
+      sendQuestion(action.prompt);
+      return;
+    }
+    if (action.replayTour && onReplayTour) {
+      onClose();
+      onReplayTour();
+      return;
+    }
+    if (action.tab && onNavigateTab) {
+      onNavigateTab(action.tab);
+      onClose();
+    }
+  };
+
+  const handleResetChat = () => {
+    msgIdCounter.current += 1;
+    setMessages([
+      {
+        id: `ollo-reset-${msgIdCounter.current}`,
+        sender: 'ollo',
+        mood: 'happy',
+        text: `Fresh chat ready, **${firstName}**! Ask me anything about **Luma Airways**, **Oxton Oportal**, or the **time & date**.`,
+        actions: [{ label: 'Take Portal Tour', replayTour: true }],
+      },
+    ]);
+    setAvatarMood('happy');
+  };
+
+  if (!isOpen) return null;
+
+  return createPortal(
+    <AnimatePresence>
+      <div
+        className="ollo-modal-backdrop"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Ask Ollo Assistant"
+      >
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96, y: 14 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.96, y: 12 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="glass-panel-glow ollo-modal-card"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="ollo-modal-header">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+              <div className="ollo-header-avatar-wrap">
+                <OlloAvatar size={54} mood={avatarMood} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--color-text-main)' }}>
+                    Ollo
+                  </h2>
+                  <span className="ollo-scope-badge">
+                    <Sparkles size={11} />
+                    Luma &amp; Oxton Assistant
+                  </span>
+                </div>
+                <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
+                  Flights, sanctions &amp; appeals, policies, and live time
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button
+                type="button"
+                onClick={() => { onClose(); onReplayTour?.(); }}
+                className="btn-secondary ollo-icon-btn"
+                title="Start Portal Tour"
+                style={{ width: 'auto', padding: '0 10px', gap: '5px', fontSize: '0.78rem' }}
+              >
+                <Compass size={14} color="#818cf8" />
+                <span className="ollo-hide-xs">Tour</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleResetChat}
+                className="btn-secondary ollo-icon-btn"
+                title="Clear conversation"
+              >
+                <RotateCcw size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-secondary ollo-icon-btn"
+                title="Close"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+
+          {/* Starter Chips */}
+          <div className="ollo-chips-bar">
+            {STARTER_PROMPTS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => sendQuestion(prompt)}
+                className="ollo-prompt-chip"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+
+          {/* Messages */}
+          <div className="ollo-chat-scroll">
+            {messages.map((msg) => {
+              const isUser = msg.sender === 'user';
+              return (
+                <div
+                  key={msg.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: isUser ? 'flex-end' : 'flex-start',
+                    alignItems: 'flex-end',
+                    gap: '10px',
+                  }}
+                >
+                  {!isUser && (
+                    <div style={{ flexShrink: 0, marginBottom: '2px' }}>
+                      <OlloAvatar size={36} mood={msg.mood || 'happy'} />
+                    </div>
+                  )}
+
+                  <div
+                    className={
+                      isUser
+                        ? 'ollo-bubble-user'
+                        : msg.blocked
+                          ? 'ollo-bubble-guardrail'
+                          : 'ollo-bubble-bot'
+                    }
+                  >
+                    {renderFormattedText(msg.text)}
+
+                    {Array.isArray(msg.actions) && msg.actions.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '10px' }}>
+                        {msg.actions.map((act, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => handleActionClick(act)}
+                            className="ollo-action-pill"
+                          >
+                            <span>{act.label}</span>
+                            <ArrowUpRight size={13} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {isThinking && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <OlloAvatar size={36} mood="thinking" />
+                <div className="ollo-bubble-bot" style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)' }}>
+                  Ollo is checking your portal data...
+                </div>
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Input */}
+          <form onSubmit={handleSubmit} className="ollo-input-form">
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask about flights, C4B appeals, Luma rules, or the time..."
+              className="input-field"
+              style={{ flex: 1, padding: '11px 14px', fontSize: '0.92rem' }}
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || isThinking}
+              className="btn-primary"
+              style={{
+                height: '44px',
+                padding: '0 16px',
+                borderRadius: '10px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                opacity: !input.trim() || isThinking ? 0.55 : 1,
+                flexShrink: 0,
+              }}
+            >
+              <Send size={16} />
+              <span className="ollo-hide-xs">Ask</span>
+            </button>
+          </form>
+        </motion.div>
+      </div>
+    </AnimatePresence>,
+    document.body
+  );
+}

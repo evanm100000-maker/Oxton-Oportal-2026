@@ -1,7 +1,7 @@
 {
   "name": "staff-app",
   "private": true,
-  "version": "2.2.5",
+  "version": "2.2.6",
   "description": "Oxton Oportal",
   "author": "Oxton",
   "type": "module",

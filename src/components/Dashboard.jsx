@@ -10,6 +10,9 @@ import {
 
 import { formatCustomLongDate, formatFlightForViewer } from '../utils/timeUtils';
 import { isScheduledSanctionType } from './ConsequenceLoggedModal';
+import OlloAvatar from './OlloAvatar';
+import OlloAssistantModal from './OlloAssistantModal';
+import OlloTour from './OlloTour';
 
 // Code-split subcomponents for fast initial page load and minimal memory footprint
 const Announcements = React.lazy(() => import('./Announcements'));
@@ -136,7 +139,7 @@ const tabToPath = {
 const pathToTab = Object.fromEntries(Object.entries(tabToPath).map(([k, v]) => [v, k]));
 
 export default function Dashboard() {
-  const { currentUser, logout, chatMessages, infractions, flights, flightLogs = [], pageConfig, superAdminEmail, tasks, announcements, documents, reports, showClockBattery, use24HourClock, useLongDateFormat, userNotifications = [], unseenNotificationsCount = 0, markNotificationsAsSeen, quotaConfig, isDnd, toggleDnd } = useApp();
+  const { currentUser, logout, chatMessages, infractions, flights, flightLogs = [], pageConfig, superAdminEmail, tasks, announcements, documents, reports, showClockBattery, use24HourClock, useLongDateFormat, userNotifications = [], unseenNotificationsCount = 0, markNotificationsAsSeen, quotaConfig, isDnd, toggleDnd, completeOlloTour } = useApp();
 
   // Compute flight quota progress: 3 completed flights needed to be full (100%)
   // Either verified 'Present' on submitted flight register OR approved flight log in the current quota period
@@ -194,6 +197,8 @@ export default function Dashboard() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isCallModalOpen, setIsCallModalOpen] = useState(false);
+  const [isOlloOpen, setIsOlloOpen] = useState(false);
+  const [isTourOpen, setIsTourOpen] = useState(false);
   const [lastReadChatCount, setLastReadChatCount] = useState(0);
   const [lastReadFlightCount, setLastReadFlightCount] = useState(0);
   const [lastReadAnnouncementsCount, setLastReadAnnouncementsCount] = useState(0);
@@ -233,6 +238,24 @@ export default function Dashboard() {
       }
     }
   }, [currentUser?.email]);
+
+  // First-time approved staff onboarding tour led by Ollo
+  React.useEffect(() => {
+    if (!currentUser?.email || !currentUser.approved || currentUser.role === 'passenger') return;
+    if (currentUser.hasCompletedOlloTour === true) return;
+    try {
+      const localDoneKey = `oxton_ollo_tour_done_${currentUser.email.toLowerCase().trim()}`;
+      if (localStorage.getItem(localDoneKey) === '1') return;
+    } catch {}
+
+    const historyLen = Array.isArray(currentUser.loginHistory) ? currentUser.loginHistory.length : 0;
+    const shouldLaunchTour = currentUser.hasCompletedOlloTour === false || historyLen <= 1;
+    if (shouldLaunchTour) {
+      if (activeTab !== 'home') setActiveTab('home');
+      const timer = setTimeout(() => setIsTourOpen(true), 420);
+      return () => clearTimeout(timer);
+    }
+  }, [currentUser?.email, currentUser?.approved, currentUser?.role, currentUser?.hasCompletedOlloTour]);
 
   // Update read count when opening the chat
   React.useEffect(() => {
@@ -622,6 +645,17 @@ export default function Dashboard() {
 
           <div className="dashboard-nav-controls" style={styles.navControls}>
             <div className="dashboard-nav-user-group">
+              <button
+                type="button"
+                data-tour-id="tour-ollo-btn"
+                onClick={() => setIsOlloOpen(true)}
+                className="ollo-ask-top-btn"
+                title="Ask Ollo about flights, C4B appeals, Luma policies, or time"
+              >
+                <OlloAvatar size={24} mood="happy" />
+                <span>Ask Ollo</span>
+              </button>
+
               <div style={styles.profileBadge} title={`${currentUser.firstName} (@${currentUser.robloxUsername})`}>
                 {currentUser.profilePicture ? (
                   <img src={currentUser.profilePicture} alt="PFP" style={{width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0}} />
@@ -739,6 +773,7 @@ export default function Dashboard() {
         <div className="dashboard-nav-strip" style={styles.navStatusStrip}>
           <div
             onClick={() => setActiveTab('allocation')}
+            data-tour-id="tour-quota"
             className="dashboard-quota-widget"
             style={styles.quotaWidget}
             title={`${userCompletedFlights} of ${quotaTarget} completed flights — click to view flights`}
@@ -815,7 +850,7 @@ export default function Dashboard() {
               style={styles.homeContainer}
             >
             {/* Home Overview Banner & Quick Stats */}
-            <div className="portal-hero-bar" style={{ marginTop: '14px' }}>
+            <div className="portal-hero-bar" data-tour-id="tour-hero" style={{ marginTop: '14px' }}>
               <div>
                 <h1 style={{ ...styles.greetingText, marginBottom: '4px' }}>
                   {(() => {
@@ -946,6 +981,7 @@ export default function Dashboard() {
                         return (
                           <div
                             key={item.id}
+                            data-tour-id={`tour-card-${item.id}`}
                             onClick={() => item.id === 'infractions' ? reviewInfractions() : setActiveTab(item.id)}
                             className={`glass-panel interactive-card ${isAdminCard ? 'admin-special-card' : ''}`}
                             style={{
@@ -1027,10 +1063,40 @@ export default function Dashboard() {
       </main>
 
       <React.Suspense fallback={null}>
-        {isSettingsOpen && <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />}
+        {isSettingsOpen && (
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            onReplayTour={() => {
+              setIsSettingsOpen(false);
+              setActiveTab('home');
+              setTimeout(() => setIsTourOpen(true), 220);
+            }}
+          />
+        )}
         {isNotificationsOpen && <NotificationsModal isOpen={isNotificationsOpen} onClose={() => setIsNotificationsOpen(false)} />}
         {isCallModalOpen && <CallModal isOpen={isCallModalOpen} onClose={() => setIsCallModalOpen(false)} />}
       </React.Suspense>
+
+      <OlloAssistantModal
+        isOpen={isOlloOpen}
+        onClose={() => setIsOlloOpen(false)}
+        onNavigateTab={(tabId) => setActiveTab(tabId)}
+        onReplayTour={() => {
+          setActiveTab('home');
+          setTimeout(() => setIsTourOpen(true), 220);
+        }}
+        userCompletedFlights={userCompletedFlights}
+      />
+
+      <OlloTour
+        isOpen={isTourOpen && activeTab === 'home'}
+        firstName={currentUser.firstName}
+        onComplete={() => {
+          setIsTourOpen(false);
+          if (completeOlloTour) completeOlloTour();
+        }}
+      />
     </div>
   );
 }

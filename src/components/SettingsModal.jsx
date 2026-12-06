@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { useCall } from '../context/CallContext';
-import { X, Moon, Sun, Save, User, Image as ImageIcon, Upload, Clock, Battery, ToggleLeft, ToggleRight, Calendar, Mic, Volume2 } from 'lucide-react';
+import { X, Moon, Sun, Save, User, Image as ImageIcon, Upload, Clock, Battery, ToggleLeft, ToggleRight, Calendar, Mic, Volume2, Compass } from 'lucide-react';
 import Cropper from 'react-easy-crop';
 import { getCroppedImg } from '../utils/cropImage';
 import { compressImage } from '../utils/compressImage';
 
-export default function SettingsModal({ isOpen, onClose }) {
+export default function SettingsModal({ isOpen, onClose, onReplayTour }) {
   const { currentUser, updateUserProfile, theme, toggleTheme, showClockBattery, setShowClockBattery, use24HourClock, setUse24HourClock, useLongDateFormat, setUseLongDateFormat } = useApp();
   const { selectedMicId, availableMics, micVolume, peerVolume, changeMicrophone, setMicVolume, setPeerVolume, refreshAudioDevices } = useCall();
   
@@ -306,6 +306,21 @@ export default function SettingsModal({ isOpen, onClose }) {
                 style={{ width: '100%', accentColor: '#3b82f6', cursor: 'pointer' }}
               />
             </div>
+
+            {onReplayTour && (
+              <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid var(--color-border)' }}>
+                <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', fontWeight: '500' }}>Portal Guided Tour (Ollo)</span>
+                <button
+                  type="button"
+                  onClick={onReplayTour}
+                  className="btn-secondary"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 12px', borderRadius: '8px', fontSize: '0.8rem' }}
+                >
+                  <Compass size={14} color="#818cf8" />
+                  Replay Tour
+                </button>
+              </div>
+            )}
           </div>
 
           <div style={styles.footer}>

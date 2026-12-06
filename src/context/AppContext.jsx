@@ -1568,6 +1568,8 @@ export const AppProvider = ({ children }) => {
           firstName: userData.firstName,
           lastName: userData.lastName,
           robloxUsername: userData.robloxUsername,
+          department: userData.department || 'General Staff',
+          policiesAcceptedAt: userData.policiesAccepted ? new Date().toISOString() : null,
           isAdmin: false,
           approved: isPassenger ? true : false, 
           role: isPassenger ? 'passenger' : (userData.role || 'staff'),
@@ -1577,6 +1579,7 @@ export const AppProvider = ({ children }) => {
           customRole: '',
           suspendedUntil: null,
           siteRole: isPassenger ? 'Passenger' : 'Staff',
+          hasCompletedOlloTour: false,
         };
         
         setUsers(prev => [...prev, newUser]);
@@ -1715,8 +1718,23 @@ export const AppProvider = ({ children }) => {
   };
 
   const approveUser = (email) => {
-    setUsers(prev => prev.map(u => u.email === email ? { ...u, approved: true } : u));
+    const approvedAt = new Date().toISOString();
+    setUsers(prev => prev.map(u => (
+      u.email === email
+        ? { ...u, approved: true, approvedAt, hasCompletedOlloTour: u.hasCompletedOlloTour === true ? true : false }
+        : u
+    )));
     logAction('user_approved', `Approved user registration for ${email}`, { email });
+  };
+
+  const completeOlloTour = () => {
+    if (!currentUser?.email) return;
+    const completedAt = new Date().toISOString();
+    setCurrentUser(prev => (prev ? { ...prev, hasCompletedOlloTour: true, olloTourCompletedAt: completedAt } : prev));
+    patchUserFields(currentUser.email, { hasCompletedOlloTour: true, olloTourCompletedAt: completedAt });
+    try {
+      localStorage.setItem(`oxton_ollo_tour_done_${currentUser.email.toLowerCase().trim()}`, '1');
+    } catch {}
   };
 
   const rejectUser = (email) => {
@@ -3799,6 +3817,7 @@ export const AppProvider = ({ children }) => {
         updateUserProfile,
         toggleTheme,
         approveUser,
+        completeOlloTour,
         rejectUser,
         removeUser,
         addPoints,
