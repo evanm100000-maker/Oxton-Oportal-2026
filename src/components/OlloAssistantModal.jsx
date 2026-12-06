@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Sparkles, Compass, ArrowUpRight, RotateCcw, Moon, MessageSquarePlus, Star, CheckCircle2 } from 'lucide-react';
+import { X, Send, Sparkles, Compass, ArrowUpRight, RotateCcw, Moon, MessageSquarePlus, Star, CheckCircle2, Volume2, VolumeX } from 'lucide-react';
 import { ref, push } from 'firebase/database';
 import { db } from '../firebase';
 import { CURRENT_APP_VERSION } from '../utils/versionUtils';
 import OlloAvatar from './OlloAvatar';
 import { askOllo } from '../utils/olloKnowledge';
+import { speakOlloText, stopOlloSpeech, isSpeechSupported } from '../utils/olloSpeech';
 import { useApp } from '../context/AppContext';
 
 const STARTER_PROMPTS = [
@@ -117,10 +118,12 @@ export default function OlloAssistantModal({
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
   const [feedbackStatus, setFeedbackStatus] = useState(null); // null | 'success' | 'error'
+  const [speakingMsgId, setSpeakingMsgId] = useState(null);
   const msgIdCounter = useRef(0);
   const replyTimerRef = useRef(null);
   const moodTimerRef = useRef(null);
   const feedbackCloseTimerRef = useRef(null);
+  const cancelSpeechRef = useRef(null);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -129,11 +132,20 @@ export default function OlloAssistantModal({
       if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
       if (moodTimerRef.current) clearTimeout(moodTimerRef.current);
       if (feedbackCloseTimerRef.current) clearTimeout(feedbackCloseTimerRef.current);
+      if (cancelSpeechRef.current) cancelSpeechRef.current();
+      stopOlloSpeech();
     };
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      if (cancelSpeechRef.current) {
+        cancelSpeechRef.current();
+        cancelSpeechRef.current = null;
+      }
+      stopOlloSpeech();
+      return;
+    }
     const t = setTimeout(() => {
       inputRef.current?.focus();
     }, 120);
@@ -150,6 +162,12 @@ export default function OlloAssistantModal({
 
     if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
     if (moodTimerRef.current) clearTimeout(moodTimerRef.current);
+    if (cancelSpeechRef.current) {
+      cancelSpeechRef.current();
+      cancelSpeechRef.current = null;
+    }
+    stopOlloSpeech();
+    setSpeakingMsgId(null);
 
     msgIdCounter.current += 1;
     const userMsg = {
@@ -221,6 +239,12 @@ export default function OlloAssistantModal({
       clearTimeout(moodTimerRef.current);
       moodTimerRef.current = null;
     }
+    if (cancelSpeechRef.current) {
+      cancelSpeechRef.current();
+      cancelSpeechRef.current = null;
+    }
+    stopOlloSpeech();
+    setSpeakingMsgId(null);
     setIsThinking(false);
     msgIdCounter.current += 1;
     setMessages([
@@ -233,6 +257,40 @@ export default function OlloAssistantModal({
       },
     ]);
     setAvatarMood('happy');
+  };
+
+  const handleSpeakMessage = (msg) => {
+    if (cancelSpeechRef.current) {
+      cancelSpeechRef.current();
+      cancelSpeechRef.current = null;
+    }
+
+    if (speakingMsgId === msg.id) {
+      stopOlloSpeech();
+      setSpeakingMsgId(null);
+      setAvatarMood(msg.blocked ? 'idle' : 'happy');
+      return;
+    }
+
+    setSpeakingMsgId(msg.id);
+    setAvatarMood('talking');
+
+    cancelSpeechRef.current = speakOlloText(msg.text, {
+      onStart: () => {
+        setSpeakingMsgId(msg.id);
+        setAvatarMood('talking');
+      },
+      onEnd: () => {
+        cancelSpeechRef.current = null;
+        setSpeakingMsgId(null);
+        setAvatarMood(msg.blocked ? 'idle' : 'happy');
+      },
+      onError: () => {
+        cancelSpeechRef.current = null;
+        setSpeakingMsgId(null);
+        setAvatarMood(msg.blocked ? 'idle' : 'happy');
+      },
+    });
   };
 
   const handleToggleFeedback = () => {
@@ -549,7 +607,10 @@ export default function OlloAssistantModal({
                     >
                       {!isUser && (
                         <div style={{ flexShrink: 0, marginBottom: '2px' }}>
-                          <OlloAvatar size={36} mood={msg.mood || 'happy'} />
+                          <OlloAvatar
+                            size={36}
+                            mood={speakingMsgId === msg.id ? 'talking' : (msg.mood || 'happy')}
+                          />
                         </div>
                       )}
 
@@ -564,9 +625,20 @@ export default function OlloAssistantModal({
                       >
                         {renderFormattedText(msg.text)}
 
-                        {Array.isArray(msg.actions) && msg.actions.length > 0 && (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '10px' }}>
-                            {msg.actions.map((act, idx) => (
+                        {!isUser && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', marginTop: '10px' }}>
+                            {isSpeechSupported() && (
+                              <button
+                                type="button"
+                                onClick={() => handleSpeakMessage(msg)}
+                                className={`ollo-speak-pill ${speakingMsgId === msg.id ? 'is-speaking' : ''}`}
+                                title={speakingMsgId === msg.id ? 'Stop speaking' : 'Listen to Ollo'}
+                              >
+                                {speakingMsgId === msg.id ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                                <span>{speakingMsgId === msg.id ? 'Stop' : 'Speak'}</span>
+                              </button>
+                            )}
+                            {Array.isArray(msg.actions) && msg.actions.map((act, idx) => (
                               <button
                                 key={idx}
                                 type="button"

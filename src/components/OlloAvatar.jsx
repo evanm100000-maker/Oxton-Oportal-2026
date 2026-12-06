@@ -9,8 +9,18 @@ import { useId } from 'react';
  * @param {number} [props.size=64] Pixel size of the avatar box
  * @param {'happy'|'idle'|'thinking'|'talking'|'excited'|'strict'|'sleeping'} [props.mood='happy'] Current expression mood
  * @param {boolean} [props.animate=true] Enable floating, blink, and sparkle animations
+ * @param {number} [props.tiltDeg=0] Subtle body rotation in degrees
+ * @param {'none'|'wave'|'point'} [props.gesture='none'] Optional crystal hand gesture
+ * @param {number} [props.pointAngle=0] Direction angle (deg from +X) when gesture='point'
  */
-export default function OlloAvatar({ size = 64, mood = 'happy', animate = true, tiltDeg = 0 }) {
+export default function OlloAvatar({
+  size = 64,
+  mood = 'happy',
+  animate = true,
+  tiltDeg = 0,
+  gesture = 'none',
+  pointAngle = 0,
+}) {
   const uid = useId().replace(/:/g, '');
 
   const isTalking = mood === 'talking';
@@ -19,6 +29,7 @@ export default function OlloAvatar({ size = 64, mood = 'happy', animate = true, 
   const isStrict = mood === 'strict';
   const isSleeping = mood === 'sleeping';
   const isHappy = mood === 'happy' || isExcited;
+  const flipPointHand = Math.cos((pointAngle * Math.PI) / 180) < 0;
 
   const glowColor = isSleeping
     ? 'rgba(99, 102, 241, 0.35)'
@@ -389,6 +400,92 @@ export default function OlloAvatar({ size = 64, mood = 'happy', animate = true, 
           strokeLinecap="round"
           className={animate ? 'ollo-orbit-pulse' : ''}
         />
+
+        {/* Expressive Floating Crystal Hands (wave for intro, pointing hand for tour targets) */}
+        {gesture === 'wave' && (
+          <g aria-hidden="true">
+            {/* Resting Left Crystal Hand */}
+            <g className={animate ? 'ollo-hand-rest' : ''}>
+              <ellipse
+                cx="48"
+                cy="144"
+                rx="13"
+                ry="10"
+                transform="rotate(-18 48 144)"
+                fill={`url(#ollo-shard-${uid})`}
+                stroke="#e0f2fe"
+                strokeWidth="1.4"
+              />
+            </g>
+
+            {/* Waving Right Crystal Hand */}
+            <g className={animate ? 'ollo-hand-wave' : ''}>
+              <g filter={`url(#ollo-eye-glow-${uid})`}>
+                {/* Palm + 4 crystal fingers raised cheerfully */}
+                <path
+                  d="M 164 114 C 160 100, 166 86, 174 78 C 177 75, 181 77, 180 83 L 177 96 L 184 74 C 186 70, 191 72, 190 78 L 185 97 L 194 78 C 196 74, 201 77, 198 83 L 191 101 L 199 88 C 202 85, 206 88, 203 94 L 191 116 C 186 125, 171 127, 165 120 Z"
+                  fill={`url(#ollo-crystal-top-${uid})`}
+                  stroke="#e0f2fe"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M 169 113 L 180 102 L 189 112"
+                  stroke="#eff6ff"
+                  strokeOpacity="0.65"
+                  strokeWidth="1.2"
+                  fill="none"
+                />
+              </g>
+            </g>
+          </g>
+        )}
+
+        {gesture === 'point' && (
+          <g aria-hidden="true">
+            {/* Resting Opposite Hand */}
+            <g className={animate ? 'ollo-hand-rest' : ''}>
+              <ellipse
+                cx={flipPointHand ? '164' : '54'}
+                cy="152"
+                rx="12"
+                ry="9.5"
+                transform={`rotate(${flipPointHand ? 18 : -18} ${flipPointHand ? 164 : 54} 152)`}
+                fill={`url(#ollo-shard-${uid})`}
+                stroke="#dbeafe"
+                strokeWidth="1.4"
+              />
+            </g>
+
+            {/* Articulated Pointing Crystal Hand rotating cleanly toward target */}
+            <g
+              transform={`rotate(${pointAngle} 110 110)`}
+              style={{ transition: 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)' }}
+            >
+              <g transform={flipPointHand ? 'translate(0, 220) scale(1, -1)' : undefined}>
+                <g className={animate ? 'ollo-hand-point-nudge' : ''} filter={`url(#ollo-eye-glow-${uid})`}>
+                  {/* Faceted palm + curled fingers + extended glowing index finger pointing out along +X */}
+                  <path
+                    d="M 172 103 C 175 94, 184 91, 192 94 L 195 96 L 222 96 C 228 96, 230 104, 222 106 L 199 107 C 204 109, 205 115, 198 116 L 193 116 C 198 118, 198 124, 191 124 L 182 124 C 174 123, 169 114, 172 103 Z"
+                    fill={`url(#ollo-crystal-top-${uid})`}
+                    stroke="#e0f2fe"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  {/* Crystal facet ridge & bright fingertip beacon */}
+                  <polyline
+                    points="177,104 190,101 220,101"
+                    stroke="#eff6ff"
+                    strokeOpacity="0.7"
+                    strokeWidth="1.2"
+                    fill="none"
+                  />
+                  <circle cx="224" cy="101" r="4.2" fill="#7dd3fc" opacity="0.95" />
+                </g>
+              </g>
+            </g>
+          </g>
+        )}
       </svg>
     </div>
   );
