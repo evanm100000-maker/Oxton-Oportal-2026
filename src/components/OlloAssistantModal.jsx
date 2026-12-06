@@ -109,8 +109,17 @@ export default function OlloAssistantModal({
   const [isThinking, setIsThinking] = useState(false);
   const [avatarMood, setAvatarMood] = useState('happy');
   const msgIdCounter = useRef(0);
+  const replyTimerRef = useRef(null);
+  const moodTimerRef = useRef(null);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+      if (moodTimerRef.current) clearTimeout(moodTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -128,6 +137,9 @@ export default function OlloAssistantModal({
     const trimmed = (questionText || '').trim();
     if (!trimmed || isThinking) return;
 
+    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    if (moodTimerRef.current) clearTimeout(moodTimerRef.current);
+
     msgIdCounter.current += 1;
     const userMsg = {
       id: `u-${msgIdCounter.current}`,
@@ -140,7 +152,8 @@ export default function OlloAssistantModal({
     setIsThinking(true);
     setAvatarMood('thinking');
 
-    setTimeout(() => {
+    replyTimerRef.current = setTimeout(() => {
+      replyTimerRef.current = null;
       const reply = askOllo(trimmed, {
         ...appCtx,
         userCompletedFlights,
@@ -160,10 +173,11 @@ export default function OlloAssistantModal({
       setAvatarMood(reply.mood || 'talking');
       setIsThinking(false);
 
-      setTimeout(() => {
+      moodTimerRef.current = setTimeout(() => {
+        moodTimerRef.current = null;
         setAvatarMood(reply.blocked ? 'idle' : 'happy');
       }, 2800);
-    }, 340);
+    }, 2000);
   };
 
   const handleSubmit = (e) => {
@@ -188,6 +202,15 @@ export default function OlloAssistantModal({
   };
 
   const handleResetChat = () => {
+    if (replyTimerRef.current) {
+      clearTimeout(replyTimerRef.current);
+      replyTimerRef.current = null;
+    }
+    if (moodTimerRef.current) {
+      clearTimeout(moodTimerRef.current);
+      moodTimerRef.current = null;
+    }
+    setIsThinking(false);
     msgIdCounter.current += 1;
     setMessages([
       {
@@ -376,10 +399,15 @@ export default function OlloAssistantModal({
                 })}
 
                 {isThinking && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }} aria-live="polite">
                     <OlloAvatar size={36} mood="thinking" />
-                    <div className="ollo-bubble-bot" style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)' }}>
-                      Ollo is checking your portal data...
+                    <div className="ollo-bubble-bot ollo-thinking-bubble">
+                      <span>Thinking</span>
+                      <span className="ollo-thinking-dots" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
                     </div>
                   </div>
                 )}

@@ -2233,7 +2233,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.8"
+                    placeholder="2.2.9"
                   />
                 </div>
                 <button
