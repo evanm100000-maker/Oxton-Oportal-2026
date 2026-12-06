@@ -22,7 +22,7 @@ const LUMA_OXTON_KEYWORDS = [
   'infraction', 'infractions', 'sanction', 'sanctions', 'warning', 'warnings', 'detention',
   'detentions', 'behavioral', 'behavioural', 'course', 'courses', 'c1', 'c1s', 'c2', 'c2s',
   'c3', 'c3s', 'c4', 'c4s', 'c4a', 'c4as', 'c4b', 'c4bs', 'c5', 'c5s', 'c5a', 'c5b', 'c6', 'c6s',
-  'suspend', 'suspended', 'suspension', 'suspensions', 'rehabilitation', 'rehab', 'strike', 'strikes',
+  'c7', 'c7s', 'c8', 'c8s', 'ban', 'banned', 'suspend', 'suspended', 'suspension', 'suspensions', 'rehabilitation', 'rehab', 'strike', 'strikes',
   'disciplinary', 'trouble', 'record', 'records', 'appeal', 'appeals', 'appealing', 'loa', 'loas',
   'leave of absence', 'absence', 'absent', 'attending', 'rsvp', 'ticket', 'tickets', 'support',
   'report', 'reports', 'policy', 'policies', 'rule', 'rules', 'spag', 'grammar', 'spelling',
@@ -207,7 +207,7 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  const hasTierCode = /\bc[1-6](?:a|b)?s?\b/i.test(q);
+  const hasTierCode = /\bc[1-8](?:a|b)?s?\b/i.test(q);
   const hasRuleCode = /\b1\.\d{1,2}\.\d{1,2}\b/.test(q);
   const hasLumaKeyword = hasTierCode || hasRuleCode || LUMA_OXTON_KEYWORDS.some(k => {
     const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -352,7 +352,7 @@ export function askOllo(rawQuery, ctx = {}) {
   // 3. Failure / Escalation Rules (e.g. "What happens if I fail to complete my C4?")
   if (
     /\b(fail|failed|failing|miss|missed|skip|skipping)\b/i.test(q) &&
-    /\b(c[1-6](?:a|b)?s?|detention|detentions|consequence|consequences|sanction|sanctions|course|behavioral|behavioural|rehab|rehabilitation)\b/i.test(q)
+    /\b(c[1-8](?:a|b)?s?|detention|detentions|consequence|consequences|sanction|sanctions|course|behavioral|behavioural|rehab|rehabilitation)\b/i.test(q)
   ) {
     if (/\bc4a\b/i.test(q)) {
       return {
@@ -384,9 +384,9 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  // 4. Appeal & Consequence Questions (Live Records, Upcoming vs Past, Tier Scale, Rehab, Suspension)
+  // 4. Appeal & Consequence Questions (Live Records, Upcoming vs Past, Tier Scale C1-C8, Rehab, Suspension)
   if (
-    /\b(appeal|appeals|appealing|c[1-6](?:a|b)?s?|consequence|consequences|infraction|infractions|sanction|sanctions|detention|detentions|behavioral|behavioural|suspension|suspensions|suspended|rehabilitation|rehab|strike|strikes|disciplinary|trouble|record|records|reschedule|termination|terminate|fired|35 points|hall)\b/i.test(q) ||
+    /\b(appeal|appeals|appealing|c[1-8](?:a|b)?s?|ban|banned|consequence|consequences|infraction|infractions|sanction|sanctions|detention|detentions|behavioral|behavioural|suspension|suspensions|suspended|rehabilitation|rehab|strike|strikes|disciplinary|trouble|record|records|reschedule|termination|terminate|fired|35 points|hall)\b/i.test(q) ||
     /\b(infraction|sanction|consequence) points\b/i.test(q)
   ) {
     const myInfractions = (infractions || []).filter(i => (i.staffEmail || '').toLowerCase().trim() === userEmail);
@@ -396,12 +396,12 @@ export function askOllo(rawQuery, ctx = {}) {
     );
     const totalPoints = allMine.reduce((sum, item) => sum + getSanctionPoints(item), 0);
 
-    const tierMatch = q.match(/\b(c[1-6](?:a|b)?)s?\b/i);
+    const tierMatch = q.match(/\b(c[1-8](?:a|b)?)s?\b/i);
     const queriedTier = tierMatch ? tierMatch[1].toUpperCase() : null;
     const mentionsC4b = /\bc4bs?\b/i.test(q);
     const mentionsAppeal = /\bappeal|appeals|appealing|dispute|contest|remove|clear\b/i.test(q);
     const asksUpcoming = /\b(upcoming|scheduled|pending|active|due|next|left|need to do|do i have|have i got|any|check|list|show)\b/i.test(q);
-    const asksMeaning = /\b(what is|what does|what are|mean|meaning|how long|scale|explain|difference|rule|threshold|how does|where is)\b/i.test(q);
+    const asksMeaning = /\b(what'?s|what is|what does|what are|mean|meaning|how long|scale|explain|tell me about|difference|rule|threshold|how does|where is)\b/i.test(q);
 
     if (/\breschedule\b/i.test(q)) {
       return {
@@ -442,6 +442,36 @@ export function askOllo(rawQuery, ctx = {}) {
     }
 
     if (asksMeaning && !mentionsAppeal && !/\b(do i|have i|my)\b/i.test(q)) {
+      if (/\bc7\b/i.test(q) && /\bc8\b/i.test(q)) {
+        return {
+          text: `**C7 & C8 Ban Tiers:**\n• **C7:** A **ban from becoming Luma Airways staff**.\n• **C8:** A **ban from all Luma Airways services**.`,
+          mood: 'strict',
+          actions: [
+            { label: 'Luma Policies', tab: 'policies' },
+            { label: 'Support Tickets', tab: 'tickets' },
+          ],
+        };
+      }
+      if (/\bc7\b/i.test(q)) {
+        return {
+          text: `**What is a C7?**\nA **C7** is a **ban from becoming staff** at Luma Airways.`,
+          mood: 'strict',
+          actions: [
+            { label: 'Luma Policies', tab: 'policies' },
+            { label: 'Support Tickets', tab: 'tickets' },
+          ],
+        };
+      }
+      if (/\bc8\b/i.test(q)) {
+        return {
+          text: `**What is a C8?**\nA **C8** is a **ban from all Luma Airways services**.`,
+          mood: 'strict',
+          actions: [
+            { label: 'Luma Policies', tab: 'policies' },
+            { label: 'Support Tickets', tab: 'tickets' },
+          ],
+        };
+      }
       if (/\bc6\b/i.test(q) || /\bbehavioral|behavioural\b/i.test(q)) {
         return {
           text: `**C6 Behavioral Course (6 Sanction Points • -15 Staff Points):**\n• Runs **45 minutes** (**17:15 – 18:00 UK**), covering 4 Luma Policy & Ethics modules + quiz.\n• Requires an admin to **unlock course access** for you before completion can be recorded.`,
@@ -450,7 +480,7 @@ export function askOllo(rawQuery, ctx = {}) {
         };
       }
       return {
-        text: `**Oxton Oportal Consequence Scale (35-Point Limit):**\n• **C1 Warning:** 1 sanction pt (-2 leaderboard pts)\n• **C2 Warning:** 2 sanction pts (-2 leaderboard pts)\n• **C3 Informal Sanction:** 3 sanction pts (-5 leaderboard pts)\n• **C4A Detention:** 4 sanction pts (-10 pts) — **20m Detention** (**17:15–17:35 UK** in Hall)\n• **C4B Detention:** 4 sanction pts (-10 pts) — **40m Detention** (**17:15–17:55 UK** in Hall)\n• **C5 Suspension:** 5 sanction pts (-12 pts) — **2-Day (C5A)** or **7-Day (C5B)** + Rehabilitation\n• **C6 Behavioral Course:** 6 sanction pts (-15 pts) — **45m Course** (**17:15–18:00 UK**)\n\nEscalation: **Failing C4A** -> **C4B**; **failing C4B** -> **2-Day C5A Suspension**.`,
+        text: `**Oxton Oportal Consequence Scale (C1–C8 • 35-Point Limit):**\n• **C1 Warning:** 1 sanction pt (-2 leaderboard pts)\n• **C2 Warning:** 2 sanction pts (-2 leaderboard pts)\n• **C3 Informal Sanction:** 3 sanction pts (-5 leaderboard pts)\n• **C4A Detention:** 4 sanction pts (-10 pts) — **20m Detention** (**17:15–17:35 UK** in Hall)\n• **C4B Detention:** 4 sanction pts (-10 pts) — **40m Detention** (**17:15–17:55 UK** in Hall)\n• **C5 Suspension:** 5 sanction pts (-12 pts) — **2-Day (C5A)** or **7-Day (C5B)** + Rehabilitation\n• **C6 Behavioral Course:** 6 sanction pts (-15 pts) — **45m Course** (**17:15–18:00 UK**)\n• **C7:** **Ban from becoming staff**\n• **C8:** **Ban from all Luma Airways services**\n\nEscalation: **Failing C4A** -> **C4B**; **failing C4B** -> **2-Day C5A Suspension**.`,
         mood: 'talking',
         actions: [
           { label: 'My Consequences', tab: 'infractions' },
@@ -558,7 +588,7 @@ export function askOllo(rawQuery, ctx = {}) {
     }
 
     return {
-      text: `You currently have **${allMine.length}** logged consequence item(s) totaling **${totalPoints} / 35** sanction points.${activeUpcoming.length > 0 ? ` You have **${activeUpcoming.length}** upcoming scheduled sanction(s).` : ' You have **0 upcoming detentions** right now.'}\n\n• **C1 / C2 Warnings:** 1–2 pts • **C3:** 3 pts\n• **C4A (20m) / C4B (40m) Detention:** 4 pts\n• **C5 Suspension:** 5 pts • **C6 Behavioral Course:** 6 pts`,
+      text: `You currently have **${allMine.length}** logged consequence item(s) totaling **${totalPoints} / 35** sanction points.${activeUpcoming.length > 0 ? ` You have **${activeUpcoming.length}** upcoming scheduled sanction(s).` : ' You have **0 upcoming detentions** right now.'}\n\n• **C1 / C2 Warnings:** 1–2 pts • **C3:** 3 pts\n• **C4A (20m) / C4B (40m) Detention:** 4 pts\n• **C5 Suspension:** 5 pts • **C6 Behavioral Course:** 6 pts\n• **C7:** Ban from becoming staff • **C8:** Ban from all Luma services`,
       mood: 'talking',
       actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
     };
