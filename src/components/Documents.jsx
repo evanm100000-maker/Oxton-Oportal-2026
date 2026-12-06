@@ -98,9 +98,9 @@ export default function Documents() {
         </div>
       )}
 
-      <div style={styles.layout}>
+      <div className="docs-layout">
         {/* Sidebar */}
-        <div style={styles.sidebar}>
+        <div className="docs-sidebar">
           <div style={styles.sidebarHeader}>
             <div style={styles.searchBox}>
               <Search size={16} style={styles.searchIcon} />
@@ -177,7 +177,7 @@ export default function Documents() {
         </div>
 
         {/* Content Body */}
-        <div style={styles.contentArea} className="glass-panel">
+        <div className="glass-panel docs-content">
           {isCreating ? (
             <form onSubmit={handleCreate} style={styles.form}>
               <div style={styles.formHeader}>
@@ -192,7 +192,7 @@ export default function Documents() {
                 </button>
               </div>
 
-              <div style={styles.row}>
+              <div className="docs-form-row">
                 <div style={styles.inputWrapper}>
                   <label style={styles.label}>Document Title *</label>
                   <input
@@ -425,7 +425,8 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    borderBottom: '1px solid rgba(255,255,255,0.05)',
+    flexWrap: 'wrap',
+    borderBottom: '1px solid var(--color-border)',
     paddingBottom: '20px',
     gap: '16px',
   },

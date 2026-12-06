@@ -190,7 +190,7 @@ export default function AllocationRequests() {
           <p style={styles.emptyText}>No {viewMode === 'upcoming' ? 'upcoming' : 'previous'} flights found.</p>
         </div>
       ) : (
-        <div style={styles.flightGrid}>
+        <div className="alloc-flight-grid">
           {[...displayedFlights].sort((a, b) => {
              const timeA = getFlightUtcDate(a)?.getTime() || new Date(`${a.date}T${a.time}`).getTime();
              const timeB = getFlightUtcDate(b)?.getTime() || new Date(`${b.date}T${b.time}`).getTime();
@@ -208,11 +208,10 @@ export default function AllocationRequests() {
                 id={`flight-${flight.id}`} 
                 key={flight.id} 
                 style={{
-                  ...styles.flightCard, 
                   border: targetFlightId === flight.id ? '2px solid #3b82f6' : undefined,
                   boxShadow: targetFlightId === flight.id ? '0 0 20px rgba(59, 130, 246, 0.3)' : undefined
                 }} 
-                className="glass-panel"
+                className="glass-panel alloc-card"
               >
                 <div style={styles.flightHeader}>
                   <div style={styles.badgeContainer}>
@@ -261,7 +260,7 @@ export default function AllocationRequests() {
                   </div>
                 </div>
 
-                <div style={styles.detailsSection}>
+                <div className="alloc-details-row">
                   <div style={styles.detailRow}>
                     <Calendar size={16} color="#3b82f6" />
                     <span>{flightTiming.date}</span>
@@ -431,7 +430,7 @@ export default function AllocationRequests() {
                   return null;
                 })()}
 
-                <div style={styles.actionContainer}>
+                <div className="alloc-action-container">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1.3 }}>
                     <div style={{...styles.statusButtonsContainer, opacity: flight.locked ? 0.5 : 1, pointerEvents: flight.locked ? 'none' : 'auto'}}>
                       <button
@@ -513,7 +512,7 @@ export default function AllocationRequests() {
                 {currentUser.isAdmin && !flight.locked && (
                   <div style={styles.adminAssignPanel}>
                     <label style={styles.adminLabel}>Directly Assign Staff:</label>
-                    <div style={styles.assignRow}>
+                    <div className="alloc-assign-row">
                       <select
                         value={directAssignEmail[flight.id] || ''}
                         onChange={(e) => setDirectAssignEmail(prev => ({ ...prev, [flight.id]: e.target.value }))}

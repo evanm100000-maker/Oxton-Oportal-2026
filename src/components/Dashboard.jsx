@@ -607,7 +607,7 @@ export default function Dashboard() {
     <div style={styles.appWrapper}>
       {/* Navbar */}
       <nav className="glass-panel dashboard-navbar" style={styles.navbar}>
-        <div style={styles.navTopRow}>
+        <div className="dashboard-nav-top-row" style={styles.navTopRow}>
           <div 
             className="dashboard-nav-brand" 
             style={styles.navBrand} 
@@ -621,35 +621,37 @@ export default function Dashboard() {
           </div>
 
           <div className="dashboard-nav-controls" style={styles.navControls}>
-            {currentUser.isAdmin && (
-              <button
-                onClick={() => setActiveTab(activeTab === 'admin' ? 'home' : 'admin')}
-                className="btn-secondary"
-                style={{
-                  ...styles.adminNavBtn,
-                  background: activeTab === 'admin' ? 'rgba(56, 189, 248, 0.16)' : 'rgba(99, 102, 241, 0.1)',
-                  borderColor: activeTab === 'admin' ? 'rgba(56, 189, 248, 0.55)' : 'rgba(99, 102, 241, 0.3)',
-                  color: activeTab === 'admin' ? '#38bdf8' : 'var(--color-text-main)',
-                }}
-              >
-                <Settings size={15} />
-                <span>Admin Panel</span>
-              </button>
-            )}
+            <div className="dashboard-nav-user-group">
+              <div style={styles.profileBadge} title={`${currentUser.firstName} (@${currentUser.robloxUsername})`}>
+                {currentUser.profilePicture ? (
+                  <img src={currentUser.profilePicture} alt="PFP" style={{width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0}} />
+                ) : (
+                  <User size={14} color="#818cf8" style={{ flexShrink: 0 }} />
+                )}
+                <span style={styles.profileText}>
+                  {currentUser.firstName} <span style={{ color: 'var(--color-text-muted)', fontWeight: '400' }}>@{currentUser.robloxUsername}</span>
+                </span>
+                {currentUser.isAdmin && <span className="badge badge-admin">Admin</span>}
+              </div>
 
-            <div style={styles.profileBadge} title={`${currentUser.firstName} (@${currentUser.robloxUsername})`}>
-              {currentUser.profilePicture ? (
-                <img src={currentUser.profilePicture} alt="PFP" style={{width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0}} />
-              ) : (
-                <User size={14} color="#818cf8" style={{ flexShrink: 0 }} />
+              {currentUser.isAdmin && (
+                <button
+                  onClick={() => setActiveTab(activeTab === 'admin' ? 'home' : 'admin')}
+                  className="btn-secondary"
+                  style={{
+                    ...styles.adminNavBtn,
+                    background: activeTab === 'admin' ? 'rgba(56, 189, 248, 0.16)' : 'rgba(99, 102, 241, 0.1)',
+                    borderColor: activeTab === 'admin' ? 'rgba(56, 189, 248, 0.55)' : 'rgba(99, 102, 241, 0.3)',
+                    color: activeTab === 'admin' ? '#38bdf8' : 'var(--color-text-main)',
+                  }}
+                >
+                  <Settings size={15} />
+                  <span>Admin Panel</span>
+                </button>
               )}
-              <span style={styles.profileText}>
-                {currentUser.firstName} <span style={{ color: 'var(--color-text-muted)', fontWeight: '400' }}>@{currentUser.robloxUsername}</span>
-              </span>
-              {currentUser.isAdmin && <span className="badge badge-admin">Admin</span>}
             </div>
 
-            <div style={styles.iconActionsGroup}>
+            <div className="dashboard-nav-icons" style={styles.iconActionsGroup}>
               <button 
                 onClick={() => {
                   setIsNotificationsOpen(true);
@@ -737,6 +739,7 @@ export default function Dashboard() {
         <div className="dashboard-nav-strip" style={styles.navStatusStrip}>
           <div
             onClick={() => setActiveTab('allocation')}
+            className="dashboard-quota-widget"
             style={styles.quotaWidget}
             title={`${userCompletedFlights} of ${quotaTarget} completed flights — click to view flights`}
           >
@@ -829,7 +832,7 @@ export default function Dashboard() {
               </div>
 
               {(currentUser.goldMedals > 0 || currentUser.silverMedals > 0 || currentUser.bronzeMedals > 0) && (
-                <div style={{ display: 'flex', gap: '12px', background: 'rgba(13, 21, 41, 0.55)', padding: '10px 14px', borderRadius: '12px', border: '1px solid var(--color-border)', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: '12px', background: 'rgba(148, 163, 184, 0.1)', padding: '10px 14px', borderRadius: '12px', border: '1px solid var(--color-border)', alignItems: 'center' }}>
                   <span style={{ color: 'var(--color-text-muted)', fontSize: '0.82rem', fontWeight: '600' }}>Medals</span>
                   {currentUser.goldMedals > 0 && <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Trophy size={15}/> {currentUser.goldMedals}</span>}
                   {currentUser.silverMedals > 0 && <span style={{ color: '#9ca3af', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Medal size={15}/> {currentUser.silverMedals}</span>}
@@ -1012,7 +1015,7 @@ export default function Dashboard() {
             
             <div
               style={styles.pageCard}
-              className="glass-panel"
+              className="glass-panel dashboard-page-card"
             >
               <React.Suspense fallback={<TabLoadingFallback />}>
                 {renderActiveComponent()}

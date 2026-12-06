@@ -250,48 +250,50 @@ export default function StaffChat() {
   };
 
   return (
-    <div className="admin-layout" style={styles.container}>
+    <div className="staff-chat-layout">
       {/* Channels Sidebar */}
-      <div style={styles.sidebar} className="glass-panel admin-sidebar">
-        <h3 style={styles.sidebarTitle}><MessageSquare size={16} /> Public Channels</h3>
-        <button 
-          onClick={() => setActiveChannel('Staff Chat')}
-          style={{
-            ...styles.channelBtn,
-            background: activeChannel === 'Staff Chat' ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
-            borderColor: activeChannel === 'Staff Chat' ? '#3b82f6' : 'transparent',
-            color: activeChannel === 'Staff Chat' ? 'var(--color-text-main)' : '#9ca3af'
-          }}
-        >
-          <Users size={16} /> # staff-chat
-        </button>
-        <button 
-          onClick={() => setActiveChannel('Security')}
-          style={{
-            ...styles.channelBtn,
-            background: activeChannel === 'Security' ? 'rgba(239, 68, 68, 0.15)' : 'transparent',
-            borderColor: activeChannel === 'Security' ? '#ef4444' : 'transparent',
-            color: activeChannel === 'Security' ? 'var(--color-text-main)' : '#9ca3af'
-          }}
-        >
-          <ShieldAlert size={16} /> # security
-        </button>
-        <button 
-          onClick={() => setActiveChannel('Global')}
-          style={{
-            ...styles.channelBtn,
-            background: activeChannel === 'Global' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-            borderColor: activeChannel === 'Global' ? '#10b981' : 'transparent',
-            color: activeChannel === 'Global' ? 'var(--color-text-main)' : '#9ca3af'
-          }}
-        >
-          <Globe size={16} /> Global
-        </button>
+      <div className="glass-panel staff-chat-sidebar">
+        <h3 style={styles.sidebarTitle}><MessageSquare size={15} /> Public Channels</h3>
+        <div className="staff-chat-chip-row">
+          <button 
+            onClick={() => setActiveChannel('Staff Chat')}
+            style={{
+              ...styles.channelBtn,
+              background: activeChannel === 'Staff Chat' ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
+              borderColor: activeChannel === 'Staff Chat' ? '#3b82f6' : 'transparent',
+              color: activeChannel === 'Staff Chat' ? 'var(--color-text-main)' : 'var(--color-text-muted)'
+            }}
+          >
+            <Users size={16} /> # staff-chat
+          </button>
+          <button 
+            onClick={() => setActiveChannel('Security')}
+            style={{
+              ...styles.channelBtn,
+              background: activeChannel === 'Security' ? 'rgba(239, 68, 68, 0.15)' : 'transparent',
+              borderColor: activeChannel === 'Security' ? '#ef4444' : 'transparent',
+              color: activeChannel === 'Security' ? 'var(--color-text-main)' : 'var(--color-text-muted)'
+            }}
+          >
+            <ShieldAlert size={16} /> # security
+          </button>
+          <button 
+            onClick={() => setActiveChannel('Global')}
+            style={{
+              ...styles.channelBtn,
+              background: activeChannel === 'Global' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
+              borderColor: activeChannel === 'Global' ? '#10b981' : 'transparent',
+              color: activeChannel === 'Global' ? 'var(--color-text-main)' : 'var(--color-text-muted)'
+            }}
+          >
+            <Globe size={16} /> Global
+          </button>
+        </div>
 
         {/* Group Chats Section */}
-        <div style={{ marginTop: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: '4px' }}>
+        <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: '4px' }}>
           <h3 style={{ ...styles.sidebarTitle, marginBottom: 0 }}>
-            <Users size={16} /> Group Chats
+            <Users size={15} /> Group Chats
           </h3>
           <button
             onClick={() => setShowCreateGroupModal(true)}
@@ -315,45 +317,47 @@ export default function StaffChat() {
         </div>
 
         {myGroups.length === 0 ? (
-          <div style={{ fontSize: '0.8rem', color: '#6b7280', padding: '8px 12px', fontStyle: 'italic' }}>
+          <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', padding: '6px 8px', fontStyle: 'italic' }}>
             No group chats yet. Click "+ New" to create one.
           </div>
         ) : (
-          myGroups.map(group => {
-            const isGroupActive = activeChannel === `group_${group.id}`;
-            const memberCount = getGroupMembers(group).length;
-            return (
-              <button
-                key={group.id}
-                onClick={() => setActiveChannel(`group_${group.id}`)}
-                style={{
-                  ...styles.channelBtn,
-                  width: '100%',
-                  background: isGroupActive ? 'rgba(139, 92, 246, 0.2)' : 'rgba(255, 255, 255, 0.02)',
-                  borderColor: isGroupActive ? '#8b5cf6' : 'rgba(255, 255, 255, 0.06)',
-                  color: isGroupActive ? 'var(--color-text-main)' : '#9ca3af',
-                  justifyContent: 'space-between',
-                  padding: '10px 12px',
-                  borderRadius: '10px',
-                  boxShadow: isGroupActive ? '0 2px 10px rgba(139, 92, 246, 0.25)' : 'none',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  <Users size={15} color={isGroupActive ? '#a78bfa' : '#9ca3af'} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{group.name}</span>
-                </div>
-                <span style={{ fontSize: '0.7rem', padding: '2px 7px', borderRadius: '10px', background: isGroupActive ? 'rgba(139, 92, 246, 0.35)' : 'rgba(255,255,255,0.08)', color: isGroupActive ? '#e9d5ff' : '#9ca3af', fontWeight: '600' }}>
-                  {memberCount}
-                </span>
-              </button>
-            );
-          })
+          <div className="staff-chat-chip-row">
+            {myGroups.map(group => {
+              const isGroupActive = activeChannel === `group_${group.id}`;
+              const memberCount = getGroupMembers(group).length;
+              return (
+                <button
+                  key={group.id}
+                  onClick={() => setActiveChannel(`group_${group.id}`)}
+                  style={{
+                    ...styles.channelBtn,
+                    width: '100%',
+                    background: isGroupActive ? 'rgba(139, 92, 246, 0.2)' : 'rgba(148, 163, 184, 0.05)',
+                    borderColor: isGroupActive ? '#8b5cf6' : 'var(--color-border)',
+                    color: isGroupActive ? 'var(--color-text-main)' : 'var(--color-text-muted)',
+                    justifyContent: 'space-between',
+                    padding: '9px 12px',
+                    borderRadius: '10px',
+                    boxShadow: isGroupActive ? '0 2px 10px rgba(139, 92, 246, 0.22)' : 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <Users size={15} color={isGroupActive ? '#a78bfa' : '#9ca3af'} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{group.name}</span>
+                  </div>
+                  <span style={{ fontSize: '0.7rem', padding: '2px 7px', borderRadius: '10px', background: isGroupActive ? 'rgba(139, 92, 246, 0.35)' : 'rgba(148, 163, 184, 0.14)', color: isGroupActive ? '#e9d5ff' : 'var(--color-text-muted)', fontWeight: '600' }}>
+                    {memberCount}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
 
       {/* Main Chat Area */}
-      <div style={styles.chatArea} className="glass-panel">
-        <div style={{ ...styles.chatHeader, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="glass-panel staff-chat-area">
+        <div className="staff-chat-header">
           <div>
             <h2 style={styles.channelName}>{getChannelName()}</h2>
             <span style={styles.channelDesc}>
@@ -494,7 +498,7 @@ export default function StaffChat() {
           )}
         </div>
 
-        <div style={styles.messageList}>
+        <div className="staff-chat-messages">
           {filteredMessages.length === 0 ? (
             <div style={styles.emptyState}>No messages yet. Start the conversation!</div>
           ) : (
@@ -692,7 +696,7 @@ export default function StaffChat() {
               </button>
             </div>
           )}
-          <form onSubmit={handleSend} style={{...styles.inputArea, borderTopLeftRadius: replyingTo ? 0 : '16px', borderTopRightRadius: replyingTo ? 0 : '16px'}}>
+          <form onSubmit={handleSend} className="staff-chat-input-bar" style={{borderTopLeftRadius: replyingTo ? 0 : '16px', borderTopRightRadius: replyingTo ? 0 : '16px'}}>
             <label style={styles.uploadBtn}>
               <input type="file" accept="image/*" onChange={handleFileChange} style={{display: 'none'}} disabled={isUploading} />
               <Paperclip size={20} color={attachment ? '#3b82f6' : '#9ca3af'} />
@@ -1132,12 +1136,14 @@ const styles = {
     textTransform: 'uppercase',
   },
   sendBtn: {
-    padding: '0 20px',
+    height: '44px',
+    padding: '0 18px',
     borderRadius: '8px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     cursor: 'pointer',
+    flexShrink: 0,
   },
   modalOverlay: {
     position: 'fixed',

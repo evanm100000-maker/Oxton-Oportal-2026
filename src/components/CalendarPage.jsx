@@ -164,14 +164,14 @@ export default function CalendarPage() {
     }
 
     return (
-      <div key={monthIndex} style={styles.monthCard} className="glass-panel">
+      <div key={monthIndex} className="glass-panel calendar-month-card">
         <h3 style={styles.monthTitle}>{months[monthIndex]}</h3>
-        <div style={styles.weekdays}>
+        <div className="calendar-weekdays" style={styles.weekdays}>
           {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, i) => (
             <div key={i} style={styles.weekdayLabel}>{day}</div>
           ))}
         </div>
-        <div style={styles.daysGrid}>
+        <div className="calendar-days-grid" style={styles.daysGrid}>
           {days}
         </div>
       </div>
@@ -182,7 +182,7 @@ export default function CalendarPage() {
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>
+      <div className="calendar-header">
         <div style={styles.headerLeft}>
           <div style={styles.iconWrapper}>
             <Calendar size={28} color="#f59e0b" />
@@ -192,7 +192,7 @@ export default function CalendarPage() {
             <p style={styles.subtitle}>Overview of all scheduled activities and blackouts</p>
           </div>
         </div>
-        <div style={styles.yearSelector}>
+        <div className="calendar-controls" style={styles.yearSelector}>
           <div style={{ display: 'flex', gap: '8px', marginRight: '16px', background: 'rgba(255,255,255,0.05)', padding: '4px', borderRadius: '8px' }}>
             <button 
               onClick={() => setViewMode('month')}
@@ -257,7 +257,8 @@ export default function CalendarPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        style={viewMode === 'year' ? styles.yearGrid : styles.monthGrid}
+        className={viewMode === 'year' ? 'calendar-year-grid' : undefined}
+        style={viewMode === 'year' ? undefined : styles.monthGrid}
       >
         {viewMode === 'year' 
           ? months.map((_, index) => renderMonth(index))
