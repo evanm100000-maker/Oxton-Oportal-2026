@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Sparkles, Compass, ArrowUpRight, RotateCcw, Moon } from 'lucide-react';
+import { X, Send, Sparkles, Compass, ArrowUpRight, RotateCcw, Moon, MessageSquarePlus, Star, CheckCircle2 } from 'lucide-react';
+import { ref, push } from 'firebase/database';
+import { db } from '../firebase';
+import { CURRENT_APP_VERSION } from '../utils/versionUtils';
 import OlloAvatar from './OlloAvatar';
 import { askOllo } from '../utils/olloKnowledge';
 import { useApp } from '../context/AppContext';
@@ -108,9 +111,16 @@ export default function OlloAssistantModal({
   const [input, setInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
   const [avatarMood, setAvatarMood] = useState('happy');
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedbackCategory, setFeedbackCategory] = useState('General');
+  const [feedbackRating, setFeedbackRating] = useState(5);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [feedbackStatus, setFeedbackStatus] = useState(null); // null | 'success' | 'error'
   const msgIdCounter = useRef(0);
   const replyTimerRef = useRef(null);
   const moodTimerRef = useRef(null);
+  const feedbackCloseTimerRef = useRef(null);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -118,6 +128,7 @@ export default function OlloAssistantModal({
     return () => {
       if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
       if (moodTimerRef.current) clearTimeout(moodTimerRef.current);
+      if (feedbackCloseTimerRef.current) clearTimeout(feedbackCloseTimerRef.current);
     };
   }, []);
 
@@ -224,6 +235,60 @@ export default function OlloAssistantModal({
     setAvatarMood('happy');
   };
 
+  const handleToggleFeedback = () => {
+    if (feedbackCloseTimerRef.current) {
+      clearTimeout(feedbackCloseTimerRef.current);
+      feedbackCloseTimerRef.current = null;
+    }
+    setFeedbackStatus(null);
+    setShowFeedback(prev => !prev);
+  };
+
+  const handleSubmitFeedback = async (e) => {
+    e.preventDefault();
+    const trimmed = feedbackText.trim();
+    if (!trimmed || feedbackSubmitting) return;
+
+    setFeedbackSubmitting(true);
+    setFeedbackStatus(null);
+
+    const lastUserMessage = [...messages].reverse().find(m => m.sender === 'user')?.text || '';
+    const fullName = `${appCtx.currentUser?.firstName || ''} ${appCtx.currentUser?.lastName || ''}`.trim() || 'Staff Member';
+
+    try {
+      await push(ref(db, 'olloFeedback'), {
+        message: trimmed,
+        rating: feedbackRating,
+        category: feedbackCategory,
+        userName: fullName,
+        userEmail: appCtx.currentUser?.email || '',
+        userRole: appCtx.currentUser?.role || '',
+        lastUserQuestion: lastUserMessage,
+        appVersion: CURRENT_APP_VERSION,
+        createdAt: new Date().toISOString(),
+        timestamp: Date.now(),
+      });
+
+      setFeedbackText('');
+      setFeedbackCategory('General');
+      setFeedbackRating(5);
+      setFeedbackStatus('success');
+      setAvatarMood('excited');
+
+      feedbackCloseTimerRef.current = setTimeout(() => {
+        feedbackCloseTimerRef.current = null;
+        setShowFeedback(false);
+        setFeedbackStatus(null);
+        setAvatarMood(isOlloDisabled ? 'sleeping' : 'happy');
+      }, 1500);
+    } catch (err) {
+      console.error('Failed to save Ollo feedback:', err);
+      setFeedbackStatus('error');
+    } finally {
+      setFeedbackSubmitting(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   return createPortal(
@@ -266,7 +331,17 @@ export default function OlloAssistantModal({
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={handleToggleFeedback}
+                className={`btn-secondary ollo-icon-btn ${showFeedback ? 'ollo-feedback-trigger-active' : ''}`}
+                title="Leave feedback on Ollo"
+                style={{ width: 'auto', padding: '0 10px', gap: '5px', fontSize: '0.78rem' }}
+              >
+                <MessageSquarePlus size={14} color="#38bdf8" />
+                <span className="ollo-hide-xs">Feedback</span>
+              </button>
               {!isOlloDisabled && (
                 <>
                   <button
@@ -299,6 +374,117 @@ export default function OlloAssistantModal({
               </button>
             </div>
           </div>
+
+          <AnimatePresence>
+            {showFeedback && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.16 }}
+                className="ollo-feedback-panel"
+              >
+                {feedbackStatus === 'success' ? (
+                  <div className="ollo-feedback-success">
+                    <CheckCircle2 size={20} color="#10b981" />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--color-text-main)' }}>
+                        Thanks for your feedback!
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
+                        Your note has been saved for the team to review.
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmitFeedback} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--color-text-main)' }}>
+                        Leave Feedback on Ollo
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }} aria-label="Rating">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setFeedbackRating(star)}
+                            className="ollo-star-btn"
+                            title={`${star} star${star > 1 ? 's' : ''}`}
+                            aria-label={`Rate ${star} out of 5`}
+                          >
+                            <Star
+                              size={15}
+                              fill={star <= feedbackRating ? '#fbbf24' : 'transparent'}
+                              color={star <= feedbackRating ? '#fbbf24' : 'var(--color-text-muted)'}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {['General', 'Helpful', 'Wrong Answer', 'Feature Idea', 'Bug'].map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setFeedbackCategory(cat)}
+                          className={`ollo-feedback-cat ${feedbackCategory === cat ? 'is-selected' : ''}`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+
+                    <textarea
+                      value={feedbackText}
+                      onChange={(e) => setFeedbackText(e.target.value)}
+                      placeholder="What did Ollo handle well, get wrong, or what should we add?"
+                      maxLength={800}
+                      rows={3}
+                      className="input-field"
+                      style={{ width: '100%', resize: 'vertical', fontSize: '0.85rem', padding: '10px 12px', borderRadius: '10px' }}
+                    />
+
+                    {feedbackStatus === 'error' && (
+                      <div style={{ fontSize: '0.78rem', color: '#f87171', fontWeight: 600 }}>
+                        Could not save feedback right now. Please try again.
+                      </div>
+                    )}
+
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+                        {feedbackText.length}/800
+                      </span>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          type="button"
+                          onClick={handleToggleFeedback}
+                          className="btn-secondary"
+                          style={{ padding: '7px 12px', fontSize: '0.8rem', borderRadius: '9px' }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={!feedbackText.trim() || feedbackSubmitting}
+                          className="btn-primary"
+                          style={{
+                            padding: '7px 14px',
+                            fontSize: '0.8rem',
+                            borderRadius: '9px',
+                            opacity: !feedbackText.trim() || feedbackSubmitting ? 0.55 : 1,
+                            cursor: !feedbackText.trim() || feedbackSubmitting ? 'not-allowed' : 'pointer',
+                          }}
+                        >
+                          {feedbackSubmitting ? 'Sending...' : 'Send Feedback'}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {isOlloDisabled ? (
             /* Sleeping Ollo Screen when disabled via Page Access Toggles */
