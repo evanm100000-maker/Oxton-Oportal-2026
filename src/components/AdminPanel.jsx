@@ -36,6 +36,7 @@ const PAGE_TOGGLES_DEF = [
   // Communications & Team
   { key: 'announcements', label: 'Announcements', group: 'Communications & Team' },
   { key: 'staffChat', label: 'Staff Messages / Chat', group: 'Communications & Team' },
+  { key: 'ollo', label: 'Ask Ollo Assistant', group: 'Communications & Team' },
   { key: 'allStaff', label: 'All Staff Roster', group: 'Communications & Team' },
   { key: 'leaderboard', label: 'Staff of the Week', group: 'Communications & Team' },
 
@@ -2232,7 +2233,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.7"
+                    placeholder="2.2.8"
                   />
                 </div>
                 <button

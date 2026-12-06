@@ -2056,6 +2056,90 @@ body.light-mode .portal-empty-state {
   animation: olloGroundPulse 3.4s ease-in-out infinite;
 }
 
+@keyframes olloZzzRise {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 8px) scale(0.7);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(12px, -22px) scale(1.15);
+  }
+}
+
+@keyframes olloSleepBreath {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.18);
+  }
+}
+
+.ollo-zzz-1 {
+  animation: olloZzzRise 2.8s ease-out infinite 0s;
+}
+
+.ollo-zzz-2 {
+  animation: olloZzzRise 2.8s ease-out infinite 0.7s;
+}
+
+.ollo-zzz-3 {
+  animation: olloZzzRise 2.8s ease-out infinite 1.4s;
+}
+
+.ollo-sleep-breath {
+  transform-origin: 110px 123px;
+  animation: olloSleepBreath 3.4s ease-in-out infinite;
+}
+
+.ollo-sleep-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 28px 24px;
+  background: radial-gradient(circle at 50% 35%, rgba(79, 70, 229, 0.16) 0%, rgba(10, 17, 36, 0.65) 70%);
+}
+
+.ollo-sleep-avatar-glow {
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, rgba(15, 23, 42, 0.45) 68%, transparent 100%);
+  border: 1px solid rgba(129, 140, 248, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ollo-sleep-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+}
+
+body.light-mode .ollo-sleep-stage {
+  background: radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.1) 0%, rgba(241, 245, 249, 0.9) 75%);
+}
+
 /* Ask Ollo Button in Top Navbar */
 .ollo-ask-top-btn {
   display: inline-flex;

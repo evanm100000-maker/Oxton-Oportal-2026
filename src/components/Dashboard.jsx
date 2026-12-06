@@ -650,9 +650,9 @@ export default function Dashboard() {
                 data-tour-id="tour-ollo-btn"
                 onClick={() => setIsOlloOpen(true)}
                 className="ollo-ask-top-btn"
-                title="Ask Ollo about flights, C4B appeals, Luma policies, or time"
+                title={pageConfig?.ollo === false ? 'Ollo is currently asleep' : 'Ask Ollo about flights, C4B appeals, Luma policies, or time'}
               >
-                <OlloAvatar size={24} mood="happy" />
+                <OlloAvatar size={24} mood={pageConfig?.ollo === false ? 'sleeping' : 'happy'} />
                 <span>Ask Ollo</span>
               </button>
 

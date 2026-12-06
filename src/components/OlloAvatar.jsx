@@ -7,7 +7,7 @@ import { useId } from 'react';
  *
  * @param {object} props
  * @param {number} [props.size=64] Pixel size of the avatar box
- * @param {'happy'|'idle'|'thinking'|'talking'|'excited'|'strict'} [props.mood='happy'] Current expression mood
+ * @param {'happy'|'idle'|'thinking'|'talking'|'excited'|'strict'|'sleeping'} [props.mood='happy'] Current expression mood
  * @param {boolean} [props.animate=true] Enable floating, blink, and sparkle animations
  */
 export default function OlloAvatar({ size = 64, mood = 'happy', animate = true, tiltDeg = 0 }) {
@@ -17,13 +17,16 @@ export default function OlloAvatar({ size = 64, mood = 'happy', animate = true, 
   const isThinking = mood === 'thinking';
   const isExcited = mood === 'excited';
   const isStrict = mood === 'strict';
+  const isSleeping = mood === 'sleeping';
   const isHappy = mood === 'happy' || isExcited;
 
-  const glowColor = isStrict
-    ? 'rgba(245, 158, 11, 0.55)'
-    : isExcited
-      ? 'rgba(56, 189, 248, 0.7)'
-      : 'rgba(99, 102, 241, 0.65)';
+  const glowColor = isSleeping
+    ? 'rgba(99, 102, 241, 0.35)'
+    : isStrict
+      ? 'rgba(245, 158, 11, 0.55)'
+      : isExcited
+        ? 'rgba(56, 189, 248, 0.7)'
+        : 'rgba(99, 102, 241, 0.65)';
 
   return (
     <div
@@ -315,8 +318,68 @@ export default function OlloAvatar({ size = 64, mood = 'happy', animate = true, 
                 <line x1="102" y1="125" x2="118" y2="125" stroke="#fcd34d" strokeWidth="3.5" strokeLinecap="round" />
               </g>
             )}
+
+            {isSleeping && (
+              /* Peaceful closed crescent eyes & tiny sleepy breath bubble */
+              <g>
+                <path
+                  d="M 80 105 Q 90 115 100 105"
+                  stroke="#bfdbfe"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <path
+                  d="M 120 105 Q 130 115 140 105"
+                  stroke="#bfdbfe"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <circle cx="110" cy="123" r="3.4" fill="#93c5fd" opacity="0.7" className={animate ? 'ollo-sleep-breath' : ''} />
+              </g>
+            )}
           </g>
         </g>
+
+        {/* Floating Z Z Z rising from Ollo while asleep */}
+        {isSleeping && (
+          <g aria-hidden="true">
+            <text
+              x="150"
+              y="62"
+              fill="#e0e7ff"
+              fontSize="20"
+              fontWeight="800"
+              fontFamily="Outfit, sans-serif"
+              className={animate ? 'ollo-zzz-1' : ''}
+            >
+              Z
+            </text>
+            <text
+              x="166"
+              y="42"
+              fill="#bfdbfe"
+              fontSize="16"
+              fontWeight="800"
+              fontFamily="Outfit, sans-serif"
+              className={animate ? 'ollo-zzz-2' : ''}
+            >
+              z
+            </text>
+            <text
+              x="180"
+              y="26"
+              fill="#93c5fd"
+              fontSize="13"
+              fontWeight="800"
+              fontFamily="Outfit, sans-serif"
+              className={animate ? 'ollo-zzz-3' : ''}
+            >
+              z
+            </text>
+          </g>
+        )}
 
         {/* Front arc of tilted orbital ring crossing in front of chin */}
         <path

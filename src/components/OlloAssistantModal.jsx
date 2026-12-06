@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Sparkles, Compass, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { X, Send, Sparkles, Compass, ArrowUpRight, RotateCcw, Moon } from 'lucide-react';
 import OlloAvatar from './OlloAvatar';
 import { askOllo } from '../utils/olloKnowledge';
 import { useApp } from '../context/AppContext';
@@ -92,6 +92,7 @@ export default function OlloAssistantModal({
 }) {
   const appCtx = useApp();
   const firstName = appCtx.currentUser?.firstName || 'there';
+  const isOlloDisabled = appCtx.pageConfig?.ollo === false;
 
   const [messages, setMessages] = useState(() => [
     {
@@ -223,7 +224,7 @@ export default function OlloAssistantModal({
           <div className="ollo-modal-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
               <div className="ollo-header-avatar-wrap">
-                <OlloAvatar size={54} mood={avatarMood} />
+                <OlloAvatar size={54} mood={isOlloDisabled ? 'sleeping' : avatarMood} />
               </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -231,36 +232,40 @@ export default function OlloAssistantModal({
                     Ollo
                   </h2>
                   <span className="ollo-scope-badge">
-                    <Sparkles size={11} />
-                    Oxton &amp; Luma
+                    {isOlloDisabled ? <Moon size={11} /> : <Sparkles size={11} />}
+                    {isOlloDisabled ? 'Resting' : 'Oxton & Luma'}
                   </span>
-                  <span className="ollo-online-dot" title="Ready" />
+                  {!isOlloDisabled && <span className="ollo-online-dot" title="Ready" />}
                 </div>
                 <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
-                  Flights, sanctions &amp; appeals, policies, and live time
+                  {isOlloDisabled ? 'Offline right now' : 'Flights, sanctions & appeals, policies, and live time'}
                 </p>
               </div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                type="button"
-                onClick={() => { onClose(); onReplayTour?.(); }}
-                className="btn-secondary ollo-icon-btn"
-                title="Start Portal Tour"
-                style={{ width: 'auto', padding: '0 10px', gap: '5px', fontSize: '0.78rem' }}
-              >
-                <Compass size={14} color="#818cf8" />
-                <span className="ollo-hide-xs">Tour</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleResetChat}
-                className="btn-secondary ollo-icon-btn"
-                title="Clear conversation"
-              >
-                <RotateCcw size={15} />
-              </button>
+              {!isOlloDisabled && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => { onClose(); onReplayTour?.(); }}
+                    className="btn-secondary ollo-icon-btn"
+                    title="Start Portal Tour"
+                    style={{ width: 'auto', padding: '0 10px', gap: '5px', fontSize: '0.78rem' }}
+                  >
+                    <Compass size={14} color="#818cf8" />
+                    <span className="ollo-hide-xs">Tour</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetChat}
+                    className="btn-secondary ollo-icon-btn"
+                    title="Clear conversation"
+                  >
+                    <RotateCcw size={15} />
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={onClose}
@@ -272,109 +277,142 @@ export default function OlloAssistantModal({
             </div>
           </div>
 
-          {/* Scrolling Starter Question Marquee */}
-          <div className="ollo-chips-bar">
-            <div className="ollo-chips-track">
-              {[...STARTER_PROMPTS, ...STARTER_PROMPTS].map((prompt, idx) => (
-                <button
-                  key={`${prompt}-${idx}`}
-                  type="button"
-                  onClick={() => sendQuestion(prompt)}
-                  className="ollo-prompt-chip"
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          </div>
+          {isOlloDisabled ? (
+            /* Sleeping Ollo Screen when disabled via Page Access Toggles */
+            <div className="ollo-sleep-stage">
+              <div className="ollo-sleep-avatar-glow">
+                <OlloAvatar size={148} mood="sleeping" />
+              </div>
 
-          {/* Messages */}
-          <div className="ollo-chat-scroll">
-            {messages.map((msg) => {
-              const isUser = msg.sender === 'user';
-              return (
-                <div
-                  key={msg.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: isUser ? 'flex-end' : 'flex-start',
-                    alignItems: 'flex-end',
-                    gap: '10px',
-                  }}
-                >
-                  {!isUser && (
-                    <div style={{ flexShrink: 0, marginBottom: '2px' }}>
-                      <OlloAvatar size={36} mood={msg.mood || 'happy'} />
-                    </div>
-                  )}
-
-                  <div
-                    className={
-                      isUser
-                        ? 'ollo-bubble-user'
-                        : msg.blocked
-                          ? 'ollo-bubble-guardrail'
-                          : 'ollo-bubble-bot'
-                    }
-                  >
-                    {renderFormattedText(msg.text)}
-
-                    {Array.isArray(msg.actions) && msg.actions.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '10px' }}>
-                        {msg.actions.map((act, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => handleActionClick(act)}
-                            className="ollo-action-pill"
-                          >
-                            <span>{act.label}</span>
-                            <ArrowUpRight size={13} />
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+              <div style={{ textAlign: 'center', maxWidth: '380px' }}>
+                <div className="ollo-sleep-pill">
+                  <Moon size={12} />
+                  <span>Assistant Paused</span>
                 </div>
-              );
-            })}
+                <h3 style={{ margin: '10px 0 6px 0', fontSize: '1.32rem', fontWeight: 800, color: 'var(--color-text-main)' }}>
+                  Ollo is currently asleep,
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.98rem', color: 'var(--color-text-muted)', lineHeight: 1.5, fontWeight: 600 }}>
+                  Check back soon!
+                </p>
+              </div>
 
-            {isThinking && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <OlloAvatar size={36} mood="thinking" />
-                <div className="ollo-bubble-bot" style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)' }}>
-                  Ollo is checking your portal data...
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-secondary"
+                style={{ padding: '9px 22px', borderRadius: '10px', fontSize: '0.88rem', fontWeight: 600 }}
+              >
+                Close
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Scrolling Starter Question Marquee */}
+              <div className="ollo-chips-bar">
+                <div className="ollo-chips-track">
+                  {[...STARTER_PROMPTS, ...STARTER_PROMPTS].map((prompt, idx) => (
+                    <button
+                      key={`${prompt}-${idx}`}
+                      type="button"
+                      onClick={() => sendQuestion(prompt)}
+                      className="ollo-prompt-chip"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
                 </div>
               </div>
-            )}
-            <div ref={bottomRef} />
-          </div>
 
-          {/* Input */}
-          <form onSubmit={handleSubmit} className="ollo-input-form">
-            <input
-              ref={inputRef}
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Ollo"
-              className="input-field ollo-chat-input"
-              style={{ flex: 1, padding: '12px 16px', fontSize: '0.94rem', borderRadius: '12px' }}
-            />
-            <button
-              type="submit"
-              disabled={!input.trim() || isThinking}
-              className="btn-primary ollo-send-btn"
-              title="Send message"
-              aria-label="Send message"
-              style={{
-                opacity: !input.trim() || isThinking ? 0.5 : 1,
-                cursor: !input.trim() || isThinking ? 'not-allowed' : 'pointer',
-              }}
-            >
-              <Send size={18} />
-            </button>
-          </form>
+              {/* Messages */}
+              <div className="ollo-chat-scroll">
+                {messages.map((msg) => {
+                  const isUser = msg.sender === 'user';
+                  return (
+                    <div
+                      key={msg.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: isUser ? 'flex-end' : 'flex-start',
+                        alignItems: 'flex-end',
+                        gap: '10px',
+                      }}
+                    >
+                      {!isUser && (
+                        <div style={{ flexShrink: 0, marginBottom: '2px' }}>
+                          <OlloAvatar size={36} mood={msg.mood || 'happy'} />
+                        </div>
+                      )}
+
+                      <div
+                        className={
+                          isUser
+                            ? 'ollo-bubble-user'
+                            : msg.blocked
+                              ? 'ollo-bubble-guardrail'
+                              : 'ollo-bubble-bot'
+                        }
+                      >
+                        {renderFormattedText(msg.text)}
+
+                        {Array.isArray(msg.actions) && msg.actions.length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '10px' }}>
+                            {msg.actions.map((act, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => handleActionClick(act)}
+                                className="ollo-action-pill"
+                              >
+                                <span>{act.label}</span>
+                                <ArrowUpRight size={13} />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {isThinking && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <OlloAvatar size={36} mood="thinking" />
+                    <div className="ollo-bubble-bot" style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)' }}>
+                      Ollo is checking your portal data...
+                    </div>
+                  </div>
+                )}
+                <div ref={bottomRef} />
+              </div>
+
+              {/* Input */}
+              <form onSubmit={handleSubmit} className="ollo-input-form">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Ask Ollo"
+                  className="input-field ollo-chat-input"
+                  style={{ flex: 1, padding: '12px 16px', fontSize: '0.94rem', borderRadius: '12px' }}
+                />
+                <button
+                  type="submit"
+                  disabled={!input.trim() || isThinking}
+                  className="btn-primary ollo-send-btn"
+                  title="Send message"
+                  aria-label="Send message"
+                  style={{
+                    opacity: !input.trim() || isThinking ? 0.5 : 1,
+                    cursor: !input.trim() || isThinking ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  <Send size={18} />
+                </button>
+              </form>
+            </>
+          )}
         </motion.div>
       </div>
     </AnimatePresence>,

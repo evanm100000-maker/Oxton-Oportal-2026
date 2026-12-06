@@ -154,6 +154,7 @@ const initialPageConfig = {
   flightQuotas: true,
   announcements: true,
   staffChat: true,
+  ollo: true,
   allStaff: true,
   leaderboard: true,
   performance: true,
