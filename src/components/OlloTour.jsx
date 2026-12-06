@@ -44,12 +44,12 @@ const BASE_TOUR_STEPS = [
     mood: 'happy',
     title: 'Ask Ollo Anytime',
     description:
-      'Need quick help while working? Click Ask Ollo right at the top of your screen whenever you have a question about Luma Airways or Oxton Oportal.',
+      'Ask me anytime about anything you need help with! Whenever you have a question about Oxton Oportal or Luma Airways, aren’t sure which page you need, or want a quick hand while working, just click Ask Ollo at the top of your screen and I’ll guide you right through it.',
     voiceLine: () =>
-      'Up here at the top is Ask Ollo! Click me anytime to ask about flights, C 4 B appeals, rules, or live timezones.',
+      'Up here at the top is Ask Ollo! Ask me anytime about anything you need help with. Whenever you have a question about Oxton Oportal or Luma Airways, or need a quick hand finding the right page while you work, just click Ask Ollo and I will jump right in to guide you!',
     points: [
-      'Check when the next flight starts, its host, airport, and your RSVP status.',
-      'Ask how to appeal a sanction like a C4B detention or check your points.',
+      'Open Ask Ollo from the top navigation bar at any time while working.',
+      'Get quick answers, helpful portal shortcuts, and live spoken replies whenever you need a hand.',
     ],
   },
   {
