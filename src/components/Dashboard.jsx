@@ -670,7 +670,7 @@ export default function Dashboard() {
                 <span>Ask Ollo</span>
               </button>
 
-              <div style={styles.profileBadge} title={`${currentUser.firstName} (@${currentUser.robloxUsername})`}>
+              <div className="dashboard-profile-badge" style={styles.profileBadge} title={`${currentUser.firstName} (@${currentUser.robloxUsername})`}>
                 {currentUser.profilePicture ? (
                   <img src={currentUser.profilePicture} alt="PFP" style={{width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0}} />
                 ) : (
@@ -1291,8 +1291,8 @@ const styles = {
     gap: '8px',
     background: 'rgba(99, 102, 241, 0.08)',
     border: '1px solid var(--color-border)',
-    height: '36px',
-    padding: '0 12px',
+    minHeight: '36px',
+    padding: '4px 12px',
     borderRadius: '10px',
     fontSize: '0.84rem',
     maxWidth: '460px',

@@ -20,31 +20,48 @@ const LUMA_OXTON_KEYWORDS = [
   'luma', 'oxton', 'oportal', 'ollo', 'portal', 'flight', 'flights', 'allocation', 'allocate',
   'quota', 'quotas', 'register', 'log', 'logs', 'flight log', 'consequence', 'consequences',
   'infraction', 'infractions', 'sanction', 'sanctions', 'warning', 'warnings', 'detention',
-  'detentions', 'behavioral', 'behavioural', 'course', 'courses', 'c1', 'c1s', 'c2', 'c2s',
-  'c3', 'c3s', 'c4', 'c4s', 'c4a', 'c4as', 'c4b', 'c4bs', 'c5', 'c5s', 'c5a', 'c5b', 'c6', 'c6s',
-  'c7', 'c7s', 'c8', 'c8s', 'ban', 'banned', 'suspend', 'suspended', 'suspension', 'suspensions', 'rehabilitation', 'rehab', 'strike', 'strikes',
-  'disciplinary', 'trouble', 'record', 'records', 'appeal', 'appeals', 'appealing', 'loa', 'loas',
-  'leave of absence', 'absence', 'absent', 'attending', 'rsvp', 'ticket', 'tickets', 'support',
-  'report', 'reports', 'policy', 'policies', 'rule', 'rules', 'spag', 'grammar', 'spelling',
-  'command', 'commands', 'whisper', 'advertising', 'advertise', 'afk', 'trainee', 'trainees',
-  'reapply', 'resign', 'resigned', 'leaking', 'leak', 'document', 'documents', 'manual',
-  'manuals', 'guide', 'guides', 'protocol', 'protocols', 'homework', 'classroom', 'class code',
-  'task', 'tasks', 'assignment', 'assignments', 'announcement', 'announcements', 'notice', 'notices',
-  'meeting', 'meetings', 'event', 'events', 'calendar', 'blackout', 'unavailable', 'month', 'year',
-  'chat', 'message', 'messages', 'security', 'channel', 'global', 'group chat', 'reaction', 'reply',
-  'call', 'calls', 'voice', 'mic', 'microphone', 'volume', 'staff', 'team', 'admin', 'admins',
-  'moderator', 'super admin', 'management', 'role', 'roles', 'rank', 'badge', 'badges', 'bronze',
-  'silver', 'gold', 'platinum', 'unranked', 'promotion', 'promotions', 'hint', 'hinting', 'demotion',
-  'roblox', 'uniform', 'server', 'hall', 'host', 'co-pilot', 'copilot', 'photo proof', 'screenshot',
-  '80%', '50 minutes', '30 minutes', 'points', 'point', 'deduct', 'deduction', 'earn', 'medal',
-  'medals', 'leaderboard', 'staff of the week', 'performance', 'activity', 'password', 'reset',
-  'login', 'signup', 'sign up', 'account', 'approve', 'approved', 'approval', 'tour', 'dnd',
-  'do not disturb', 'settings', 'profile', 'pfp', 'crop', 'theme', 'dark mode', 'light mode',
-  'battery', '24 hour', '12 hour', 'crew', 'passenger', 'airways', 'airport', 'briefing',
-  'confidentiality', 'confidential', 'termination', 'terminate', 'fired', 'reschedule', 'escalate',
-  'escalation', 'fail', 'failed', 'failing', 'pass', 'passed', 'late', 'present', 'missed', 'miss',
-  'skip', 'shift', 'shifts', 'notification', 'notifications', 'unread', 'online', 'offline', 'idle',
-  'busy', 'feedback', 'version', 'update', 'changelog', 'speak', 'mute', 'asleep', 'sleep', 'locked'
+  'detentions', 'behavioral', 'behavioural', 'behaviour', 'behavior', 'course', 'courses',
+  'c1', 'c1s', 'c2', 'c2s', 'c3', 'c3s', 'c4', 'c4s', 'c4a', 'c4as', 'c4b', 'c4bs',
+  'c5', 'c5s', 'c5a', 'c5b', 'c6', 'c6s', 'c7', 'c7s', 'c8', 'c8s',
+  'ban', 'banned', 'suspend', 'suspended', 'suspension', 'suspensions', 'exclusion', 'exclusions',
+  'evasion', 'alt', 'alt account', 'precautionary', 'rehabilitation', 'rehab', 'strike', 'strikes',
+  'disciplinary', 'trouble', 'record', 'records', 'appeal', 'appeals', 'appealing', 'grounds',
+  'upheld', 'loa', 'loas', 'leave of absence', 'absence', 'absent', 'attending', 'rsvp',
+  'ticket', 'tickets', 'support', 'report', 'reports', 'policy', 'policies', 'rule', 'rules',
+  'spag', 'grammar', 'spelling', 'command', 'commands', 'whisper', 'advertising', 'advertise',
+  'afk', 'trainee', 'trainees', 'reapply', 'rejoin', 'resign', 'resigned', 'leaking', 'leak',
+  'document', 'documents', 'manual', 'manuals', 'guide', 'guides', 'protocol', 'protocols',
+  'homework', 'classroom', 'class code', 'task', 'tasks', 'assignment', 'assignments',
+  'announcement', 'announcements', 'notice', 'notices', 'meeting', 'meetings', 'event', 'events',
+  'calendar', 'blackout', 'unavailable', 'month', 'year', 'chat', 'message', 'messages',
+  'security', 'channel', 'global', 'group chat', 'reaction', 'reply', 'call', 'calls', 'voice',
+  'mic', 'microphone', 'volume', 'staff', 'team', 'admin', 'admins', 'moderator', 'super admin',
+  'management', 'role', 'roles', 'rank', 'badge', 'badges', 'bronze', 'silver', 'gold', 'platinum',
+  'unranked', 'promotion', 'promotions', 'hint', 'hinting', 'demotion', 'demote', 'step down',
+  'roblox', 'uniform', 'server', 'hall', 'host', 'flight host', 'flight attendant', 'co-pilot',
+  'copilot', 'photo proof', 'screenshot', '80%', '50 minutes', '30 minutes', '15 minutes',
+  '10 minutes', '4 weeks', '2 months', '14 days', '7 days', 'points', 'point', 'deduct',
+  'deduction', 'earn', 'medal', 'medals', 'leaderboard', 'staff of the week', 'performance',
+  'activity', 'password', 'reset', 'login', 'signup', 'sign up', 'account', 'approve', 'approved',
+  'approval', 'tour', 'dnd', 'do not disturb', 'settings', 'profile', 'pfp', 'crop', 'theme',
+  'dark mode', 'light mode', 'battery', '24 hour', '12 hour', 'crew', 'passenger', 'passengers',
+  'airways', 'airport', 'briefing', 'confidentiality', 'confidential', 'former staff',
+  'after leaving', 'termination', 'terminate', 'fired', 'reschedule', 'escalate', 'escalation',
+  'fail', 'failed', 'failing', 'pass', 'passed', 'late', 'present', 'missed', 'miss', 'skip',
+  'shift', 'shifts', 'attendance', 'punctuality', 'punctual', 'arrive', 'notification',
+  'notifications', 'unread', 'online', 'offline', 'idle', 'busy', 'feedback', 'version',
+  'update', 'changelog', 'speak', 'mute', 'asleep', 'sleep', 'locked',
+  'accessibility', 'accessible', 'disability', 'adjustment', 'adjustments', 'accommodation',
+  'bullying', 'bully', 'harassment', 'harass', 'intimidate', 'intimidation', 'rumour', 'rumours',
+  'rumor', 'rumors', 'complaint', 'complaints', 'complain', 'data protection', 'gdpr',
+  'freedom of information', 'foi', 'personal data', 'privacy', 'breach', 'redact', 'redacted',
+  'equality', 'diversity', 'discrimination', 'discriminate', 'protected characteristic',
+  'victimisation', 'victimization', 'favouritism', 'favoritism', 'e-safety', 'esafety',
+  'online safety', 'phishing', 'scam', '2fa', 'two factor', 'impersonation', 'dm',
+  'health and safety', 'evacuation', 'virtual emergency', 'safeguarding', 'safeguard',
+  'grooming', 'exploitation', 'disclosure', 'vulnerable', 'emergency services', 'whistleblowing',
+  'whistle', 'whistleblow', 'retaliation', 'jamie', 'marsay', 'vortex23575', 'founder', 'owner',
+  'author', 'discord', 'merit'
 ];
 
 const TIME_KEYWORDS = [
@@ -55,8 +72,8 @@ const TIME_KEYWORDS = [
 ];
 
 const GREETING_PATTERNS = [
-  /^(hi|hello|hey|hiya|yo|morning|afternoon|evening|greetings|sup|what's up|whats up|howdy|ello)\b/i,
-  /\b(who are you|what are you|what can you do|help me|how do you work|thank you|thanks|ty|thx)\b/i,
+  /^(hi|hello|hey|hiya|yo|morning|good morning|afternoon|good afternoon|evening|good evening|goodnight|good night|gn|greetings|sup|what'?s up|howdy|ello|hii+|heyy+|bye|goodbye|see ya|cya|cheers|cool|nice|awesome|great|okay thanks|ok thanks)\b/i,
+  /\b(how are you|how's it going|hows it going|how are things|are you awake|are you there|who are you|what are you|who made you|who created you|what can you do|help me|how do you work|thank you|thanks|ty|thx)\b/i,
 ];
 
 const WORLD_ZONES = [
@@ -209,12 +226,16 @@ export function askOllo(rawQuery, ctx = {}) {
 
   const hasTierCode = /\bc[1-8](?:a|b)?s?\b/i.test(q);
   const hasRuleCode = /\b1\.\d{1,2}\.\d{1,2}\b/.test(q);
-  const hasLumaKeyword = hasTierCode || hasRuleCode || LUMA_OXTON_KEYWORDS.some(k => {
+  const matchedSpecificKeywords = LUMA_OXTON_KEYWORDS.filter(k => {
     const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`\\b${escaped}\\b`, 'i').test(q);
   });
+  const hasNonOlloLumaKeyword =
+    hasTierCode || hasRuleCode || matchedSpecificKeywords.some(k => k !== 'ollo');
+  const hasLumaKeyword = hasNonOlloLumaKeyword || matchedSpecificKeywords.includes('ollo');
   const hasTimeKeyword = TIME_KEYWORDS.some(k => q.includes(k));
   const isGreetingOnly = GREETING_PATTERNS.some(re => re.test(q)) && !OFF_TOPIC_PATTERNS.some(re => re.test(q));
+  const isBareOlloPing = /^ollo[!?.]*$/i.test(q);
   const isExplicitOffTopic = OFF_TOPIC_PATTERNS.some(re => re.test(q));
 
   // Hard guardrail: refuse medical, unrelated trivia, or anything outside Luma / Oxton / Time
@@ -278,27 +299,238 @@ export function askOllo(rawQuery, ctx = {}) {
   const firstName = currentUser?.firstName || 'there';
   const userEmail = (currentUser?.email || '').toLowerCase().trim();
 
-  // 1. Greeting / Capabilities
-  if (isGreetingOnly && !hasLumaKeyword && !hasTimeKeyword) {
-    if (/thank|ty|thx/i.test(q)) {
+  // 1. Greeting / Conversational Small Talk / Capabilities
+  if ((isGreetingOnly || isBareOlloPing) && !hasNonOlloLumaKeyword && !hasTimeKeyword) {
+    if (/\b(thank|ty|thx|cheers)\b/i.test(q)) {
       return {
-        text: `You're welcome, ${firstName}! Is there anything else I can help you with?`,
+        text: `You're very welcome, **${firstName}**! Let me know anytime if you need help with flights, policies, sanctions, or anything else in **Oxton Oportal**.`,
         mood: 'excited',
       };
     }
-    if (/\b(what can you do|help me|how do you work|who are you|what are you)\b/i.test(q)) {
+    if (/\b(bye|goodbye|see ya|cya|goodnight|good night|gn)\b/i.test(q)) {
       return {
-        text: `Hi **${firstName}**! I'm **Ollo**, your Oxton Oportal & Luma Airways assistant. Ask me day-to-day questions about:\n• **Flights, Quotas, Logs & Shift Rules** (80% / 50m rule, 30m absence notice, voice calls)\n• **Consequences, Detention Escalations (C4A→C4B→C5), C6 Course, Rehab & Appeals**\n• **Luma Rules (1.0.1–1.13.1)** (SPaG, commands, AFK, confidentiality, trainees)\n• **Leaderboard, Staff Points, Badges (Bronze–Platinum) & Star Medals**\n• **Calendar, Meetings, Events, Blackout Dates, LOAs, Homework, Tasks, Tickets & Reports**\n• **Settings, DND, Profile/Password & World Timezones**`,
+        text: `Catch you later, **${firstName}**! I'll be right here whenever you need a hand on **Oxton Oportal**.`,
+        mood: 'happy',
+      };
+    }
+    if (/\b(how are you|how's it going|hows it going|how are things|are you awake|are you there)\b/i.test(q)) {
+      return {
+        text: `I'm doing great and wide awake, **${firstName}**! How can I help you today — want to check upcoming flights, Luma policies, your stats, or the time?`,
+        mood: 'happy',
+        actions: [
+          { label: 'Next Flight', prompt: 'When is the next flight?' },
+          { label: 'Luma Policies', prompt: 'What policies does Luma Airways have?' },
+        ],
+      };
+    }
+    if (/\b(what can you do|help me|how do you work|who are you|what are you|who made you|who created you)\b/i.test(q)) {
+      return {
+        text: `Hi **${firstName}**! I'm **Ollo**, your **Oxton Oportal & Luma Airways** assistant. You can ask me naturally about:\n• **All Official Luma Airways Policies:** Accessibility, Anti-Bullying, Appeal Review, Attendance & Punctuality, Behaviour (C1–C8), Complaints, Confidentiality, Data Protection & FOI, Equality & Diversity, E-Safety, Health & Safety, Safeguarding, Promotion & Demotion, Suspensions & Exclusions, and Whistle Blowing\n• **Flights, Quotas, Logs & Shift Rules** (arriving **15m early**, 80% / 50m rule, 30m absence notice, voice calls)\n• **Consequences, Detentions (C4A→C4B→C5A), C5B (14d), C6, Rehab, 35-pt Limit & Appeals**\n• **Staff Rules (1.0.1–1.13.1), SPaG, Commands, Leaderboard, Badges & Star Medals**\n• **Calendar, Meetings, Events, Blackout Dates, LOAs, Homework, Tasks, Tickets & World Timezones**`,
         mood: 'happy',
         actions: [
           { label: 'Open Flights', tab: 'allocation' },
+          { label: 'Luma Policies', tab: 'policies' },
           { label: 'Take Portal Tour', replayTour: true },
         ],
       };
     }
+    if (/^(good morning|morning)\b/i.test(q)) {
+      return {
+        text: `Good morning, **${firstName}**! What can I help you check today in Oxton Oportal?`,
+        mood: 'happy',
+      };
+    }
+    if (/^(good afternoon|afternoon)\b/i.test(q)) {
+      return {
+        text: `Good afternoon, **${firstName}**! How can I help you today?`,
+        mood: 'happy',
+      };
+    }
+    if (/^(good evening|evening)\b/i.test(q)) {
+      return {
+        text: `Good evening, **${firstName}**! What can I help you with tonight?`,
+        mood: 'happy',
+      };
+    }
     return {
-      text: `Hi **${firstName}**! How can I help?`,
+      text: `Hi **${firstName}**! Great to see you — what can I help you with today?`,
       mood: 'happy',
+      actions: [
+        { label: 'Upcoming Flights', tab: 'allocation' },
+        { label: 'Luma Policies', prompt: 'What policies does Luma Airways have?' },
+      ],
+    };
+  }
+
+  // 1B. Founder / Policy Owner / Urgent Discord Escalation Contact
+  if (
+    /\b(jamie|marsay|vortex23575|founder|owner|who owns|who runs luma|who wrote.*polic|policy owner|discord contact)\b/i.test(q) &&
+    !/\b(confidential|safeguard|bully|bullying|complaint|appeal|data breach)\b/i.test(q)
+  ) {
+    return {
+      text: `**Luma Airways Leadership & Policy Ownership:**\n• **Founder & Policy Owner:** **Jamie Marsay** (Discord: **\`Vortex23575\`**)\n• **Official Policy Suite (V1, Nov 2026):** Authored and overseen by Jamie Marsay across all Luma Airways Roblox & Discord operations.\n• **How to Contact Management:** For normal staff queries or appeals, use **Support Tickets** inside Oxton Oportal or **Discord Support**. For urgent safeguarding threats, serious harassment/doxxing, or Founder-level escalations, message **Jamie Marsay (\`Vortex23575\`)** directly on Discord.`,
+      mood: 'talking',
+      actions: [
+        { label: 'Open Support Tickets', tab: 'tickets' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  // 1C. Official Luma Airways Policy Suite (V1, Nov 2026 — Policy Owner: Jamie Marsay)
+  if (/\b(accessibility|accessible|disability|adjustment|adjustments|accommodation|voice.*alternative|text.*instead.*voice)\b/i.test(q)) {
+    return {
+      text: `**Luma Airways Accessibility Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Core Principles:** Equal participation, respect, flexibility, inclusion, confidentiality, and fairness across all flights, trainings, recruitment, Discord servers, and company platforms.\n• **Reasonable Adjustments:** Management and Flight Hosts/Attendants consider individual adjustments such as **extra time**, **clearer or written instructions**, **breaks during longer activities**, **text alternatives when voice chat isn't possible**, and assistance navigating **Roblox, Discord, or OPortal**.\n• **Staff & Flights:** Adjustments do not remove all core responsibilities, but expectations are reasonably adapted without ridicule or discrimination.\n• **Important Note:** Accumulating **35 Consequence Points** results in removal from the staff team and a **2-month prohibition from rejoining**.\n\nNeed an accessibility adjustment? Open a private **Support Ticket** or message management confidentially.`,
+      mood: 'talking',
+      actions: [
+        { label: 'Open Support Tickets', tab: 'tickets' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (/\b(bully|bullying|harass|harassment|intimidat|intimidation|rumour|rumours|rumor|rumors|mockery|provok|coordinated harassment|misuse of authority|false allegation)\b/i.test(q)) {
+    return {
+      text: `**Luma Airways Anti-Bullying Policy (V1 • Approved 28/11/26 • Review 28/01/27):**\n• **Zero Tolerance:** Luma Airways strictly prohibits bullying, harassment, discrimination, intimidation, spreading rumours, deliberate provocation, coordinated targeting, mockery, or misuse of staff authority.\n• **How to Report:** Report bullying or staff misconduct via **Oxton Oportal** (**Support Tickets** or **Reports**), or contact **Discord Support** / Senior Management. For **urgent threats, doxxing, or severe safety risks**, message **Jamie Marsay (\`Vortex23575\`)** directly on Discord.\n• **Protections:** Complainants and witnesses are protected against retaliation. However, intentionally submitting **false or malicious reports** or fabricated evidence leads to disciplinary action.`,
+      mood: 'strict',
+      actions: [
+        { label: 'Open Support Tickets', tab: 'tickets' },
+        { label: 'Open Reports', tab: 'reports' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (
+    /\b(safeguard|safeguarding|grooming|exploitation|minor|child safety|disclosure|vulnerable|coercion|emergency services|real-world danger)\b/i.test(q)
+  ) {
+    return {
+      text: `**Luma Airways Safeguarding Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Zero Tolerance:** Protecting younger and vulnerable members is a top priority. Grooming, exploitation, sexual harassment, coercion, or pressuring anyone into secrecy is strictly forbidden.\n• **If Someone Makes a Disclosure to Staff:**\n  1. Listen calmly and respectfully without panicking or judging.\n  2. **Never promise secrecy** — explain gently that serious safety concerns must be shared with senior leadership to keep them safe.\n  3. **Do not interrogate, investigate yourself, or act as a counsellor/medical professional.**\n  4. Escalate immediately to **Discord Support**, uninvolved Senior Management, or **Jamie Marsay (\`Vortex23575\`)**.\n• **Immediate Real-World Danger:** Contact **real-world emergency services** or a trusted adult/authority immediately — virtual staff cannot replace real-world emergency support. Precautionary immediate suspensions apply during investigations.`,
+      mood: 'strict',
+      actions: [
+        { label: 'Open Support Tickets', tab: 'tickets' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (
+    /\b(e-safety|esafety|online safety|phishing|scam|2fa|two factor|impersonat|impersonation|malware|dm boundary|private dm)\b/i.test(q)
+  ) {
+    return {
+      text: `**Luma Airways E-Safety Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Account Security:** Use strong unique passwords, enable **2FA (Two-Factor Authentication)**, and **never share passwords or verification codes** — real Luma management will never ask for them.\n• **Scams & Impersonation:** Watch out for phishing links, fake Roblox/Discord giveaways, and staff impersonators. Zero tolerance for sending malicious files or suspicious links.\n• **DM & Online Boundaries:** Follow **Roblox TOS** and **Discord Guidelines** at all times. Never pressure passengers or staff into private DMs, secrecy, or inappropriate conversations.`,
+      mood: 'strict',
+      actions: [
+        { label: 'Open Reports', tab: 'reports' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (
+    /\b(data protection|gdpr|freedom of information|foi|personal data|privacy|data request|data breach|redact|redacted)\b/i.test(q)
+  ) {
+    return {
+      text: `**Data Protection & Freedom of Information Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Principles:** Data is processed fairly, minimally, accurately, and securely (**Luma Airways never requests real-world ID, personal passwords, or payment details**).\n• **Personal Data / FOI Requests:** Because Luma Airways is a private Roblox organisation, the UK **Freedom of Information Act 2000** is not legally binding, but management voluntarily considers reasonable data/FOI requests via **Discord Support** (third-party personal data and security-sensitive records are redacted).\n• **Data Breaches:** Suspected leaks or breaches of staff/OPortal records must be reported immediately to Senior Management or **Jamie Marsay (\`Vortex23575\`)** on Discord.`,
+      mood: 'talking',
+      actions: [
+        { label: 'Open Support Tickets', tab: 'tickets' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (
+    /\b(equality|diversity|discriminat|discrimination|protected characteristic|victimisation|victimization|favouritism|favoritism)\b/i.test(q)
+  ) {
+    return {
+      text: `**Luma Airways Equality & Diversity Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Equal Treatment:** Everyone is treated with dignity regardless of **race, ethnicity, nationality, sex, gender identity/expression, sexual orientation, religion/belief, disability/accessibility need, age, pregnancy/parental status, socioeconomic background, or language/culture**.\n• **Fair Decisions:** Recruitment, task allocation, disciplinary action, and promotions are strictly **merit-based** — favouritism, bias, and victimisation of anyone raising concerns are strictly prohibited.`,
+      mood: 'talking',
+      actions: [
+        { label: 'Open Policies Page', tab: 'policies' },
+        { label: 'Open Support Tickets', tab: 'tickets' },
+      ],
+    };
+  }
+
+  if (/\b(health and safety|health & safety|evacuation|virtual emergency|fire simulation|flight disruption|cancel flight|delay flight)\b/i.test(q)) {
+    return {
+      text: `**Luma Airways Health & Safety Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Flight & Boarding Safety:** **Flight Hosts** have authority to **delay, pause, cancel, or terminate** disrupted flights if order or safety cannot be maintained.\n• **Cabin Crew / Attendants:** Responsible for passenger guidance, safety demos, and orderly **virtual evacuation instructions** during simulated incidents.\n• **Real-World Boundary:** Virtual fire or emergency simulations in Roblox are strictly roleplay/training and **never replace real-world emergency services**.`,
+      mood: 'talking',
+      actions: [
+        { label: 'Allocation Requests', tab: 'allocation' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (/\b(complaint|complaints|complain|file a complaint|how to complain)\b/i.test(q)) {
+    return {
+      text: `**Luma Airways Complaints Policy (V1 • Approved 28/11/26 • Review 28/01/27):**\n• **What It Covers:** Concerns about staff, Flight Host, or management conduct, unfair treatment, recruitment/promotion fairness, or how a prior issue was handled.\n• **How to Submit:** Staff can file privately via **Oxton Oportal** (**Support Tickets**), or through **Discord Support** / higher management / **Jamie Marsay (\`Vortex23575\`)** if the complaint involves a senior team member.\n• **Fair Handling:** Complainants are protected from retaliation; however, malicious or fabricated complaints result in disciplinary action.`,
+      mood: 'talking',
+      actions: [
+        { label: 'Open Support Tickets', tab: 'tickets' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (/\b(whistleblow|whistle-blow|whistle blow|whistleblowing|whistle)\b/i.test(q)) {
+    return {
+      text: `**Luma Airways Whistle Blowing Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• Supports staff and members in raising serious concerns in good faith about **misconduct, policy breaches, unsafe practices, or abuse of authority** across Luma Airways without fear of retaliation.\n• Escalate confidentially via **Oxton Oportal Support Tickets**, uninvolved Senior Management, or directly to Founder **Jamie Marsay (\`Vortex23575\` on Discord)**.\n*(Note: The currently imported policy excerpt covers the Title, Introduction & Scope — let leadership know if additional sections should be added.)*`,
+      mood: 'talking',
+      actions: [
+        { label: 'Open Support Tickets', tab: 'tickets' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (
+    /\b(attendance|punctuality|punctual|15 minutes|10 minutes|4 weeks|four consecutive weeks|when to arrive|arrive for a flight|server unlocks|abandon)\b/i.test(q)
+  ) {
+    return {
+      text: `**Attendance & Punctuality Policy (V1 • Approved 28/11/26 • Review 28/01/27):**\n• **Arrival Time:** Allocated staff must arrive **at least 15 minutes before the server unlocks** (and cancel RSVP **30+ mins beforehand** per Rule 1.3.4 if unable to attend).\n• **Lateness & No-Shows:**\n  - Minor lateness (**under 5 mins**) -> informal reminder or **C1–C2**.\n  - **Over 10 minutes late** or failing to attend an allocated flight without notice -> **C4 Detention** (**C4A** 20m or **C4B** 40m).\n• **Missing Quota:** Failing to meet the weekly flight quota for **4 consecutive weeks** without explanation -> **C4**.\n• **Repeated / Persistent Misses:** Escalate to **C5 Suspension** (**2-day C5A** / **14-day C5B**), or **C6–C8** for persistent misconduct.\n• **Leaving Early:** Abandoning an active flight/session without notice or permission is prohibited.`,
+      mood: 'talking',
+      actions: [
+        { label: 'Allocation Requests', tab: 'allocation' },
+        { label: 'Submit an LOA', tab: 'loa' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (/\b(appeal review|grounds.*appeal|how long.*appeal|appeal deadline|7 days|seven days|upheld|partially upheld|pause suspension|independent reviewer)\b/i.test(q)) {
+    return {
+      text: `**Luma Airways Appeal Review Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Timeframe:** Appeals should normally be submitted within **7 days** of receiving the sanction (late appeals require a reasonable explanation).\n• **Accepted Grounds:** Inaccurate/incomplete information, new relevant evidence, procedural unfairness, disproportionate consequence, reviewer bias/conflict of interest, or genuine mitigating circumstances.\n• **Where to Submit:** Staff appeal through **My Consequences** or **Support Tickets** on Oxton Oportal (**staff-only**); non-staff/passengers or senior escalations use **Discord Support**, uninvolved Senior Management, or **Jamie Marsay (\`Vortex23575\`)**.\n• **Possible Outcomes:** *Upheld*, *Partially Upheld*, *Rejected*, or *Further Investigation Required*.\n• **Suspension Rule:** Filing an appeal does **not automatically pause** an active suspension unless management chooses to suspend it pending review.`,
+      mood: 'talking',
+      actions: [
+        { label: 'Go to My Consequences', tab: 'infractions' },
+        { label: 'Open Support Tickets', tab: 'tickets' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (/\b(behaviour policy|behavior policy|principles|clarity|immediacy)\b/i.test(q)) {
+    return {
+      text: `**Luma Airways Behaviour Policy (V1 • Approved 26/11/26 • Review 26/01/27):**\n• **Core Expectations:** Built around **Clarity, Immediacy, Respect, and Accept** — alongside fair, proportionate decisions across Roblox flights, trainings, and Discord.\n• **Consequence Scale (C1–C8):**\n  - **C1–C2:** Formal warning • **C3:** Informal action + post-flight meeting with Flight Host\n  - **C4:** Mandatory detention (**C4A** 20m / **C4B** 40m)\n  - **C5:** Flight dismissal + platform suspension (**C5A** = 2 days, **C5B** = 14 days)\n  - **C6:** Mandatory formal Senior Management meeting + **40m detention** + **2-day suspension** (missing meeting escalates to **C7**)\n  - **C7:** Permanent removal from the staff team • **C8:** Permanent removal from all Luma Airways platforms\n• **35-Point Cap:** Reaching **35 Consequence Points** results in removal from staff and a **2-month prohibition from rejoining**.`,
+      mood: 'talking',
+      actions: [
+        { label: 'My Consequences', tab: 'infractions' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
+    };
+  }
+
+  if (/\b(exclusion|exclusions|ban evasion|alt account|precautionary)\b/i.test(q) || (/\balt\b/i.test(q) && /\b(ban|suspend|suspension|evade|account)\b/i.test(q))) {
+    return {
+      text: `**Suspensions & Exclusions Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Sanction Durations:** **C5A** = **2-day** suspension • **C5B** = **14-day** suspension • **C6** = Senior Management meeting + **40m detention** + **2-day suspension** • **C7** = permanent staff removal • **C8** = permanent all-platform exclusion (Roblox, Discord, communities).\n• **Precautionary Suspensions:** Management may impose an immediate temporary suspension while investigating serious allegations or safety risks.\n• **Ban Evasion:** Using alternate accounts (**alts**) or bypassing a suspension/exclusion is strictly prohibited and triggers escalated permanent sanctions.\n• **Return Note:** Completing a suspension requires **8-step Rehabilitation** in OPortal and does not automatically restore all previous roles or permissions.`,
+      mood: 'strict',
+      actions: [
+        { label: 'My Consequences', tab: 'infractions' },
+        { label: 'Open Policies Page', tab: 'policies' },
+      ],
     };
   }
 
@@ -335,11 +567,14 @@ export function askOllo(rawQuery, ctx = {}) {
         actions: [{ label: 'Open Support Tickets', tab: 'tickets' }],
       };
     }
-    if (/\b(leaking|leak|confidential|confidentiality|recreation|exclusivity|advertising|advertise)\b/i.test(q) || /\b1\.(0\.4|6\.1|12\.|13\.)/.test(q)) {
+    if (/\b(leaking|leak|confidential|confidentiality|former staff|after leaving|oportal screenshot|recreation|exclusivity|advertising|advertise)\b/i.test(q) || /\b1\.(0\.4|6\.1|12\.|13\.)/.test(q)) {
       return {
-        text: `**Confidentiality, Advertising & Exclusivity Rules:**\n• **No Leaking (1.6.1 / 1.12.1–1.12.2):** Never share Luma manuals, exams, internal docs, emergency flights, or staff media with non-staff.\n• **No Advertising (1.0.4):** Promoting external groups/services in Luma Roblox games, servers, or chats is forbidden.\n• **Exclusivity (1.13.1):** Staff cannot work for or own another Roblox recreation of Luma (72 hours notice is given if violated).`,
+        text: `**Confidentiality Policy (V1 • Approved 29/11/26), Advertising & Exclusivity:**\n• **Confidentiality (Section 16 — Applies During & After Leaving):** Never share or screenshot **Oxton Oportal** pages/credentials, staff records, discipline/appeals, management discussions, unreleased schedules, exams, or manuals with non-staff or external parties. Confidentiality continues even **after leaving Luma Airways**.\n• **Report Leaks:** Report suspected leaks or breaches immediately via **Discord Support**, Senior Management, or **Jamie Marsay (\`Vortex23575\`)**.\n• **No Advertising (1.0.4):** Promoting external groups/services in Luma Roblox games or chats is forbidden.\n• **Exclusivity (1.13.1):** Staff cannot work for or own another Roblox recreation of Luma (72 hours notice is given if violated).`,
         mood: 'strict',
-        actions: [{ label: 'Open Luma Policies', tab: 'policies' }],
+        actions: [
+          { label: 'Open Luma Policies', tab: 'policies' },
+          { label: 'Open Support Tickets', tab: 'tickets' },
+        ],
       };
     }
     return {
@@ -414,9 +649,9 @@ export function askOllo(rawQuery, ctx = {}) {
       };
     }
 
-    if (/\b(termination|terminate|fired|35 points)\b/i.test(q)) {
+    if (/\b(termination|terminate|fired|35 points|rejoin|2 months|two months)\b/i.test(q)) {
       return {
-        text: `On the **Consequence Board**, sanction points accumulate toward a **35-point termination limit**:\n• C1 = 1 pt • C2 = 2 pts • C3 = 3 pts • C4A/C4B = 4 pts • C5 = 5 pts • C6 = 6 pts.\n\nReaching **35 points** results in dismissal/termination from the staff team. Your current sanction score: **${totalPoints} / 35** (${totalPoints === 0 ? 'Clean Standing' : totalPoints >= 28 ? 'Near Limit' : 'Active Standing'}).`,
+        text: `On the **Consequence Board**, consequence points accumulate toward a **35-point limit**:\n• C1 = 1 pt • C2 = 2 pts • C3 = 3 pts • C4A/C4B = 4 pts • C5 = 5 pts • C6 = 6 pts.\n\nReaching **35 Consequence Points** results in **removal from the staff team and a 2-month prohibition from rejoining**. Your current sanction score: **${totalPoints} / 35** (${totalPoints === 0 ? 'Clean Standing' : totalPoints >= 28 ? 'Near Limit' : 'Active Standing'}).`,
         mood: totalPoints >= 28 ? 'strict' : 'talking',
         actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
       };
@@ -435,7 +670,7 @@ export function askOllo(rawQuery, ctx = {}) {
       return {
         text: isSuspended
           ? `Your account has an active **C5 Suspension** until **${new Date(currentUser.suspendedUntil).toLocaleString()}**${currentUser.suspendedReason ? ` (*${currentUser.suspendedReason}*)` : ''}. You can submit a **Suspension Appeal** (minimum 10 characters) right on the suspension screen.`
-          : `You are **not suspended** right now.\n• **C5A (48h / 2 Days)** or **C5B (7 Days)** suspensions add **5 sanction points**, deduct **-12 staff points**, allow a **Suspension Appeal**, and require completing **8-step Rehabilitation** afterward.`,
+          : `You are **not suspended** right now.\n• **C5A (2 Days / 48h)** or **C5B (14 Days)** suspensions dismiss you from any ongoing flight, suspend all Luma platform access, add **5 sanction points** (-12 staff points), allow a **Suspension Appeal** (normally within **7 days**), and require **8-step Rehabilitation** afterward. Ban evasion via alt accounts is strictly prohibited.`,
         mood: isSuspended ? 'strict' : 'happy',
         actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
       };
@@ -444,7 +679,7 @@ export function askOllo(rawQuery, ctx = {}) {
     if (asksMeaning && !mentionsAppeal && !/\b(do i|have i|my)\b/i.test(q)) {
       if (/\bc7\b/i.test(q) && /\bc8\b/i.test(q)) {
         return {
-          text: `**C7 & C8 Ban Tiers:**\n• **C7:** A **ban from becoming Luma Airways staff**.\n• **C8:** A **ban from all Luma Airways services**.`,
+          text: `**C7 & C8 Permanent Tiers (Behaviour & Suspensions Policies):**\n• **C7:** **Permanent removal from the Luma Airways staff team** (authorized by Senior Management; appealable within 7 days).\n• **C8:** **Permanent exclusion/removal from all Luma Airways platforms**, Roblox experiences/groups, Discord servers, and communities.`,
           mood: 'strict',
           actions: [
             { label: 'Luma Policies', tab: 'policies' },
@@ -454,7 +689,7 @@ export function askOllo(rawQuery, ctx = {}) {
       }
       if (/\bc7\b/i.test(q)) {
         return {
-          text: `**What is a C7?**\nA **C7** is a **ban from becoming staff** at Luma Airways.`,
+          text: `**What is a C7?**\nA **C7** is **permanent removal from the Luma Airways staff team** (authorized by Senior Management, appealable via Discord Support / uninvolved Senior Management within 7 days).`,
           mood: 'strict',
           actions: [
             { label: 'Luma Policies', tab: 'policies' },
@@ -464,7 +699,7 @@ export function askOllo(rawQuery, ctx = {}) {
       }
       if (/\bc8\b/i.test(q)) {
         return {
-          text: `**What is a C8?**\nA **C8** is a **ban from all Luma Airways services**.`,
+          text: `**What is a C8?**\nA **C8** is **permanent removal from all Luma Airways platforms**, including Roblox groups/experiences, Discord servers, and community spaces.`,
           mood: 'strict',
           actions: [
             { label: 'Luma Policies', tab: 'policies' },
@@ -474,13 +709,13 @@ export function askOllo(rawQuery, ctx = {}) {
       }
       if (/\bc6\b/i.test(q) || /\bbehavioral|behavioural\b/i.test(q)) {
         return {
-          text: `**C6 Behavioral Course (6 Sanction Points • -15 Staff Points):**\n• Runs **45 minutes** (**17:15 – 18:00 UK**), covering 4 Luma Policy & Ethics modules + quiz.\n• Requires an admin to **unlock course access** for you before completion can be recorded.`,
+          text: `**C6 Behavioral Course & Consequence (6 Sanction Points • -15 Staff Points):**\n• **Official Behaviour Policy:** Consists of a **mandatory formal meeting with Senior Management + a mandatory 40-minute detention + a 2-day suspension**. Failing to attend the formal meeting escalates directly to **C7**.\n• **In Oxton Oportal:** The **C6 Behavioral Course** runs **45 minutes** (**17:15 – 18:00 UK**, unlocked by an admin) covering 4 Luma Policy & Ethics modules + quiz.`,
           mood: 'talking',
           actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
         };
       }
       return {
-        text: `**Oxton Oportal Consequence Scale (C1–C8 • 35-Point Limit):**\n• **C1 Warning:** 1 sanction pt (-2 leaderboard pts)\n• **C2 Warning:** 2 sanction pts (-2 leaderboard pts)\n• **C3 Informal Sanction:** 3 sanction pts (-5 leaderboard pts)\n• **C4A Detention:** 4 sanction pts (-10 pts) — **20m Detention** (**17:15–17:35 UK** in Hall)\n• **C4B Detention:** 4 sanction pts (-10 pts) — **40m Detention** (**17:15–17:55 UK** in Hall)\n• **C5 Suspension:** 5 sanction pts (-12 pts) — **2-Day (C5A)** or **7-Day (C5B)** + Rehabilitation\n• **C6 Behavioral Course:** 6 sanction pts (-15 pts) — **45m Course** (**17:15–18:00 UK**)\n• **C7:** **Ban from becoming staff**\n• **C8:** **Ban from all Luma Airways services**\n\nEscalation: **Failing C4A** -> **C4B**; **failing C4B** -> **2-Day C5A Suspension**.`,
+        text: `**Luma Airways Consequence Scale (C1–C8 • 35-Point / 2-Month Limit):**\n• **C1 / C2 Formal Warnings:** 1–2 sanction pts (-2 leaderboard pts)\n• **C3 Informal Sanction:** 3 sanction pts (-5 pts) + **post-flight meeting with Flight Host**\n• **C4A Detention:** 4 sanction pts (-10 pts) — **20m Detention** (**17:15–17:35 UK** in Hall)\n• **C4B Detention:** 4 sanction pts (-10 pts) — **40m Detention** (**17:15–17:55 UK** in Hall)\n• **C5 Suspension:** 5 sanction pts (-12 pts) — **2-Day (C5A)** or **14-Day (C5B)** platform suspension + Rehabilitation\n• **C6:** 6 sanction pts (-15 pts) — **Formal Senior Management meeting + 40m detention + 2-day suspension** *(fail meeting -> **C7**)* & OPortal Behavioral Course\n• **C7:** **Permanent removal from the staff team**\n• **C8:** **Permanent exclusion from all Luma Airways platforms**\n\nEscalations: **Failing C4A** -> **C4B**; **failing C4B** -> **2-Day C5A**. Reaching **35 points** = removed & **banned from rejoining for 2 months**.`,
         mood: 'talking',
         actions: [
           { label: 'My Consequences', tab: 'infractions' },
@@ -765,13 +1000,14 @@ export function askOllo(rawQuery, ctx = {}) {
       };
     }
 
-    if (/\b(promotion|promotions|demotion)\b/i.test(q)) {
+    if (/\b(promotion|promotions|demotion|demote|step down|trial period|merit)\b/i.test(q)) {
       return {
-        text: `**Promotions & Standing:**\n• Leadership reviews promotions based on consistent **flight attendance, hitting your 3-flight quota, task completion, Leaderboard standing, and clean Consequence Board points**.\n• **Important (Rule 1.1.3):** Hinting for a promotion in any way results in an automatic **strike**!`,
+        text: `**Staff Promotion & Demotion Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Merit-Based Promotions:** Decisions consider consistent **attendance, punctuality, conduct, duty performance, policy knowledge, and leadership** — with **zero favouritism** or promoting friends. Candidates may undergo **interviews, practical checks, or trial periods**.\n• **No Hinting (Rule 1.1.3):** Hinting or begging for a promotion results in an automatic **strike**.\n• **Demotions & Voluntary Step-Downs:** Management may demote for persistent performance/conduct concerns; staff may also **voluntarily step down** at any time without stigma.\n• **Appeals:** Unfair promotion/demotion decisions can be appealed via **Discord Support** or uninvolved Senior Management.`,
         mood: 'talking',
         actions: [
           { label: 'Open Leaderboard', tab: 'leaderboard' },
           { label: 'My Performance', tab: 'performance' },
+          { label: 'Open Policies Page', tab: 'policies' },
         ],
       };
     }
@@ -846,7 +1082,7 @@ export function askOllo(rawQuery, ctx = {}) {
   // 10. Policies & Rules / Luma Airways Policy Site
   if (/\b(policy|policies|rule|rules|conduct|uniform|luma airways|handbook|airways|briefing)\b/i.test(q)) {
     return {
-      text: `All Luma Airways staff rules, code of conduct, confidentiality standards, uniform requirements, and disciplinary guidelines live on the **Policies** page (**https://luma-airways-policies.vercel.app/**).\n\nYou can also browse guides & manuals inside **Documents**.`,
+      text: `All official **Luma Airways Policies (V1, Nov 2026 — Owner: Jamie Marsay)** live on the **Policies** page (**https://luma-airways-policies.vercel.app/**). Ask me directly about any of them:\n• **Conduct & Safety:** *Behaviour Policy (C1–C8), Anti-Bullying, Safeguarding, E-Safety, Health & Safety*\n• **Workplace & Inclusion:** *Accessibility, Equality & Diversity, Confidentiality (incl. post-leaving), Data Protection & FOI*\n• **Operations & Review:** *Attendance & Punctuality (15m early / 4-week quota), Appeal Review (7-day window), Complaints, Promotion & Demotion, Suspensions & Exclusions, Whistle Blowing*\n\nYou can also browse guides & manuals inside **Documents**.`,
       mood: 'talking',
       actions: [
         { label: 'Open Policies Page', tab: 'policies' },
@@ -1025,7 +1261,7 @@ export function askOllo(rawQuery, ctx = {}) {
 
   // Fallback for general Oxton / Luma question that matched domain terms
   return {
-    text: `I can help with virtually anything in **Luma Airways** & **Oxton Oportal**, ${firstName}! Try asking specifically about:\n• *"Do I have any C4s upcoming?"* or *"What happens if I fail to complete my C4?"*\n• *"When is the next flight?"*, *"Why isn't my flight in Flight Logs?"*, or *"What's my flight quota?"*\n• *"How do leaderboard points work?"*, *"What flight badges exist?"*, or *"Where am I ranked?"*\n• *"What is the Homework class code?"*, *"How does LOA work?"*, or *"What time is it in London?"*`,
+    text: `I can help with virtually anything in **Luma Airways** & **Oxton Oportal**, ${firstName}! Try asking naturally about:\n• *"What is the Accessibility Policy?"*, *"What are the grounds for an appeal?"*, or *"What does Safeguarding say?"*\n• *"When should I arrive for a flight?"*, *"What happens at 35 points?"*, or *"How long is a C5B?"*\n• *"Do I have any C4s upcoming?"*, *"When is the next flight?"*, or *"What's my flight quota?"*\n• *"How do leaderboard points work?"*, *"Who owns Luma Airways?"*, or *"What time is it in London?"*`,
     mood: 'happy',
     actions: [
       { label: 'Upcoming Flights', tab: 'allocation' },
