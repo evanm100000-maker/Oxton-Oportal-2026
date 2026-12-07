@@ -448,6 +448,7 @@ const useFirebaseObject = (path, initialValue, enabled = true) => {
 export const AppProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const isLoggedIn = !!currentUser;
+  const sessionRevokedRef = useRef(false);
 
   const [users, setUsers, isUsersLoaded, setUsersLocal] = useFirebaseArray('users', initialUsers);
   const [flights, setFlights] = useFirebaseArray('flights', initialFlights, true, 60);
@@ -1262,16 +1263,19 @@ export const AppProvider = ({ children }) => {
 
   // Listen for remote admin kick-off requests on the current logged-in account
   useEffect(() => {
-    if (!currentUser?.email) return;
+    if (!currentUser?.email) {
+      sessionRevokedRef.current = false;
+      return;
+    }
     const db = getDatabase(firebaseApp);
-    const lowerSafeEmail = currentUser.email.toLowerCase().trim().replace(/\./g, ',');
+    const normEmail = currentUser.email.toLowerCase().trim();
+    const lowerSafeEmail = normEmail.replace(/\./g, ',');
     const forceLogoutRef = ref(db, `forceLogout/${lowerSafeEmail}`);
-    let handled = false;
 
     const unsubscribeKick = onValue(forceLogoutRef, (snapshot) => {
       const val = snapshot.val();
-      if (!val || !val.kickedAt || handled) return;
-      handled = true;
+      if (!val || !val.kickedAt || sessionRevokedRef.current) return;
+      sessionRevokedRef.current = true;
 
       try {
         onDisconnect(ref(db, `onlinePresence/${lowerSafeEmail}`)).cancel();
@@ -1282,11 +1286,13 @@ export const AppProvider = ({ children }) => {
       setOnlineUsers(prev => {
         const next = { ...prev };
         delete next[lowerSafeEmail];
-        delete next[currentUser.email.toLowerCase().trim()];
+        delete next[normEmail];
         return next;
       });
+      sessionStorage.removeItem(STORAGE_KEYS.currentUser);
+      localStorage.removeItem(STORAGE_KEYS.currentUser);
       setCurrentUser(null);
-      alert(`You have been logged out by an administrator (${val.kickedBy || 'Admin'}).`);
+      alert(val.reason || `You have been logged out by an administrator (${val.kickedBy || 'Admin'}).`);
     });
 
     return () => unsubscribeKick();
@@ -1318,17 +1324,80 @@ export const AppProvider = ({ children }) => {
       setUsers(updatedUsers);
     }
     
-    if (currentUser?.suspendedUntil && new Date(currentUser.suspendedUntil).getTime() <= now) {
-      const updatedCurrent = { ...currentUser, suspendedUntil: null, suspensionAppeal: null, needsRehabilitation: true };
-      setCurrentUser(updatedCurrent);
-      const isRemembered = localStorage.getItem('oxton_current_user') !== null;
-      if (isRemembered) {
-         localStorage.setItem('oxton_current_user', JSON.stringify(updatedCurrent));
-      } else {
-         sessionStorage.setItem('oxton_current_user', JSON.stringify(updatedCurrent));
+    if (currentUser?.email) {
+      const normCurrent = currentUser.email.toLowerCase().trim();
+      const liveUser = users.find(u => (u?.email || '').toLowerCase().trim() === normCurrent);
+
+      // Immediately revoke access if a non-superadmin, non-passenger user is removed or unapproved
+      if (
+        isUsersLoaded &&
+        users.length > 0 &&
+        normCurrent !== SUPER_ADMIN_EMAIL.toLowerCase() &&
+        currentUser.role !== 'passenger' &&
+        (!liveUser || (liveUser.role !== 'passenger' && !liveUser.approved))
+      ) {
+        if (!sessionRevokedRef.current) {
+          sessionRevokedRef.current = true;
+          const db = getDatabase(firebaseApp);
+          const lowerSafe = normCurrent.replace(/\./g, ',');
+          try {
+            onDisconnect(ref(db, `onlinePresence/${lowerSafe}`)).cancel();
+          } catch {
+            // Ignore onDisconnect cleanup failure
+          }
+          remove(ref(db, `onlinePresence/${lowerSafe}`)).catch(() => {});
+          setOnlineUsers(prev => {
+            const next = { ...prev };
+            delete next[lowerSafe];
+            delete next[normCurrent];
+            return next;
+          });
+          sessionStorage.removeItem(STORAGE_KEYS.currentUser);
+          localStorage.removeItem(STORAGE_KEYS.currentUser);
+          setCurrentUser(null);
+          alert('Your staff account has been removed or revoked by an administrator.');
+        }
+        return;
+      }
+
+      const expired = Boolean(currentUser?.suspendedUntil && new Date(currentUser.suspendedUntil).getTime() <= now);
+
+      const resolvedRole = liveUser
+        ? (liveUser.customRole || (liveUser.role !== 'passenger' ? (liveUser.requestedRank || liveUser.department || '') : '') || '')
+        : (currentUser.customRole || '');
+      const resolvedSiteRole = liveUser?.siteRole || currentUser.siteRole || 'Staff';
+      const resolvedIsAdmin = liveUser ? Boolean(liveUser.isAdmin || resolvedSiteRole === 'Admin' || resolvedSiteRole === 'Owner') : Boolean(currentUser.isAdmin);
+
+      const roleChanged = liveUser && (
+        resolvedRole !== (currentUser.customRole || '') ||
+        resolvedSiteRole !== (currentUser.siteRole || 'Staff') ||
+        resolvedIsAdmin !== Boolean(currentUser.isAdmin) ||
+        (liveUser.department || '') !== (currentUser.department || '') ||
+        (liveUser.requestedRank || '') !== (currentUser.requestedRank || '')
+      );
+
+      if (expired || roleChanged) {
+        const updatedCurrent = {
+          ...currentUser,
+          ...(liveUser ? {
+            customRole: resolvedRole,
+            siteRole: resolvedSiteRole,
+            isAdmin: resolvedIsAdmin,
+            department: liveUser.department || resolvedRole || currentUser.department,
+            requestedRank: liveUser.requestedRank || resolvedRole || currentUser.requestedRank,
+          } : {}),
+          ...(expired ? { suspendedUntil: null, suspensionAppeal: null, needsRehabilitation: true } : {}),
+        };
+        setCurrentUser(updatedCurrent);
+        const isRemembered = localStorage.getItem('oxton_current_user') !== null;
+        if (isRemembered) {
+          localStorage.setItem('oxton_current_user', JSON.stringify(updatedCurrent));
+        } else {
+          sessionStorage.setItem('oxton_current_user', JSON.stringify(updatedCurrent));
+        }
       }
     }
-  }, [users, currentUser, setUsers, setCurrentUser]);
+  }, [users, isUsersLoaded, currentUser, setUsers, setCurrentUser]);
 
   useEffect(() => {
     const cleanupExpiredItems = () => {
@@ -1567,14 +1636,29 @@ export const AppProvider = ({ children }) => {
         const now = new Date().toISOString();
         const loginHistory = [...(user.loginHistory || []), now].slice(-10);
         const rememberMeExpiry = rememberMe ? Date.now() + 10 * 24 * 60 * 60 * 1000 : null;
+        const resolvedCustomRole = user.role === 'passenger'
+          ? (user.customRole || '')
+          : (user.customRole || user.requestedRank || user.department || '');
+        const resolvedSiteRole = user.siteRole || (user.role === 'passenger' ? 'Passenger' : 'Staff');
+        const resolvedIsAdmin = Boolean(user.isAdmin || resolvedSiteRole === 'Admin' || resolvedSiteRole === 'Owner');
 
         const updatedUser = { 
           ...user, 
+          customRole: resolvedCustomRole,
+          siteRole: resolvedSiteRole,
+          isAdmin: resolvedIsAdmin,
           loginHistory, 
           lastLoginDate: now, 
           rememberMeExpiry
         };
-        patchUserFields(updatedUser.email, { loginHistory, lastLoginDate: now, rememberMeExpiry });
+        patchUserFields(updatedUser.email, {
+          customRole: resolvedCustomRole,
+          siteRole: resolvedSiteRole,
+          isAdmin: resolvedIsAdmin,
+          loginHistory,
+          lastLoginDate: now,
+          rememberMeExpiry
+        });
 
         // Clear any prior remote kick marker before mounting the new active session
         const db = getDatabase(firebaseApp);
@@ -1602,6 +1686,9 @@ export const AppProvider = ({ children }) => {
         }
         
         const isPassenger = userData.role === 'passenger';
+        const chosenRank = isPassenger
+          ? 'Passenger'
+          : ((userData.rank || userData.department || 'Staff').trim() || 'Staff');
         
         const newUser = {
           email: normalizedEmail,
@@ -1609,7 +1696,8 @@ export const AppProvider = ({ children }) => {
           firstName: userData.firstName,
           lastName: userData.lastName,
           robloxUsername: userData.robloxUsername,
-          department: userData.department || 'General Staff',
+          requestedRank: chosenRank,
+          department: chosenRank,
           policiesAcceptedAt: userData.policiesAccepted ? new Date().toISOString() : null,
           isAdmin: false,
           approved: isPassenger ? true : false, 
@@ -1617,7 +1705,7 @@ export const AppProvider = ({ children }) => {
           createdAt: new Date().toISOString(),
           profilePicture: '',
           points: 0,
-          customRole: '',
+          customRole: isPassenger ? '' : chosenRank,
           suspendedUntil: null,
           siteRole: isPassenger ? 'Passenger' : 'Staff',
           hasCompletedOlloTour: false,
@@ -1791,14 +1879,48 @@ export const AppProvider = ({ children }) => {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark');
   };
 
-  const approveUser = (email) => {
+  const approveUser = (email, rankOverride, siteRoleOverride) => {
     const approvedAt = new Date().toISOString();
+    const normEmail = (email || '').toLowerCase().trim();
+    const targetUser = users.find(u => (u?.email || '').toLowerCase().trim() === normEmail);
+    const finalRank = rankOverride !== undefined
+      ? String(rankOverride).trim()
+      : (targetUser?.customRole || targetUser?.requestedRank || targetUser?.department || 'Staff');
+    const finalSiteRole = siteRoleOverride || targetUser?.siteRole || 'Staff';
+    const finalIsAdmin = finalSiteRole === 'Admin' || finalSiteRole === 'Owner' || Boolean(targetUser?.isAdmin);
+    const hasTourDone = targetUser?.hasCompletedOlloTour === true;
+
+    patchUserFields(email, {
+      approved: true,
+      approvedAt,
+      customRole: finalRank,
+      requestedRank: finalRank,
+      department: finalRank,
+      siteRole: finalSiteRole,
+      isAdmin: finalIsAdmin,
+      hasCompletedOlloTour: hasTourDone,
+    });
+
     setUsers(prev => prev.map(u => (
-      u.email === email
-        ? { ...u, approved: true, approvedAt, hasCompletedOlloTour: u.hasCompletedOlloTour === true ? true : false }
+      (u?.email || '').toLowerCase().trim() === normEmail
+        ? {
+            ...u,
+            approved: true,
+            approvedAt,
+            customRole: finalRank,
+            requestedRank: finalRank,
+            department: finalRank,
+            siteRole: finalSiteRole,
+            isAdmin: finalIsAdmin,
+            hasCompletedOlloTour: u.hasCompletedOlloTour === true ? true : false,
+          }
         : u
     )));
-    logAction('user_approved', `Approved user registration for ${email}`, { email });
+    logAction('user_approved', `Approved user registration for ${email} (Rank: ${finalRank || 'Staff'}, Permission: ${finalSiteRole})`, {
+      email,
+      rank: finalRank,
+      siteRole: finalSiteRole,
+    });
   };
 
   const completeOlloTour = () => {
@@ -1817,19 +1939,41 @@ export const AppProvider = ({ children }) => {
   };
 
   const removeUser = (email) => {
-    const targetUser = users.find(u => u.email === email);
+    const normTarget = (email || '').toLowerCase().trim();
+    const targetUser = users.find(u => (u?.email || '').toLowerCase().trim() === normTarget);
     if (targetUser && !canTakeAction(currentUser, targetUser)) return;
 
-    const safeEmail = escapeEmail(email);
-    setUsers(prev => prev.filter(u => u.email !== email));
+    const db = getDatabase(firebaseApp);
+    const safeEmail = escapeEmail(normTarget);
+    const adminName = currentUser
+      ? `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.email
+      : 'Admin';
+
+    // Immediately terminate any active sessions for the removed staff account
+    set(ref(db, `forceLogout/${safeEmail}`), {
+      kickedAt: Date.now(),
+      kickedBy: adminName,
+      kickId: makeId('kick'),
+      reason: 'Your staff account has been removed from Oxton Oportal by an administrator.',
+    }).catch(() => {});
+    remove(ref(db, `onlinePresence/${safeEmail}`)).catch(() => {});
+    setOnlineUsers(prev => {
+      const next = { ...prev };
+      delete next[safeEmail];
+      delete next[normTarget];
+      return next;
+    });
+
+    setUsers(prev => prev.filter(u => (u?.email || '').toLowerCase().trim() !== normTarget));
     setFlights(prev => prev.map(f => {
       const currentStatus = f.staffStatus || {};
       const newStatus = { ...currentStatus };
       delete newStatus[safeEmail];
       delete newStatus[email];
+      delete newStatus[normTarget];
       return {
         ...f,
-        allocatedStaff: (f.allocatedStaff || []).filter(staffEmail => staffEmail !== email),
+        allocatedStaff: (f.allocatedStaff || []).filter(staffEmail => (staffEmail || '').toLowerCase().trim() !== normTarget),
         staffStatus: newStatus
       };
     }));

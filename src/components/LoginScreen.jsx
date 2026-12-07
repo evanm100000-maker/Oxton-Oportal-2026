@@ -13,13 +13,18 @@ const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 5 * 60 * 1000; // 5 minutes
 const POLICIES_URL = 'https://luma-airways-policies.vercel.app/';
 
-const DEPARTMENT_OPTIONS = [
+const RANK_OPTIONS = [
+  'Trainee Staff',
+  'Junior Staff',
+  'Staff',
+  'Senior Staff',
   'Cabin Crew',
   'Flight Operations',
   'Ground Crew',
   'Security',
   'Customer Service',
-  'Other / General Staff',
+  'Flight Deck / Pilot',
+  'Other / Custom Rank',
 ];
 
 function getLockout(targetEmail) {
@@ -120,8 +125,13 @@ export default function LoginScreen({ onBack, initialChangePasswordEmail = null 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [robloxUsername, setRobloxUsername] = useState('');
-  const [department, setDepartment] = useState('Cabin Crew');
+  const [selectedRankOption, setSelectedRankOption] = useState('Staff');
+  const [customRankInput, setCustomRankInput] = useState('');
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
+
+  const chosenRank = selectedRankOption === 'Other / Custom Rank'
+    ? (customRankInput.trim() || 'Staff')
+    : selectedRankOption;
 
   // Live check if pending user got approved in Firebase while on confirmation screen
   const submittedUserRecord = useMemo(() => {
@@ -183,6 +193,10 @@ export default function LoginScreen({ onBack, initialChangePasswordEmail = null 
       }
       if (!robloxUsername.trim()) {
         setError('Please enter your Roblox username.');
+        return;
+      }
+      if (selectedRankOption === 'Other / Custom Rank' && !customRankInput.trim()) {
+        setError('Please enter your rank.');
         return;
       }
       setSignupStep(2);
@@ -302,7 +316,8 @@ export default function LoginScreen({ onBack, initialChangePasswordEmail = null 
           firstName: firstName.trim(),
           lastName: lastName.trim(),
           robloxUsername: robloxUsername.replace(/^@+/, '').trim(),
-          department,
+          rank: chosenRank,
+          department: chosenRank,
           policiesAccepted: acceptedPolicies,
         });
         setSubmittedAccountEmail(cleanEmail);
@@ -634,7 +649,7 @@ export default function LoginScreen({ onBack, initialChangePasswordEmail = null 
                     <div className="signup-summary-box">
                       <div><span>Email</span><strong>{submittedAccountEmail}</strong></div>
                       <div><span>Roblox</span><strong>@{robloxUsername.replace(/^@+/, '') || submittedUserRecord?.robloxUsername}</strong></div>
-                      <div><span>Department</span><strong>{department}</strong></div>
+                      <div><span>Rank</span><strong>{submittedUserRecord?.customRole || submittedUserRecord?.requestedRank || chosenRank}</strong></div>
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px' }}>
@@ -710,21 +725,39 @@ export default function LoginScreen({ onBack, initialChangePasswordEmail = null 
                         </div>
 
                         <div style={styles.inputWrapper}>
-                          <label style={styles.label}>Primary Department / Role Track</label>
+                          <label style={styles.label}>Your Rank *</label>
                           <div style={styles.inputInnerWrapper}>
                             <Briefcase size={16} style={styles.inputIcon} />
                             <select
-                              value={department}
-                              onChange={(e) => setDepartment(e.target.value)}
+                              value={selectedRankOption}
+                              onChange={(e) => setSelectedRankOption(e.target.value)}
                               className="input-field"
                               style={{ paddingLeft: '38px' }}
                             >
-                              {DEPARTMENT_OPTIONS.map((opt) => (
+                              {RANK_OPTIONS.map((opt) => (
                                 <option key={opt} value={opt}>{opt}</option>
                               ))}
                             </select>
                           </div>
                         </div>
+
+                        {selectedRankOption === 'Other / Custom Rank' && (
+                          <div style={styles.inputWrapper}>
+                            <label style={styles.label}>Enter Your Rank *</label>
+                            <div style={styles.inputInnerWrapper}>
+                              <Award size={16} style={styles.inputIcon} />
+                              <input
+                                type="text"
+                                required
+                                value={customRankInput}
+                                onChange={(e) => setCustomRankInput(e.target.value)}
+                                placeholder="e.g. Purser, First Officer, Security Lead"
+                                className="input-field"
+                                style={{ paddingLeft: '38px' }}
+                              />
+                            </div>
+                          </div>
+                        )}
 
                         <button
                           type="button"
@@ -846,7 +879,7 @@ export default function LoginScreen({ onBack, initialChangePasswordEmail = null 
                         <div className="signup-summary-box">
                           <div><span>Name</span><strong>{`${firstName} ${lastName}`.trim()}</strong></div>
                           <div><span>Roblox</span><strong>@{robloxUsername.replace(/^@+/, '').trim()}</strong></div>
-                          <div><span>Department</span><strong>{department}</strong></div>
+                          <div><span>Rank</span><strong>{chosenRank}</strong></div>
                           <div><span>Email</span><strong>{email.trim().toLowerCase()}</strong></div>
                         </div>
 

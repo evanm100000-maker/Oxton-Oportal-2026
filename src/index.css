@@ -3004,6 +3004,18 @@ body.light-mode .ollo-pointing-pill {
   }
 }
 
+.rank-role-pill {
+  background: rgba(139, 92, 246, 0.16);
+  color: #c4b5fd;
+  border: 1px solid rgba(139, 92, 246, 0.36);
+}
+
+body.light-mode .rank-role-pill {
+  background: rgba(109, 40, 217, 0.1);
+  color: #5b21b6;
+  border-color: rgba(109, 40, 217, 0.3);
+}
+
 
 
 

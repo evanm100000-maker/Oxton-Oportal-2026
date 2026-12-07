@@ -141,6 +141,8 @@ export default function AdminPanel() {
   const [staffSearchQuery, setStaffSearchQuery] = useState('');
   const [consequencesSearchQuery, setConsequencesSearchQuery] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [approvalRankInputs, setApprovalRankInputs] = useState({});
+  const [approvalSiteRoleInputs, setApprovalSiteRoleInputs] = useState({});
 
   const [flightCode, setFlightCode] = useState('');
   const [date, setDate] = useState('');
@@ -858,24 +860,78 @@ export default function AdminPanel() {
               <table style={styles.table}>
                 <thead>
                   <tr style={styles.trHead}>
-                    <th style={styles.th}>Name</th>
+                    <th style={styles.th}>Name &amp; Rank</th>
                     <th style={styles.th}>Email</th>
+                    <th style={styles.th}>Assign Rank / Role</th>
                     <th style={styles.th}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pendingUsers.map(user => (
-                    <tr key={user.email} style={styles.trBody}>
-                      <td style={styles.td}><strong>{user.firstName} {user.lastName}</strong><br/>@{user.robloxUsername}</td>
-                      <td style={styles.td}>{user.email}</td>
-                      <td style={styles.td}>
-                        <div style={styles.actionRow}>
-                          <button type="button" onClick={() => {approveUser(user.email); displaySuccess('User approved!');}} className="btn-success" style={styles.actionMiniBtn}><Check size={14} /> Approve</button>
-                          <button type="button" onClick={() => {rejectUser(user.email); displaySuccess('User rejected.');}} className="btn-danger" style={styles.actionMiniBtn}><X size={14} /> Reject</button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {pendingUsers.map(user => {
+                    const requestedRank = user.customRole || user.requestedRank || user.department || 'Staff';
+                    const draftRank = approvalRankInputs[user.email] !== undefined ? approvalRankInputs[user.email] : requestedRank;
+                    const draftSiteRole = approvalSiteRoleInputs[user.email] || user.siteRole || 'Staff';
+                    return (
+                      <tr key={user.email} style={styles.trBody}>
+                        <td style={styles.td}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <strong>{user.firstName} {user.lastName}</strong>
+                            <span
+                              className="badge rank-role-pill"
+                              style={{ fontSize: '0.72rem' }}
+                              title="Requested rank on signup"
+                            >
+                              {requestedRank}
+                            </span>
+                          </div>
+                          @{user.robloxUsername}
+                        </td>
+                        <td style={styles.td}>{user.email}</td>
+                        <td style={styles.td}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <input
+                              type="text"
+                              value={draftRank}
+                              onChange={(e) => setApprovalRankInputs(prev => ({ ...prev, [user.email]: e.target.value }))}
+                              placeholder="Rank / Role"
+                              className="input-field"
+                              style={{ width: '150px', padding: '6px 9px', fontSize: '0.84rem' }}
+                              aria-label={`Rank for ${user.firstName}`}
+                            />
+                            <select
+                              value={draftSiteRole}
+                              onChange={(e) => setApprovalSiteRoleInputs(prev => ({ ...prev, [user.email]: e.target.value }))}
+                              className="input-field"
+                              style={{ padding: '6px 8px', fontSize: '0.84rem' }}
+                              aria-label={`Permission role for ${user.firstName}`}
+                            >
+                              <option value="Staff">Staff</option>
+                              <option value="Moderator">Moderator</option>
+                              {getRankWeight(currentUser) >= 60 && (
+                                <option value="Admin">Admin</option>
+                              )}
+                            </select>
+                          </div>
+                        </td>
+                        <td style={styles.td}>
+                          <div style={styles.actionRow}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                approveUser(user.email, draftRank.trim() || 'Staff', draftSiteRole);
+                                displaySuccess(`Approved ${user.firstName} as ${draftRank.trim() || 'Staff'} (${draftSiteRole})!`);
+                              }}
+                              className="btn-success"
+                              style={styles.actionMiniBtn}
+                            >
+                              <Check size={14} /> Approve
+                            </button>
+                            <button type="button" onClick={() => {rejectUser(user.email); displaySuccess('User rejected.');}} className="btn-danger" style={styles.actionMiniBtn}><X size={14} /> Reject</button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -2299,7 +2355,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.15"
+                    placeholder="2.2.16"
                   />
                 </div>
                 <button

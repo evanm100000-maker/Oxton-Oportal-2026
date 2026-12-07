@@ -665,6 +665,14 @@ export default function Dashboard() {
                 <span style={styles.profileText}>
                   {currentUser.firstName} <span style={{ color: 'var(--color-text-muted)', fontWeight: '400' }}>@{currentUser.robloxUsername}</span>
                 </span>
+                {(currentUser.customRole || currentUser.requestedRank || currentUser.department) && (
+                  <span
+                    className="badge rank-role-pill"
+                    title="Your Staff Rank / Role"
+                  >
+                    {currentUser.customRole || currentUser.requestedRank || currentUser.department}
+                  </span>
+                )}
                 {currentUser.isAdmin && <span className="badge badge-admin">Admin</span>}
               </div>
 
