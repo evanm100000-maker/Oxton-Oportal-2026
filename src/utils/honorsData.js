@@ -1,5 +1,5 @@
 /**
- * Luma Airways Honors & Badges Catalog (54 official airline & staff badges)
+ * Luma Airways Honors & Badges Catalog (52 official airline & staff badges)
  * Organized by category with tailored colour palettes, icons, and criteria.
  */
 
@@ -382,18 +382,6 @@ export const HONORS_CATALOG = [
     iconColor: '#166534',
   },
   {
-    id: 'calm-under-turbulence',
-    name: 'Calm Under Turbulence',
-    shortDesc: 'Steady grace during server lags or stress',
-    description: 'Keeps crew and passengers calm when Roblox server issues, delays, or heavy crowds hit.',
-    criteria: 'Maintain poise and reassurance during challenging live flight operations.',
-    category: 'Flight Operations',
-    icon: 'wind',
-    bgColor: '#e0f2fe',
-    strokeColor: '#0ea5e9',
-    iconColor: '#0369a1',
-  },
-  {
     id: 'register-sharp',
     name: 'Register Sharp',
     shortDesc: 'Accurate flight registers & verified logs',
@@ -416,18 +404,6 @@ export const HONORS_CATALOG = [
     bgColor: '#dcfce7',
     strokeColor: '#059669',
     iconColor: '#047857',
-  },
-  {
-    id: 'vip-escort',
-    name: 'VIP & First Class Ace',
-    shortDesc: 'Delivers elevated luxury lounge & cabin care',
-    description: 'Provides refined, attentive service in First/Business cabins and priority lounges.',
-    criteria: 'Show standout hospitality for First Class and VIP travellers.',
-    category: 'Flight Operations',
-    icon: 'gem',
-    bgColor: '#fae8ff',
-    strokeColor: '#c026d3',
-    iconColor: '#86198f',
   },
   {
     id: 'check-in-champ',
@@ -609,9 +585,9 @@ export const HONORS_CATALOG = [
     criteria: 'Participate respectfully in an official Luma Airways Remembrance event.',
     category: 'Leadership & Community',
     icon: 'poppy',
-    bgColor: '#fef3c7',
-    strokeColor: '#ca8a04',
-    iconColor: '#b91c1c',
+    bgColor: '#dcfce7',
+    strokeColor: '#15803d',
+    iconColor: '#dc2626',
   },
   {
     id: 'trainee-graduate',
