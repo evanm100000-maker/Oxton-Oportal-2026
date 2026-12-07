@@ -1260,6 +1260,38 @@ export const AppProvider = ({ children }) => {
     };
   }, [currentUser?.email]);
 
+  // Listen for remote admin kick-off requests on the current logged-in account
+  useEffect(() => {
+    if (!currentUser?.email) return;
+    const db = getDatabase(firebaseApp);
+    const lowerSafeEmail = currentUser.email.toLowerCase().trim().replace(/\./g, ',');
+    const forceLogoutRef = ref(db, `forceLogout/${lowerSafeEmail}`);
+    let handled = false;
+
+    const unsubscribeKick = onValue(forceLogoutRef, (snapshot) => {
+      const val = snapshot.val();
+      if (!val || !val.kickedAt || handled) return;
+      handled = true;
+
+      try {
+        onDisconnect(ref(db, `onlinePresence/${lowerSafeEmail}`)).cancel();
+      } catch {
+        // Ignore onDisconnect cleanup failure
+      }
+      remove(ref(db, `onlinePresence/${lowerSafeEmail}`)).catch(() => {});
+      setOnlineUsers(prev => {
+        const next = { ...prev };
+        delete next[lowerSafeEmail];
+        delete next[currentUser.email.toLowerCase().trim()];
+        return next;
+      });
+      setCurrentUser(null);
+      alert(`You have been logged out by an administrator (${val.kickedBy || 'Admin'}).`);
+    });
+
+    return () => unsubscribeKick();
+  }, [currentUser?.email, setCurrentUser]);
+
   useEffect(() => {
     if (theme === 'light') {
       document.body.classList.add('light-mode');
@@ -1543,9 +1575,17 @@ export const AppProvider = ({ children }) => {
           rememberMeExpiry
         };
         patchUserFields(updatedUser.email, { loginHistory, lastLoginDate: now, rememberMeExpiry });
-        
-        setCurrentUser(updatedUser);
-        resolve(updatedUser);
+
+        // Clear any prior remote kick marker before mounting the new active session
+        const db = getDatabase(firebaseApp);
+        const safeLower = updatedUser.email.toLowerCase().trim().replace(/\./g, ',');
+        Promise.race([
+          remove(ref(db, `forceLogout/${safeLower}`)),
+          new Promise(r => setTimeout(r, 800))
+        ]).catch(() => {}).finally(() => {
+          setCurrentUser(updatedUser);
+          resolve(updatedUser);
+        });
       }, 250); 
     });
   };
@@ -1595,7 +1635,9 @@ export const AppProvider = ({ children }) => {
       const db = getDatabase(firebaseApp);
       try {
         onDisconnect(ref(db, `onlinePresence/${lowerSafeEmail}`)).cancel();
-      } catch {}
+      } catch {
+        // Ignore onDisconnect cleanup failure
+      }
       remove(ref(db, `onlinePresence/${lowerSafeEmail}`)).catch(() => {});
       setOnlineUsers(prev => {
         const next = { ...prev };
@@ -1604,6 +1646,37 @@ export const AppProvider = ({ children }) => {
       });
     }
     setCurrentUser(null);
+  };
+
+  const kickUserSession = (targetEmail) => {
+    const normalized = (targetEmail || '').toLowerCase().trim();
+    if (!normalized || normalized === currentUser?.email?.toLowerCase()?.trim()) return false;
+
+    const targetUser = users.find(u => (u?.email || '').toLowerCase().trim() === normalized);
+    if (!canTakeAction(currentUser, targetUser)) return false;
+
+    const db = getDatabase(firebaseApp);
+    const safeLower = normalized.replace(/\./g, ',');
+    const adminName = currentUser
+      ? `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.email
+      : 'Admin';
+
+    set(ref(db, `forceLogout/${safeLower}`), {
+      kickedAt: Date.now(),
+      kickedBy: adminName,
+      kickId: makeId('kick'),
+    }).catch(err => console.error('Failed to write forceLogout signal:', err));
+
+    remove(ref(db, `onlinePresence/${safeLower}`)).catch(() => {});
+    setOnlineUsers(prev => {
+      const next = { ...prev };
+      delete next[safeLower];
+      delete next[normalized];
+      return next;
+    });
+
+    logAction('user_kicked', `Kicked active session for ${normalized}`, { email: normalized, kickedBy: adminName });
+    return true;
   };
 
   const requestPasswordReset = (email) => {
@@ -3815,6 +3888,7 @@ export const AppProvider = ({ children }) => {
         login,
         signup,
         logout,
+        kickUserSession,
         updateUserProfile,
         toggleTheme,
         approveUser,

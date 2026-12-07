@@ -17,7 +17,7 @@ import {
   UserCheck, Users, Plane, Calendar, 
   Plus, Check, X, ShieldAlert, Trash2, Settings, Activity, Key, Award, FileText, MessageSquare,
   LifeBuoy, Bell, AlertOctagon, Send, Lock, Eye, EyeOff, Clock, ClipboardList, Target, ExternalLink,
-  Copy, RefreshCw, Shield, CheckCircle2
+  Copy, RefreshCw, Shield, CheckCircle2, LogOut
 } from 'lucide-react';
 import { renderTextWithLinks, normalizeUrl } from '../utils/linkUtils';
 import { getTimezoneAbbr, parseDateTimeInTimezone, formatFlightForViewer, isLoaActive } from '../utils/timeUtils';
@@ -131,6 +131,8 @@ export default function AdminPanel() {
     failDetention,
     rescheduleDetention,
     setBehavioralCourseAccess,
+    onlineUsers = {},
+    kickUserSession,
     siteVersion,
     updateRequiredVersion
   } = useApp();
@@ -1451,10 +1453,46 @@ export default function AdminPanel() {
               <tbody>
                 {approvedUsers.filter(user => `${user.firstName} ${user.lastName} ${user.email}`.toLowerCase().includes(staffSearchQuery.toLowerCase())).map(user => {
                   const isSuspended = user.suspendedUntil && new Date(user.suspendedUntil).getTime() > Date.now();
+                  const lowerUserEmail = (user.email || '').toLowerCase().trim();
+                  const safeUserEmail = lowerUserEmail.replace(/\./g, ',');
+                  const presence = onlineUsers?.[safeUserEmail] || onlineUsers?.[lowerUserEmail];
+                  const isLoggedIn = Boolean(presence?.isOnline);
+                  const isIdleSession = isLoggedIn && presence?.state === 'idle';
+                  const canKickUser = isLoggedIn && lowerUserEmail !== (currentUser?.email || '').toLowerCase().trim() && canTakeAction(currentUser, user);
                   return (
                     <tr key={user.email} style={styles.trBody}>
                       <td style={styles.td}>
-                        <strong>{user.firstName} {user.lastName}</strong><br/>{user.email}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <strong>{user.firstName} {user.lastName}</strong>
+                          {isLoggedIn && (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '2px 7px',
+                                borderRadius: '999px',
+                                fontSize: '0.7rem',
+                                fontWeight: '700',
+                                background: isIdleSession ? 'rgba(245, 158, 11, 0.14)' : 'rgba(16, 185, 129, 0.14)',
+                                color: isIdleSession ? '#fbbf24' : '#34d399',
+                                border: `1px solid ${isIdleSession ? 'rgba(245, 158, 11, 0.35)' : 'rgba(16, 185, 129, 0.35)'}`,
+                              }}
+                              title={isIdleSession ? 'Logged in (Idle / Away)' : 'Currently Logged In'}
+                            >
+                              <span
+                                style={{
+                                  width: '6px',
+                                  height: '6px',
+                                  borderRadius: '50%',
+                                  background: isIdleSession ? '#fbbf24' : '#10b981',
+                                }}
+                              />
+                              {isIdleSession ? 'Idle' : 'Logged In'}
+                            </span>
+                          )}
+                        </div>
+                        {user.email}
                         {isSuspended && <div style={{color: '#ef4444', fontSize: '0.8rem', marginTop: '4px'}}>Suspended until: {new Date(user.suspendedUntil).toLocaleString()}</div>}
                       </td>
                       <td style={styles.td}>
@@ -1513,6 +1551,34 @@ export default function AdminPanel() {
                           {isSuspended && (
                             <button type="button" disabled={!canTakeAction(currentUser, user)} onClick={() => {unsuspendUser(user.email); displaySuccess('User unsuspended.');}} className="btn-success" style={{padding: '6px 10px', fontSize: '0.8rem', opacity: (!canTakeAction(currentUser, user)) ? 0.5 : 1}}>
                               Unsuspend
+                            </button>
+                          )}
+
+                          {canKickUser && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (window.confirm(`Kick ${user.firstName} ${user.lastName || ''} off the portal? They will be logged out immediately.`)) {
+                                  if (kickUserSession?.(user.email)) {
+                                    displaySuccess(`Kicked ${user.firstName} off the portal.`);
+                                  }
+                                }
+                              }}
+                              className="btn-secondary"
+                              title="Force logout this active session"
+                              style={{
+                                padding: '6px 10px',
+                                fontSize: '0.8rem',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                color: '#fb923c',
+                                borderColor: 'rgba(251, 146, 60, 0.4)',
+                                background: 'rgba(251, 146, 60, 0.12)',
+                              }}
+                            >
+                              <LogOut size={13} />
+                              Kick Off
                             </button>
                           )}
 
@@ -2233,7 +2299,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.14"
+                    placeholder="2.2.15"
                   />
                 </div>
                 <button
