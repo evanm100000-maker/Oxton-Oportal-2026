@@ -1832,8 +1832,14 @@ div[style*="tableWrapper"] table {
 
 .portal-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+}
+
+@media screen and (max-width: 900px) {
+  .portal-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .portal-kpi-card {
@@ -3014,6 +3020,81 @@ body.light-mode .rank-role-pill {
   background: rgba(109, 40, 217, 0.1);
   color: #5b21b6;
   border-color: rgba(109, 40, 217, 0.3);
+}
+
+.home-points-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.home-hero-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.home-next-flight-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
+}
+
+.home-next-flight-pill:hover {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(30, 41, 59, 0.85);
+  transform: translateY(-1px);
+}
+
+.home-medals-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid var(--color-border);
+}
+
+.home-card-chevron {
+  flex-shrink: 0;
+  opacity: 0.42;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.interactive-card:hover .home-card-chevron {
+  opacity: 0.95;
+  transform: translateX(3px);
+}
+
+body.light-mode .home-points-pill {
+  color: #0369a1;
+  background: rgba(14, 165, 233, 0.12);
+  border-color: rgba(14, 165, 233, 0.32);
+}
+
+body.light-mode .home-next-flight-pill {
+  background: #ffffff;
+  border-color: rgba(148, 163, 184, 0.45);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+body.light-mode .home-next-flight-pill:hover {
+  border-color: rgba(14, 165, 233, 0.65);
+  background: #f8fafc;
 }
 
 

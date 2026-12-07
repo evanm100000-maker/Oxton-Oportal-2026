@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Plane, ClipboardList, Calendar, FileText, 
+  Plane, ClipboardList, Calendar, FileText, ChevronRight,
   AlertTriangle, Slash, Settings, LogOut, ArrowLeft, User, Trophy, Medal, Award, MessageSquare, Eye,
   Activity, CheckSquare, LifeBuoy, BarChart2, Megaphone, Bell, BellOff, Battery, BatteryCharging, BatteryFull, BatteryMedium, BatteryLow, BatteryWarning, Clock,
   GraduationCap, Phone, ShieldCheck
@@ -327,23 +327,37 @@ export default function Dashboard() {
   );
   const unreadInfractions = myInfractions.filter(inf => inf && !reviewedInfractionIds.includes(inf.id));
   const upcomingSanctionsCount = React.useMemo(
-    () => myInfractions.filter(inf => (isScheduledSanctionType(inf.type) || inf.detentionStatus === 'Scheduled') && inf.detentionStatus !== 'Passed').length,
+    () => myInfractions.filter(inf =>
+      (isScheduledSanctionType(inf.type) || inf.detentionStatus === 'Scheduled') &&
+      inf.detentionStatus !== 'Passed' &&
+      inf.detentionStatus !== 'Failed' &&
+      !inf.courseCompleted &&
+      !inf.archived
+    ).length,
     [myInfractions]
   );
 
-  const upcomingFlightsCount = React.useMemo(() => {
+  const upcomingFlights = React.useMemo(() => {
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const cutoff = now.getTime() - 4 * 60 * 60 * 1000;
-    return (Array.isArray(flights) ? flights : []).filter(f => {
-      if (!f) return false;
-      const timing = formatFlightForViewer(f);
-      if (timing.utcDate) {
-        return timing.utcDate.getTime() >= cutoff;
-      }
-      return f.date >= todayStr;
-    }).length;
+    return (Array.isArray(flights) ? flights : [])
+      .map(f => (f ? { flight: f, timing: formatFlightForViewer(f) } : null))
+      .filter(item => {
+        if (!item) return false;
+        if (item.timing.utcDate) {
+          return item.timing.utcDate.getTime() >= cutoff;
+        }
+        return item.flight.date >= todayStr;
+      })
+      .sort((a, b) => {
+        const at = a.timing.utcDate ? a.timing.utcDate.getTime() : 0;
+        const bt = b.timing.utcDate ? b.timing.utcDate.getTime() : 0;
+        return at - bt;
+      });
   }, [flights]);
+  const upcomingFlightsCount = upcomingFlights.length;
+  const nextUpcomingFlight = upcomingFlights[0] || null;
 
   const myTasks = React.useMemo(
     () => (tasks || []).filter(t => t && t.assignedToEmail === currentUser?.email && t.status !== 'Completed'),
@@ -858,9 +872,19 @@ export default function Dashboard() {
               style={styles.homeContainer}
             >
             {/* Home Overview Banner & Quick Stats */}
-            <div className="portal-hero-bar" data-tour-id="tour-hero" style={{ marginTop: '14px' }}>
-              <div>
-                <h1 style={{ ...styles.greetingText, marginBottom: '4px' }}>
+            <div className="portal-hero-bar home-hero-card" data-tour-id="tour-hero" style={{ marginTop: '10px' }}>
+              <div style={{ minWidth: 0, flex: '1 1 320px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                  {(currentUser.customRole || currentUser.requestedRank || currentUser.department || currentUser.siteRole) && (
+                    <span className="badge rank-role-pill" style={{ fontSize: '0.72rem' }}>
+                      {currentUser.customRole || currentUser.requestedRank || currentUser.department || currentUser.siteRole}
+                    </span>
+                  )}
+                  <span className="home-points-pill">
+                    {Number(currentUser.points || 0)} pts
+                  </span>
+                </div>
+                <h1 style={{ ...styles.greetingText, margin: '0 0 4px 0' }}>
                   {(() => {
                     const hour = new Date().getHours();
                     if (hour >= 6 && hour < 12) return 'Morning';
@@ -869,19 +893,53 @@ export default function Dashboard() {
                     return 'Night';
                   })()}, {currentUser.firstName}!
                 </h1>
-                <p style={{ ...styles.greetingSub, marginTop: 0 }}>
+                <p style={{ ...styles.greetingSub, margin: 0 }}>
                   Check your flights, tasks, messages, and staff updates below.
                 </p>
               </div>
 
-              {(currentUser.goldMedals > 0 || currentUser.silverMedals > 0 || currentUser.bronzeMedals > 0) && (
-                <div style={{ display: 'flex', gap: '12px', background: 'rgba(148, 163, 184, 0.1)', padding: '10px 14px', borderRadius: '12px', border: '1px solid var(--color-border)', alignItems: 'center' }}>
-                  <span style={{ color: 'var(--color-text-muted)', fontSize: '0.82rem', fontWeight: '600' }}>Medals</span>
-                  {currentUser.goldMedals > 0 && <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Trophy size={15}/> {currentUser.goldMedals}</span>}
-                  {currentUser.silverMedals > 0 && <span style={{ color: '#9ca3af', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Medal size={15}/> {currentUser.silverMedals}</span>}
-                  {currentUser.bronzeMedals > 0 && <span style={{ color: '#b45309', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Award size={15}/> {currentUser.bronzeMedals}</span>}
-                </div>
-              )}
+              <div className="home-hero-right">
+                {nextUpcomingFlight ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('allocation')}
+                    className="home-next-flight-pill"
+                    title="Jump to Allocation Requests"
+                  >
+                    <Plane size={15} color="#38bdf8" style={{ flexShrink: 0 }} />
+                    <div style={{ textAlign: 'left', minWidth: 0 }}>
+                      <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        Next Flight
+                      </div>
+                      <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--color-text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {nextUpcomingFlight.flight.flightCode} &bull; {nextUpcomingFlight.timing.time} {nextUpcomingFlight.timing.timezone}
+                      </div>
+                    </div>
+                    <ChevronRight size={15} color="var(--color-text-muted)" style={{ flexShrink: 0 }} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('allocation')}
+                    className="home-next-flight-pill"
+                  >
+                    <Plane size={15} color="#94a3b8" style={{ flexShrink: 0 }} />
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
+                      No upcoming flights
+                    </span>
+                    <ChevronRight size={14} color="var(--color-text-muted)" />
+                  </button>
+                )}
+
+                {(currentUser.goldMedals > 0 || currentUser.silverMedals > 0 || currentUser.bronzeMedals > 0) && (
+                  <div className="home-medals-pill">
+                    <span style={{ color: 'var(--color-text-muted)', fontSize: '0.78rem', fontWeight: '600' }}>Medals</span>
+                    {currentUser.goldMedals > 0 && <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Trophy size={15}/> {currentUser.goldMedals}</span>}
+                    {currentUser.silverMedals > 0 && <span style={{ color: '#9ca3af', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Medal size={15}/> {currentUser.silverMedals}</span>}
+                    {currentUser.bronzeMedals > 0 && <span style={{ color: '#b45309', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Award size={15}/> {currentUser.bronzeMedals}</span>}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="portal-kpi-grid">
@@ -1018,10 +1076,12 @@ export default function Dashboard() {
                                 }}>
                                   {item.title}
                                 </h3>
-                                {isPageDisabled && (
-                                  <span style={{ fontSize: '0.68rem', color: '#ef4444', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.25)', padding: '2px 6px', borderRadius: '4px', fontWeight: '700', textTransform: 'uppercase' }}>
+                                {isPageDisabled ? (
+                                  <span style={{ fontSize: '0.68rem', color: '#ef4444', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.25)', padding: '2px 6px', borderRadius: '4px', fontWeight: '700', textTransform: 'uppercase', flexShrink: 0 }}>
                                     Disabled
                                   </span>
+                                ) : (
+                                  <ChevronRight size={16} color="var(--color-text-muted)" className="home-card-chevron" />
                                 )}
                               </div>
                               <p style={styles.cardDescription}>{item.description}</p>
@@ -1235,7 +1295,8 @@ const styles = {
     padding: '0 12px',
     borderRadius: '10px',
     fontSize: '0.84rem',
-    maxWidth: '280px',
+    maxWidth: '460px',
+    minWidth: 0,
   },
   profileText: {
     fontWeight: '600',
@@ -1319,31 +1380,32 @@ const styles = {
   homeContainer: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '32px',
+    gap: '20px',
   },
   greetingHeader: {
     marginTop: '24px',
   },
   greetingText: {
-    fontSize: '1.95rem',
+    fontSize: '1.85rem',
     fontWeight: '800',
     color: 'var(--color-text-main)',
     letterSpacing: '-0.5px',
+    lineHeight: 1.15,
   },
   greetingSub: {
-    fontSize: '0.96rem',
+    fontSize: '0.92rem',
     color: 'var(--color-text-muted)',
     marginTop: '4px',
   },
   groupSectionsWrapper: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '40px',
+    gap: '26px',
   },
   groupSection: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '16px',
+    gap: '14px',
   },
   groupHeader: {
     display: 'flex',
@@ -1378,42 +1440,42 @@ const styles = {
     gap: '10px',
   },
   groupTitle: {
-    fontSize: '1.25rem',
+    fontSize: '1.15rem',
     fontWeight: '700',
     color: 'var(--color-text-main)',
     margin: 0,
     letterSpacing: '-0.3px',
   },
   groupCountBadge: {
-    fontSize: '0.75rem',
+    fontSize: '0.72rem',
     fontWeight: '700',
     padding: '2px 8px',
-    borderRadius: '12px',
-    background: 'var(--color-border)',
+    borderRadius: '999px',
+    background: 'rgba(148, 163, 184, 0.14)',
     color: 'var(--color-text-muted)',
     border: '1px solid var(--color-border)',
   },
   groupDescription: {
-    fontSize: '0.85rem',
+    fontSize: '0.82rem',
     color: 'var(--color-text-muted)',
     margin: 0,
   },
   cardGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(265px, 1fr))',
-    gap: '16px',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+    gap: '14px',
   },
   menuCard: {
-    padding: '24px',
+    padding: '18px 20px',
     cursor: 'pointer',
     display: 'flex',
-    alignItems: 'flex-start',
-    gap: '18px',
-    borderRadius: '16px',
+    alignItems: 'center',
+    gap: '15px',
+    borderRadius: '15px',
   },
   cardIconWrapper: {
-    width: '48px',
-    height: '48px',
+    width: '46px',
+    height: '46px',
     borderRadius: '12px',
     display: 'flex',
     alignItems: 'center',
@@ -1423,17 +1485,22 @@ const styles = {
   cardInfo: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '6px',
+    gap: '4px',
+    flex: 1,
+    minWidth: 0,
   },
   cardTitle: {
-    fontSize: '1.15rem',
+    margin: 0,
+    fontSize: '1.04rem',
     fontWeight: '700',
     color: 'var(--color-text-main)',
+    lineHeight: 1.25,
   },
   cardDescription: {
-    fontSize: '0.85rem',
+    margin: 0,
+    fontSize: '0.82rem',
     color: 'var(--color-text-muted)',
-    lineHeight: '1.4',
+    lineHeight: '1.38',
   },
   backBar: {
     display: 'flex',
@@ -1468,7 +1535,7 @@ const styles = {
     top: '-6px',
     right: '-6px',
     background: '#ef4444',
-    color: 'var(--color-text-main)',
+    color: '#ffffff',
     fontSize: '0.7rem',
     fontWeight: '800',
     padding: '2px 6px',
