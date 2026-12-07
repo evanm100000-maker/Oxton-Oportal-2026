@@ -14,17 +14,11 @@ const LOCKOUT_MS = 5 * 60 * 1000; // 5 minutes
 const POLICIES_URL = 'https://luma-airways-policies.vercel.app/';
 
 const RANK_OPTIONS = [
-  'Trainee Staff',
-  'Junior Staff',
-  'Staff',
-  'Senior Staff',
-  'Cabin Crew',
-  'Flight Operations',
   'Ground Crew',
-  'Security',
-  'Customer Service',
-  'Flight Deck / Pilot',
-  'Other / Custom Rank',
+  'Cabin Crew',
+  'Flight Deck',
+  'Safety and Security',
+  'Other',
 ];
 
 function getLockout(targetEmail) {
@@ -125,12 +119,12 @@ export default function LoginScreen({ onBack, initialChangePasswordEmail = null 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [robloxUsername, setRobloxUsername] = useState('');
-  const [selectedRankOption, setSelectedRankOption] = useState('Staff');
+  const [selectedRankOption, setSelectedRankOption] = useState('Ground Crew');
   const [customRankInput, setCustomRankInput] = useState('');
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
 
-  const chosenRank = selectedRankOption === 'Other / Custom Rank'
-    ? (customRankInput.trim() || 'Staff')
+  const chosenRank = selectedRankOption === 'Other'
+    ? (customRankInput.trim() || 'Other')
     : selectedRankOption;
 
   // Live check if pending user got approved in Firebase while on confirmation screen
@@ -195,7 +189,7 @@ export default function LoginScreen({ onBack, initialChangePasswordEmail = null 
         setError('Please enter your Roblox username.');
         return;
       }
-      if (selectedRankOption === 'Other / Custom Rank' && !customRankInput.trim()) {
+      if (selectedRankOption === 'Other' && !customRankInput.trim()) {
         setError('Please enter your rank.');
         return;
       }
@@ -741,7 +735,7 @@ export default function LoginScreen({ onBack, initialChangePasswordEmail = null 
                           </div>
                         </div>
 
-                        {selectedRankOption === 'Other / Custom Rank' && (
+                        {selectedRankOption === 'Other' && (
                           <div style={styles.inputWrapper}>
                             <label style={styles.label}>Enter Your Rank *</label>
                             <div style={styles.inputInnerWrapper}>
