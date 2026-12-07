@@ -564,20 +564,21 @@ export default function Honors() {
         createPortal(
           <div style={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) setSelectedBadge(null); }}>
             <div className="glass-panel" style={styles.modalCard}>
-              <button type="button" onClick={() => setSelectedBadge(null)} style={styles.modalCloseBtn} aria-label="Close">
-                <X size={20} />
-              </button>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={styles.modalCategoryPill}>{selectedBadge.category}</span>
+                <button type="button" onClick={() => setSelectedBadge(null)} style={styles.modalCloseBtn} aria-label="Close">
+                  <X size={18} />
+                </button>
+              </div>
 
               <div style={styles.modalShowcaseSquare}>
                 <HonorBadgeIcon
                   badge={selectedBadge}
-                  size={138}
-                  muted={!awardedBadgeIds.has(selectedBadge.id) && false}
+                  size={132}
                 />
               </div>
 
               <div style={styles.modalBadgeTextBlock}>
-                <span style={styles.modalCategoryPill}>{selectedBadge.category}</span>
                 <h3 style={styles.modalBadgeTitle}>{selectedBadge.name}</h3>
                 <p style={styles.modalBadgeItalic}>{selectedBadge.shortDesc}</p>
                 <p style={styles.modalBadgeFull}>{selectedBadge.description}</p>
@@ -625,7 +626,7 @@ export default function Honors() {
                       {feedback.text}
                     </div>
                   )}
-                  <button type="submit" className="btn-primary" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                  <button type="submit" className="btn-primary" style={{ borderRadius: '10px', padding: '11px 18px', width: '100%' }}>
                     <Send size={15} /> Request Badge
                   </button>
                 </form>
@@ -853,9 +854,10 @@ const styles = {
   },
   catalogHexBox: {
     width: '100%',
-    aspectRatio: '1 / 0.92',
+    aspectRatio: '1 / 0.85',
     borderRadius: '12px',
-    background: 'rgba(248, 250, 252, 0.95)',
+    background: 'rgba(148, 163, 184, 0.08)',
+    border: '1px solid var(--color-border)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -906,15 +908,12 @@ const styles = {
     overflowY: 'auto',
   },
   modalCloseBtn: {
-    position: 'absolute',
-    top: '14px',
-    right: '14px',
     background: 'rgba(148, 163, 184, 0.14)',
-    border: 'none',
+    border: '1px solid var(--color-border)',
     borderRadius: '8px',
     width: '32px',
     height: '32px',
-    display: 'flex',
+    display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
     color: 'var(--color-text-main)',
@@ -922,9 +921,10 @@ const styles = {
   },
   modalShowcaseSquare: {
     width: '100%',
-    padding: '26px',
+    padding: '20px',
     borderRadius: '14px',
-    background: 'rgba(248, 250, 252, 0.96)',
+    background: 'rgba(148, 163, 184, 0.08)',
+    border: '1px solid var(--color-border)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
