@@ -12,6 +12,7 @@ import {
 import { CURRENT_APP_VERSION, normalizeVersion } from '../utils/versionUtils';
 import { playNotificationSound, isDndActive, setDndActive } from '../utils/notificationSound';
 import { normalizeAppealStatus } from '../utils/appealUtils';
+import { getBadgeById } from '../utils/honorsData';
 const AppContext = createContext();
 
 const SUPER_ADMIN_EMAIL = 'evanm.100000@gmail.com';
@@ -25,7 +26,7 @@ const INITIAL_SUPER_ADMIN = {
   approved: true,
   createdAt: '1952-06-10T12:00:00Z',
   profilePicture: '',
-  points: 0,
+  honors: [],
   customRole: 'Chairman',
   suspendedUntil: null,
   siteRole: 'Owner',
@@ -44,7 +45,7 @@ const initialUsers = [
     approved: true,
     createdAt: '2026-06-11T09:00:00Z',
     profilePicture: '',
-    points: 10,
+    honors: [],
     customRole: 'Head of Security',
     suspendedUntil: null,
     siteRole: 'Admin',
@@ -59,7 +60,7 @@ const initialUsers = [
     approved: true,
     createdAt: '2026-06-12T14:30:00Z',
     profilePicture: '',
-    points: 5,
+    honors: [],
     customRole: 'Senior Staff',
     suspendedUntil: null,
     siteRole: 'Staff',
@@ -74,7 +75,7 @@ const initialUsers = [
     approved: false,
     createdAt: '2026-06-15T10:15:00Z',
     profilePicture: '',
-    points: 0,
+    honors: [],
     customRole: '',
     suspendedUntil: null,
     siteRole: 'Staff',
@@ -156,6 +157,7 @@ const initialPageConfig = {
   staffChat: true,
   ollo: true,
   allStaff: true,
+  honors: true,
   leaderboard: true,
   performance: true,
   tasks: true,
@@ -479,7 +481,7 @@ export const AppProvider = ({ children }) => {
   const [homeworkConfig, setHomeworkConfig] = useFirebaseObject('homeworkConfig', initialHomeworkConfig);
 
   const [informalSanctions, setInformalSanctions, , setInformalSanctionsLocal] = useFirebaseArray('informalSanctions', EMPTY_ARRAY, isLoggedIn, 50);
-  const [pointLogs, setPointLogs, , setPointLogsLocal] = useFirebaseArray('pointLogs', EMPTY_ARRAY, isAdmin, 100);
+  const [honorRequests, setHonorRequests, , setHonorRequestsLocal] = useFirebaseArray('honorRequests', EMPTY_ARRAY, isLoggedIn, 120);
   const [events, setEvents] = useFirebaseArray('events', initialEvents, isLoggedIn, 50);
   const [unavailableDates, setUnavailableDates] = useFirebaseArray('unavailableDates', initialUnavailableDates, isLoggedIn, 100);
   const [meetings, setMeetings] = useFirebaseArray('meetings', initialMeetings, isLoggedIn, 50);
@@ -1584,22 +1586,6 @@ export const AppProvider = ({ children }) => {
     });
   };
 
-  const logPointsAction = (staffEmail, amountDelta, reason) => {
-    if (amountDelta === 0) return;
-    const adminEmail = currentUser?.email || 'System';
-    const newLog = {
-      id: makeId('ptlog'),
-      staffEmail,
-      amount: amountDelta,
-      reason,
-      adminEmail,
-      timestamp: new Date().toISOString()
-    };
-    const db = getDatabase(firebaseApp);
-    update(ref(db, 'pointLogs'), { [newLog.id]: newLog }).catch(err => console.error('Failed to log points in Firebase:', err));
-    setPointLogsLocal(prev => [newLog, ...(prev || [])]);
-  };
-
   const login = (email, password, rememberMe = false) => {
     return new Promise((resolve, reject) => {
       setTimeout(() => {
@@ -1704,7 +1690,7 @@ export const AppProvider = ({ children }) => {
           role: isPassenger ? 'passenger' : (userData.role || 'staff'),
           createdAt: new Date().toISOString(),
           profilePicture: '',
-          points: 0,
+          honors: [],
           customRole: isPassenger ? '' : chosenRank,
           suspendedUntil: null,
           siteRole: isPassenger ? 'Passenger' : 'Staff',
@@ -1980,26 +1966,15 @@ export const AppProvider = ({ children }) => {
     logAction('user_removed', `Removed staff member ${email}`, { email });
   };
 
-  const addPoints = (email, amount, reason) => {
-    patchUserFields(email, u => ({ points: Number(u.points || 0) + amount }));
-    logPointsAction(email, amount, reason || 'Manual adjustment');
-    logAction('points_added', `Added ${amount} points to ${email}`, { email, amount, reason });
-    if (amount > 0) {
-      sendNotificationToUser(email, 'Points Rewarded!', `You were awarded ${amount} points. Reason: ${reason || 'Staff reward'}`, 'points', 'points');
-    }
-  };
-
   const suspendUser = (email, hours, reason) => {
     const targetUser = users.find(u => u.email === email);
     if (!canTakeAction(currentUser, targetUser)) return;
 
     const suspendedUntil = new Date(Date.now() + hours * 3600000).toISOString();
-    patchUserFields(email, u => ({
+    patchUserFields(email, {
       suspendedUntil,
-      suspendedReason: reason,
-      points: Number(u.points || 0) - 12
-    }));
-    logPointsAction(email, -12, 'Account Suspended');
+      suspendedReason: reason
+    });
     logAction('user_suspended', `Suspended ${email} for ${hours} hours. Reason: ${reason}`, { email, hours, reason, suspendedUntil });
     
     addInfraction({
@@ -2028,8 +2003,6 @@ export const AppProvider = ({ children }) => {
     const cleanSanction = JSON.parse(JSON.stringify(newSanction));
     update(ref(db, 'informalSanctions'), { [newSanction.id]: cleanSanction }).catch(err => console.error('Failed to save informal sanction to Firebase:', err));
     setInformalSanctionsLocal(prev => [newSanction, ...(prev || []).filter(s => s.id !== newSanction.id)]);
-    patchUserFields(staffEmail, u => ({ points: Number(u.points || 0) - 2 }));
-    logPointsAction(staffEmail, -2, `Informal Sanction: ${reason}`);
     logAction('informal_sanction_added', `Issued informal sanction to ${staffEmail}`, { staffEmail, reason });
     return true;
   };
@@ -2038,9 +2011,8 @@ export const AppProvider = ({ children }) => {
     if (!staffEmail) return;
     const isOnLoa = isUserOnActiveLoa(staffEmail, loaRequests);
     if (!isOnLoa) {
-      patchUserFields(staffEmail, u => ({ points: Number(u.points || 0) - 2 }));
-      logPointsAction(staffEmail, -2, 'Missed Flight');
       logAction('missed_flight_logged', `Logged missed flight for ${staffEmail}`, { staffEmail });
+      sendNotificationToUser(staffEmail, 'Missed Flight Logged', 'An unexcused missed flight has been logged on your staff record.', 'warning');
     }
   };
 
@@ -2403,18 +2375,6 @@ export const AppProvider = ({ children }) => {
     
     if (logToApprove) {
       logAction('flight_log_approved', `Approved flight log for ${logToApprove.flightCode}`, { logId });
-      
-      const submitterUser = users.find(u => u.email === logToApprove.submitterEmail);
-      const copilotUser = users.find(u => u.robloxUsername === logToApprove.coPilot);
-      
-      if (submitterUser) {
-        setUsers(prev => prev.map(u => u.email === submitterUser.email ? { ...u, points: Number(u.points || 0) + 7 } : u));
-        logPointsAction(submitterUser.email, 7, `Flight Log Approved: ${logToApprove.flightCode}`);
-      }
-      if (copilotUser && copilotUser.email !== logToApprove.submitterEmail) {
-        setUsers(prev => prev.map(u => u.email === copilotUser.email ? { ...u, points: Number(u.points || 0) + 7 } : u));
-        logPointsAction(copilotUser.email, 7, `Flight Log Approved (Co-Pilot): ${logToApprove.flightCode}`);
-      }
     }
   };
 
@@ -2574,11 +2534,6 @@ export const AppProvider = ({ children }) => {
 
   const updateReportStatus = (reportId, status) => {
     const db = getDatabase(firebaseApp);
-    const rep = (reports || []).find(r => r.id === reportId || r._firebaseKey === reportId);
-    if (rep && status === 'Actioned' && rep.status !== 'Actioned') {
-       setUsers(prev => prev.map(u => u.email === rep.reporterEmail ? { ...u, points: Number(u.points || 0) + 2 } : u));
-       logPointsAction(rep.reporterEmail, 2, 'Report Actioned');
-    }
     const updates = { status, updatedAt: new Date().toISOString() };
     update(ref(db, `reports/${reportId}`), updates).catch(err => console.error('Failed to update report status in Firebase:', err));
     setReports(prev => (prev || []).map(r => 
@@ -2749,20 +2704,17 @@ export const AppProvider = ({ children }) => {
         attendedFlights.unshift(entry);
       }
 
-      let updatedPoints = Number(u.points || 0);
       let updatedQuota = Number(u.quotaFlights || 0);
       let updatedCompleted = Number(u.completedFlightsCount || 0);
 
       if (mark === 'Present' || mark === 'Late') {
         if (!wasAlreadyCredited) {
-          updatedPoints += 7;
           updatedQuota += 1;
           updatedCompleted += 1;
-          logPointsAction(u.email, 7, `Flight Attendance Verified (${mark}): ${targetFlight.flightCode}`);
           sendNotificationToUser(
             u.email, 
             `Flight Verified: ${mark}`, 
-            `You were marked ${mark} on flight ${targetFlight.flightCode}. 7 points & flight log credited!`, 
+            `You were marked ${mark} on flight ${targetFlight.flightCode}. Flight quota & log credited!`, 
             mark === 'Present' ? 'success' : 'warning'
           );
         }
@@ -2772,7 +2724,6 @@ export const AppProvider = ({ children }) => {
 
       return {
         ...u,
-        points: updatedPoints,
         quotaFlights: updatedQuota,
         completedFlightsCount: updatedCompleted,
         attendedFlights
@@ -2957,12 +2908,9 @@ export const AppProvider = ({ children }) => {
         lastInfractionDate: nowIso
       });
     } else if (!infData.skipUserSuspension) {
-      const deduction = isBehavioralCourse ? 15 : type.startsWith('C4') ? 10 : (type.startsWith('C3') ? 5 : 2);
-      patchUserFields(normalizedTarget, u => ({
-        points: Number(u.points || 0) - deduction,
+      patchUserFields(normalizedTarget, {
         lastInfractionDate: nowIso
-      }));
-      logPointsAction(staffUser?.email || staffEmail, -deduction, `Sanction ${type}: ${mainMessage}`);
+      });
     }
     
     logAction('infraction_added', `Issued ${type} to ${staffEmail}`, { staffEmail, mainMessage, type });
@@ -3063,12 +3011,9 @@ export const AppProvider = ({ children }) => {
         return [escalatedInfraction, ...updated];
       });
 
-      // Deduct staff points for C4 escalation
-      patchUserFields(target.staffEmail, u => ({
-        points: Number(u.points || 0) - 10,
+      patchUserFields(target.staffEmail, {
         lastInfractionDate: nowIso
-      }));
-      logPointsAction(target.staffEmail, -10, `Escalation to C4B - 40m Detention (Failed C4A)`);
+      });
       logAction('detention_escalated', `Detention escalated to C4B for ${target.staffEmail}`, { targetId: infractionId });
 
       return {
@@ -3183,19 +3128,6 @@ export const AppProvider = ({ children }) => {
     const db = getDatabase(firebaseApp);
     remove(ref(db, `informalSanctions/${sancId}`)).catch(err => console.error('Failed to delete informal sanction in Firebase:', err));
     setInformalSanctionsLocal(prev => (prev || []).filter(s => s.id !== sancId && s._firebaseKey !== sancId));
-
-    let shouldReturnPoints = false;
-    const sancDate = new Date(sanction.timestamp);
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    if (sancDate >= sevenDaysAgo) {
-      shouldReturnPoints = true;
-    }
-
-    if (shouldReturnPoints) {
-      patchUserFields(sanction.staffEmail, u => ({ points: Number(u.points || 0) + 2 }));
-      logPointsAction(sanction.staffEmail, 2, 'Informal Sanction Cancelled');
-    }
 
     logAction('informal_sanction_deleted', `Removed informal sanction ${sancId}`, { sancId });
   };
@@ -3581,28 +3513,17 @@ export const AppProvider = ({ children }) => {
   };
 
   const updateTaskStatus = (taskId, status) => {
-    let taskAssignedTo = null;
-    let isCompleted = status === 'Completed';
+    const isCompleted = status === 'Completed';
     const db = getDatabase(firebaseApp);
     const updates = { status, completedAt: isCompleted ? new Date().toISOString() : null, updatedAt: new Date().toISOString() };
     update(ref(db, `tasks/${taskId}`), updates).catch(err => console.error('Failed to update task in Firebase:', err));
 
     setTasks(prev => (prev || []).map(t => {
       if (t.id === taskId || t._firebaseKey === taskId) {
-        taskAssignedTo = t.assignedToEmail;
         return { ...t, ...updates };
       }
       return t;
     }));
-
-    if (isCompleted && taskAssignedTo) {
-      setUsers(prev => (prev || []).map(u => 
-        u.email === taskAssignedTo 
-          ? { ...u, points: Number(u.points || 0) + 3 } 
-          : u
-      ));
-      logPointsAction(taskAssignedTo, 3, 'Completed a Task');
-    }
   };
 
   const deleteTask = (taskId) => {
@@ -3941,17 +3862,196 @@ export const AppProvider = ({ children }) => {
     setStaffNotes(prev => (prev || []).filter(n => n.id !== noteId && n._firebaseKey !== noteId));
   };
 
-  const awardMedal = (staffEmail, medalType) => {
-    if (staffEmail === currentUser.email) return; 
-    setUsers(prev => prev.map(u => {
-      if (u.email === staffEmail) {
-        if (medalType === 'gold') return { ...u, goldMedals: (u.goldMedals || 0) + 1, sotwWins: (u.sotwWins || 0) + 1 };
-        if (medalType === 'silver') return { ...u, silverMedals: (u.silverMedals || 0) + 1 };
-        if (medalType === 'bronze') return { ...u, bronzeMedals: (u.bronzeMedals || 0) + 1 };
-      }
-      return u;
+  const awardHonorBadge = (staffEmail, badgeId, note = '') => {
+    const badge = getBadgeById(badgeId);
+    const normEmail = (staffEmail || '').toLowerCase().trim();
+    if (!badge || !normEmail || !currentUser?.isAdmin) return false;
+    const targetUser = (users || []).find(u => (u.email || '').toLowerCase().trim() === normEmail);
+    if (!targetUser) return false;
+
+    const existing = Array.isArray(targetUser.honors) ? targetUser.honors : [];
+    if (existing.some(h => (typeof h === 'string' ? h : h?.badgeId) === badgeId)) {
+      return false;
+    }
+
+    const nowIso = new Date().toISOString();
+    const newEntry = {
+      badgeId,
+      awardedAt: nowIso,
+      awardedByEmail: currentUser.email,
+      awardedByName: `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.email,
+      note: (note || '').trim(),
+    };
+
+    patchUserFields(normEmail, u => {
+      const curHonors = Array.isArray(u.honors) ? u.honors : [];
+      if (curHonors.some(h => (typeof h === 'string' ? h : h?.badgeId) === badgeId)) return {};
+      return { honors: [newEntry, ...curHonors] };
+    });
+
+    sendNotificationToUser(
+      targetUser.email,
+      `Honor Awarded: ${badge.name}!`,
+      `You have been awarded the "${badge.name}" badge${note?.trim() ? `: ${note.trim()}` : '.'}`,
+      'success',
+      'general'
+    );
+    logAction('honor_awarded', `Awarded Honor "${badge.name}" to ${targetUser.email}`, { staffEmail: targetUser.email, badgeId, note });
+    return true;
+  };
+
+  const revokeHonorBadge = (staffEmail, badgeId) => {
+    const normEmail = (staffEmail || '').toLowerCase().trim();
+    if (!normEmail || !badgeId || !currentUser?.isAdmin) return false;
+    const badge = getBadgeById(badgeId);
+    patchUserFields(normEmail, u => ({
+      honors: (Array.isArray(u.honors) ? u.honors : []).filter(h => (typeof h === 'string' ? h : h?.badgeId) !== badgeId),
     }));
-    logAction('medal_awarded', `Awarded ${medalType} medal to ${staffEmail}`, { staffEmail, medalType });
+    logAction('honor_revoked', `Revoked Honor "${badge?.name || badgeId}" from ${normEmail}`, { staffEmail: normEmail, badgeId });
+    return true;
+  };
+
+  const requestHonorBadge = (badgeId, reason = '') => {
+    const badge = getBadgeById(badgeId);
+    const normEmail = (currentUser?.email || '').toLowerCase().trim();
+    if (!badge || !normEmail) return { ok: false, error: 'Invalid badge or user session.' };
+
+    const myHonors = Array.isArray(currentUser.honors) ? currentUser.honors : [];
+    if (myHonors.some(h => (typeof h === 'string' ? h : h?.badgeId) === badgeId)) {
+      return { ok: false, error: 'You have already earned this badge.' };
+    }
+
+    const alreadyPending = (honorRequests || []).some(
+      r => (r.staffEmail || '').toLowerCase().trim() === normEmail && r.badgeId === badgeId && r.status === 'Pending'
+    );
+    if (alreadyPending) {
+      return { ok: false, error: 'You already have a pending request for this badge.' };
+    }
+
+    const id = makeId('hreq');
+    const nowIso = new Date().toISOString();
+    const staffName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.email;
+    const newRequest = {
+      id,
+      staffEmail: currentUser.email,
+      staffName,
+      badgeId,
+      badgeName: badge.name,
+      reason: (reason || '').trim() || `Requesting the ${badge.name} badge.`,
+      status: 'Pending',
+      createdAt: nowIso,
+      reviewedByEmail: null,
+      reviewedByName: null,
+      reviewNote: '',
+      reviewedAt: null,
+    };
+
+    const db = getDatabase(firebaseApp);
+    const cleanReq = JSON.parse(JSON.stringify(newRequest));
+    update(ref(db, 'honorRequests'), { [id]: cleanReq }).catch(err => console.error('Failed to save honor request:', err));
+    setHonorRequestsLocal(prev => [newRequest, ...(prev || []).filter(r => r.id !== id)]);
+
+    (users || []).filter(u => u.isAdmin || u.siteRole === 'Admin' || u.siteRole === 'Owner').forEach(admin => {
+      if (admin.email && admin.email.toLowerCase().trim() !== normEmail) {
+        sendNotificationToUser(
+          admin.email,
+          `Honor Request: ${badge.name}`,
+          `${staffName} requested the "${badge.name}" badge.`,
+          'info',
+          'general'
+        );
+      }
+    });
+    logAction('honor_requested', `Requested Honor "${badge.name}"`, { badgeId, staffEmail: currentUser.email });
+    return { ok: true, id };
+  };
+
+  const approveHonorRequest = (requestId, reviewNote = '') => {
+    const req = (honorRequests || []).find(r => r.id === requestId || r._firebaseKey === requestId);
+    if (!req || !currentUser?.isAdmin) return false;
+    const badge = getBadgeById(req.badgeId);
+    const nowIso = new Date().toISOString();
+    const adminName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.email;
+
+    const updates = {
+      status: 'Approved',
+      reviewedByEmail: currentUser.email,
+      reviewedByName: adminName,
+      reviewNote: (reviewNote || '').trim(),
+      reviewedAt: nowIso,
+    };
+    const db = getDatabase(firebaseApp);
+    update(ref(db, `honorRequests/${req._firebaseKey || req.id}`), updates).catch(err => console.error('Failed to approve honor request:', err));
+    setHonorRequestsLocal(prev => (prev || []).map(r => (r.id === req.id ? { ...r, ...updates } : r)));
+
+    awardHonorBadge(req.staffEmail, req.badgeId, reviewNote || req.reason);
+    logAction('honor_request_approved', `Approved honor request "${badge?.name || req.badgeId}" for ${req.staffEmail}`, { requestId });
+    return true;
+  };
+
+  const declineHonorRequest = (requestId, reviewNote = '') => {
+    const req = (honorRequests || []).find(r => r.id === requestId || r._firebaseKey === requestId);
+    if (!req || !currentUser?.isAdmin) return false;
+    const badge = getBadgeById(req.badgeId);
+    const nowIso = new Date().toISOString();
+    const adminName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.email;
+
+    const updates = {
+      status: 'Declined',
+      reviewedByEmail: currentUser.email,
+      reviewedByName: adminName,
+      reviewNote: (reviewNote || '').trim(),
+      reviewedAt: nowIso,
+    };
+    const db = getDatabase(firebaseApp);
+    update(ref(db, `honorRequests/${req._firebaseKey || req.id}`), updates).catch(err => console.error('Failed to decline honor request:', err));
+    setHonorRequestsLocal(prev => (prev || []).map(r => (r.id === req.id ? { ...r, ...updates } : r)));
+
+    sendNotificationToUser(
+      req.staffEmail,
+      `Honor Request Declined: ${badge?.name || req.badgeId}`,
+      reviewNote?.trim() ? `Reason: ${reviewNote.trim()}` : 'Your honor badge request was declined by administration.',
+      'warning',
+      'general'
+    );
+    logAction('honor_request_declined', `Declined honor request "${badge?.name || req.badgeId}" for ${req.staffEmail}`, { requestId });
+    return true;
+  };
+
+  const withdrawHonorRequest = (requestId) => {
+    const req = (honorRequests || []).find(r => r.id === requestId || r._firebaseKey === requestId);
+    if (!req) return false;
+    const db = getDatabase(firebaseApp);
+    remove(ref(db, `honorRequests/${req._firebaseKey || req.id}`)).catch(err => console.error('Failed to withdraw honor request:', err));
+    setHonorRequestsLocal(prev => (prev || []).filter(r => r.id !== req.id && r._firebaseKey !== req._firebaseKey));
+    return true;
+  };
+
+  const submitStaffReport = (targetUser, { category = 'Misconduct', severity = 'Medium', description = '' } = {}) => {
+    if (!targetUser || !description.trim() || !currentUser) return null;
+    const targetName = `${targetUser.firstName || ''} ${targetUser.lastName || ''}`.trim() || targetUser.robloxUsername || targetUser.email;
+    const title = `Staff Report: ${targetName} (${category} • ${severity})`;
+    const body = [
+      `Reported Staff Member: ${targetName} (@${targetUser.robloxUsername || 'N/A'}) [${targetUser.email}]`,
+      `Category: ${category}`,
+      `Severity: ${severity}`,
+      `Reported By: ${currentUser.firstName} ${currentUser.lastName || ''} (@${currentUser.robloxUsername || 'N/A'})`,
+      '',
+      'Details:',
+      description.trim(),
+    ].join('\n');
+    const ticketId = createTicket({
+      title,
+      description: body,
+      authorType: 'Staff Report',
+    });
+    logAction('staff_report_submitted', `Reported staff member ${targetUser.email} (${category} / ${severity})`, {
+      targetEmail: targetUser.email,
+      category,
+      severity,
+      ticketId,
+    });
+    return ticketId;
   };
 
   useEffect(() => {
@@ -4013,7 +4113,14 @@ export const AppProvider = ({ children }) => {
         leaveGroupChat,
         deleteGroupChat,
         siteVersion, setSiteVersion,
-        pointLogs, setPointLogs,
+        honorRequests,
+        requestHonorBadge,
+        approveHonorRequest,
+        declineHonorRequest,
+        withdrawHonorRequest,
+        awardHonorBadge,
+        revokeHonorBadge,
+        submitStaffReport,
         theme,
         showClockBattery,
         setShowClockBattery,
@@ -4039,7 +4146,6 @@ export const AppProvider = ({ children }) => {
         completeOlloTour,
         rejectUser,
         removeUser,
-        addPoints,
         changeSiteRole,
         setCustomRole,
         suspendUser,
@@ -4094,7 +4200,6 @@ export const AppProvider = ({ children }) => {
         addTicketComment,
         addStaffNote,
         deleteStaffNote,
-        awardMedal,
         chatMessages: visibleChatMessages,
         addChatMessage,
         deleteChatMessage,
@@ -4197,6 +4302,8 @@ export const AppProvider = ({ children }) => {
             if (key === 'flight_quotas') updated.flightQuotas = value;
             if (key === 'homework') updated.homwork = value;
             if (key === 'homwork') updated.homework = value;
+            if (key === 'honors') updated.leaderboard = value;
+            if (key === 'leaderboard') updated.honors = value;
             return updated;
           });
           logAction('page_config_updated', `Updated page config: ${key} to ${value}`);

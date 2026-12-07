@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ShieldAlert, X } from 'lucide-react';
 import { canTakeAction } from '../context/AppContext';
@@ -22,8 +22,9 @@ const LogConsequenceModal = React.memo(function LogConsequenceModal({
   currentUser,
   infractions = [],
   onSubmitConsequence,
+  initialStaffEmail = '',
 }) {
-  const [staffEmail, setStaffEmail] = useState('');
+  const [staffEmail, setStaffEmail] = useState(initialStaffEmail || '');
   const [infType, setInfType] = useState('C1 Warning');
   const [category, setCategory] = useState('Behavior');
   const [mainMessage, setMainMessage] = useState('');
@@ -41,6 +42,12 @@ const LogConsequenceModal = React.memo(function LogConsequenceModal({
       u => u && u.approved && u.role !== 'passenger' && u.email?.toLowerCase().trim() !== curEmail && canTakeAction(currentUser, u)
     );
   }, [users, currentUser]);
+
+  useEffect(() => {
+    if (isOpen && initialStaffEmail) {
+      setStaffEmail(initialStaffEmail);
+    }
+  }, [isOpen, initialStaffEmail]);
 
   if (!isOpen) return null;
 

@@ -13,6 +13,8 @@ import { isScheduledSanctionType } from './ConsequenceLoggedModal';
 import OlloAvatar from './OlloAvatar';
 import OlloAssistantModal from './OlloAssistantModal';
 import OlloTour from './OlloTour';
+import HonorBadgeIcon from './HonorBadgeIcon';
+import { getBadgeById, getUserHonorsList } from '../utils/honorsData';
 
 // Code-split subcomponents for fast initial page load and minimal memory footprint
 const Announcements = React.lazy(() => import('./Announcements'));
@@ -28,7 +30,7 @@ const Policies = React.lazy(() => import('./Policies'));
 const Reports = React.lazy(() => import('./Reports'));
 const Infractions = React.lazy(() => import('./Infractions'));
 const AdminPanel = React.lazy(() => import('./AdminPanel'));
-const Leaderboard = React.lazy(() => import('./Leaderboard'));
+const Honors = React.lazy(() => import('./Honors'));
 const SettingsModal = React.lazy(() => import('./SettingsModal'));
 const NotificationsModal = React.lazy(() => import('./NotificationsModal'));
 const CallModal = React.lazy(() => import('./CallModal'));
@@ -123,7 +125,8 @@ const tabToPath = {
   homwork: '/homework',
   tickets: '/tickets',
   staffChat: '/staff-chat',
-  leaderboard: '/leaderboard',
+  honors: '/honors',
+  leaderboard: '/honors',
   allStaff: '/all-staff',
   reports: '/reports',
   logs: '/flight-register',
@@ -457,12 +460,13 @@ export default function Dashboard() {
           component: AllStaff
         },
         {
-          id: 'leaderboard',
-          title: 'Staff of the Week',
-          description: 'Weekly points leaderboard.',
-          icon: Trophy,
-          color: '#f59e0b',
-          component: Leaderboard
+          id: 'honors',
+          alias: 'leaderboard',
+          title: 'Honors',
+          description: 'Request and earn official Luma Honors badges.',
+          icon: Award,
+          color: '#10b981',
+          component: Honors
         }
       ]
     },
@@ -880,19 +884,69 @@ export default function Dashboard() {
                       {currentUser.customRole || currentUser.requestedRank || currentUser.department || currentUser.siteRole}
                     </span>
                   )}
-                  <span className="home-points-pill">
-                    {Number(currentUser.points || 0)} pts
-                  </span>
-                </div>
-                <h1 style={{ ...styles.greetingText, margin: '0 0 4px 0' }}>
                   {(() => {
-                    const hour = new Date().getHours();
-                    if (hour >= 6 && hour < 12) return 'Morning';
-                    if (hour >= 12 && hour < 18) return 'Afternoon';
-                    if (hour >= 18 && hour < 21) return 'Evening';
-                    return 'Night';
-                  })()}, {currentUser.firstName}!
-                </h1>
+                    const myHonors = getUserHonorsList(currentUser);
+                    return myHonors.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('honors')}
+                        className="home-points-pill"
+                        style={{ cursor: 'pointer', border: '1px solid rgba(16, 185, 129, 0.35)', background: 'rgba(16, 185, 129, 0.14)', color: '#34d399', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                        title="Open your Honors"
+                      >
+                        <Award size={12} /> {myHonors.length} Honor{myHonors.length === 1 ? '' : 's'}
+                      </button>
+                    ) : null;
+                  })()}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', margin: '0 0 4px 0' }}>
+                  <h1 style={{ ...styles.greetingText, margin: 0 }}>
+                    {(() => {
+                      const hour = new Date().getHours();
+                      if (hour >= 6 && hour < 12) return 'Morning';
+                      if (hour >= 12 && hour < 18) return 'Afternoon';
+                      if (hour >= 18 && hour < 21) return 'Evening';
+                      return 'Night';
+                    })()}, {currentUser.firstName}!
+                  </h1>
+                  {(() => {
+                    const myHonors = getUserHonorsList(currentUser);
+                    if (myHonors.length === 0) return null;
+                    return (
+                      <div
+                        onClick={() => setActiveTab('honors')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          padding: '4px 9px',
+                          borderRadius: '999px',
+                          background: 'rgba(148, 163, 184, 0.1)',
+                          border: '1px solid var(--color-border)',
+                          cursor: 'pointer',
+                        }}
+                        title="Your awarded Luma Honors — click to view"
+                      >
+                        {myHonors.slice(0, 5).map(entry => {
+                          const badge = getBadgeById(entry.badgeId);
+                          return badge ? (
+                            <HonorBadgeIcon
+                              key={badge.id}
+                              badge={badge}
+                              size={24}
+                              title={`${badge.name}: ${badge.shortDesc}`}
+                            />
+                          ) : null;
+                        })}
+                        {myHonors.length > 5 && (
+                          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-text-muted)', paddingLeft: '2px' }}>
+                            +{myHonors.length - 5}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
                 <p style={{ ...styles.greetingSub, margin: 0 }}>
                   Check your flights, tasks, messages, and staff updates below.
                 </p>
@@ -929,15 +983,6 @@ export default function Dashboard() {
                     </span>
                     <ChevronRight size={14} color="var(--color-text-muted)" />
                   </button>
-                )}
-
-                {(currentUser.goldMedals > 0 || currentUser.silverMedals > 0 || currentUser.bronzeMedals > 0) && (
-                  <div className="home-medals-pill">
-                    <span style={{ color: 'var(--color-text-muted)', fontSize: '0.78rem', fontWeight: '600' }}>Medals</span>
-                    {currentUser.goldMedals > 0 && <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Trophy size={15}/> {currentUser.goldMedals}</span>}
-                    {currentUser.silverMedals > 0 && <span style={{ color: '#9ca3af', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Medal size={15}/> {currentUser.silverMedals}</span>}
-                    {currentUser.bronzeMedals > 0 && <span style={{ color: '#b45309', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}><Award size={15}/> {currentUser.bronzeMedals}</span>}
-                  </div>
                 )}
               </div>
             </div>

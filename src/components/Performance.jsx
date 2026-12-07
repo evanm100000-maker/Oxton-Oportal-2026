@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
-import { User, Shield, CheckCircle, Clock, AlertTriangle, FileText, TrendingUp, Trophy, Plane } from 'lucide-react';
+import { Shield, CheckCircle, AlertTriangle, FileText, TrendingUp, Trophy, Plane, Award } from 'lucide-react';
+import { getBadgeById, getUserHonorsList } from '../utils/honorsData';
+import HonorBadgeIcon from './HonorBadgeIcon';
 
 export default function Performance() {
   const { currentUser, users, flightLogs, flights = [], reports, infractions, activeUsers, quotaConfig } = useApp();
@@ -33,7 +35,7 @@ export default function Performance() {
     });
 
     return flightIds.size;
-  }, [approvedFlightLogs, flights, targetUser?.email]);
+  }, [approvedFlightLogs, flights, targetUser]);
 
   // Current flight quota progress (target: 3)
   const currentQuota = useMemo(() => {
@@ -59,7 +61,7 @@ export default function Performance() {
       return Number(targetUser.quotaFlights);
     }
     return countSet.size;
-  }, [flights, approvedFlightLogs, targetUser?.email, targetUser?.quotaFlights, targetUser?.lastQuotaReset, quotaConfig?.lastResetDate]);
+  }, [flights, approvedFlightLogs, targetUser, quotaConfig]);
 
   // Calculate badges
   let badge = 'Unranked';
@@ -69,7 +71,7 @@ export default function Performance() {
   else if (flightsCount >= 20) { badge = 'Silver'; badgeColor = '#9ca3af'; }
   else if (flightsCount >= 10) { badge = 'Bronze'; badgeColor = '#b45309'; }
 
-  const sotwWins = targetUser.sotwWins || 0;
+  const targetHonors = useMemo(() => getUserHonorsList(targetUser), [targetUser]);
 
   // Compute a simple activity graph (last 7 days of logs + reports)
   const activityData = useMemo(() => {
@@ -203,15 +205,29 @@ export default function Performance() {
             </div>
             
             <div style={styles.badgeItem}>
-              <div style={{ ...styles.badgeCircle, border: '2px solid #8b5cf6', color: '#8b5cf6' }}>
-                <User size={32} />
+              <div style={{ ...styles.badgeCircle, border: '2px solid #10b981', color: '#10b981' }}>
+                <Award size={32} />
               </div>
               <div style={styles.badgeInfo}>
-                <strong>Staff of the Week</strong>
-                <span>Won {sotwWins} times</span>
+                <strong>Luma Honors</strong>
+                <span>{targetHonors.length} Badge{targetHonors.length === 1 ? '' : 's'} Awarded</span>
               </div>
             </div>
           </div>
+
+          {targetHonors.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
+              {targetHonors.slice(0, 8).map(h => {
+                const b = getBadgeById(h.badgeId);
+                return b ? (
+                  <div key={b.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '999px', background: 'rgba(148,163,184,0.1)', border: '1px solid var(--color-border)', fontSize: '0.78rem' }}>
+                    <HonorBadgeIcon badge={b} size={20} />
+                    <span>{b.name}</span>
+                  </div>
+                ) : null;
+              })}
+            </div>
+          )}
 
           <div style={styles.badgeLegend}>
             <p style={styles.legendTitle}>Flight Badges Requirements:</p>

@@ -117,14 +117,14 @@ const BASE_TOUR_STEPS = [
     category: 'Work & Growth',
     targetId: 'tour-card-tasks',
     mood: 'talking',
-    title: 'Tasks, Homework & Performance',
+    title: 'Tasks, Homework & Honors',
     description:
-      'Keep track of responsibilities assigned by admins alongside your personal flight stats and weekly Leaderboard standings.',
+      'Keep track of responsibilities assigned by admins alongside your personal flight stats and official Luma Honors badges.',
     voiceLine: () =>
-      'Here are Tasks, Homework, and My Performance! Stay on top of assignments and climb the weekly Staff Leaderboard.',
+      'Here are Tasks, Homework, and Honors! Stay on top of assignments and earn or request official Luma Honors badges.',
     points: [
       'Complete Tasks & Assignments and Homework modules on time.',
-      'Monitor your attendance rate and compete for Staff of the Week honors.',
+      'Request and collect Luma Honors badges that appear right on your profile.',
     ],
   },
   {

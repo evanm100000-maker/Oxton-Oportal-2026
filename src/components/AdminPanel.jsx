@@ -22,6 +22,8 @@ import {
 import { renderTextWithLinks, normalizeUrl } from '../utils/linkUtils';
 import { getTimezoneAbbr, parseDateTimeInTimezone, formatFlightForViewer, isLoaActive } from '../utils/timeUtils';
 import { CURRENT_APP_VERSION, normalizeVersion } from '../utils/versionUtils';
+import { HONORS_CATALOG, HONOR_CATEGORIES, getBadgeById, getUserHonorsList } from '../utils/honorsData';
+import HonorBadgeIcon from './HonorBadgeIcon';
 
 const PAGE_TOGGLES_DEF = [
   // Operations & Flight Schedule
@@ -38,7 +40,7 @@ const PAGE_TOGGLES_DEF = [
   { key: 'staffChat', label: 'Staff Messages / Chat', group: 'Communications & Team' },
   { key: 'ollo', label: 'Ask Ollo Assistant', group: 'Communications & Team' },
   { key: 'allStaff', label: 'All Staff Roster', group: 'Communications & Team' },
-  { key: 'leaderboard', label: 'Staff of the Week', group: 'Communications & Team' },
+  { key: 'honors', label: 'Honors & Badges', alias: 'leaderboard', group: 'Communications & Team' },
 
   // Staff Duties & Workspace
   { key: 'performance', label: 'My Performance', group: 'Duties & Workspace' },
@@ -71,7 +73,6 @@ export default function AdminPanel() {
     approveUser, 
     rejectUser, 
     removeUser,
-    addPoints,
     changeSiteRole,
     setCustomRole,
     unsuspendUser,
@@ -114,7 +115,11 @@ export default function AdminPanel() {
     informalSanctions = [],
     deleteInformalSanction,
     logMissedFlight,
-    pointLogs = [],
+    honorRequests = [],
+    approveHonorRequest,
+    declineHonorRequest,
+    awardHonorBadge,
+    revokeHonorBadge,
     unavailableDates,
     addUnavailableDate,
     removeUnavailableDate,
@@ -179,9 +184,13 @@ export default function AdminPanel() {
   // LOA Review comments
   const [loaComments, setLoaComments] = useState({});
 
-  // Points state
-  const [pointsAmounts, setPointsAmounts] = useState({});
-  const [pointsReasons, setPointsReasons] = useState({});
+  // Honors tab state
+  const [honorReviewNotes, setHonorReviewNotes] = useState({});
+  const [honorAwardStaffEmail, setHonorAwardStaffEmail] = useState('');
+  const [honorAwardBadgeId, setHonorAwardBadgeId] = useState(HONORS_CATALOG[0]?.id || 'awesome-attender');
+  const [honorAwardNote, setHonorAwardNote] = useState('');
+  const [honorSearchQuery, setHonorSearchQuery] = useState('');
+  const [honorCategoryFilter, setHonorCategoryFilter] = useState('All');
 
   // Roles state
   const [roleInputs, setRoleInputs] = useState({});
@@ -317,16 +326,6 @@ export default function AdminPanel() {
     updateLoaStatus(loaId, status, comment);
     setLoaComments(prev => ({ ...prev, [loaId]: '' }));
     displaySuccess(`LOA request status updated to ${status}.`);
-  };
-
-  const handleAddPoints = (email) => {
-    const amount = parseInt(pointsAmounts[email], 10);
-    const reason = pointsReasons[email] || 'Manual admin addition';
-    if (!amount) return;
-    addPoints(email, amount, reason);
-    setPointsAmounts(prev => ({...prev, [email]: ''}));
-    setPointsReasons(prev => ({...prev, [email]: ''}));
-    displaySuccess(`Added ${amount} points to ${email}.`);
   };
 
   const handleSetRole = (email) => {
@@ -604,6 +603,11 @@ export default function AdminPanel() {
     return { allDisplayToggles: all, togglesByGroup: byGroup, toggleGroups: groups };
   }, [pageConfig]);
 
+  const pendingHonorRequests = useMemo(
+    () => (honorRequests || []).filter(r => r.status === 'Pending').sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)),
+    [honorRequests]
+  );
+
   const isSuperAdmin = currentUser.email === superAdminEmail;
 
 
@@ -616,7 +620,8 @@ export default function AdminPanel() {
       label: 'People & Access',
       items: [
         { id: 'approvals', title: 'Approvals', desc: 'Review and approve or reject incoming staff registrations.', icon: UserCheck, color: '#6366f1', badge: pendingUsers.length, alert: pendingUsers.length > 0 },
-        { id: 'staffManagement', title: 'Staff Management', desc: 'Manage staff roles, custom titles, points, and account standing.', icon: Users, color: '#38bdf8', badge: approvedUsers.length },
+        { id: 'staffManagement', title: 'Staff Management', desc: 'Manage staff roles, custom titles, Honors, and account standing.', icon: Users, color: '#38bdf8', badge: approvedUsers.length },
+        { id: 'honors', title: 'Honors', desc: 'Accept or decline Honor requests and award Luma badges to staff.', icon: Award, color: '#10b981', badge: pendingHonorRequests.length, alert: pendingHonorRequests.length > 0 },
         { id: 'passwords', title: 'Passwords', desc: 'Issue temporary passwords for staff password reset requests.', icon: Key, color: '#f59e0b', badge: pendingPasswords.length, alert: pendingPasswords.length > 0 }
       ]
     },
@@ -649,7 +654,6 @@ export default function AdminPanel() {
       label: 'System',
       items: [
         { id: 'status', title: 'System Status', desc: 'Configure banners, maintenance mode, page visibility, and version lock.', icon: Settings, color: '#06b6d4' },
-        { id: 'pointLogs', title: 'Point Logs', desc: 'View point additions and deductions across all staff.', icon: Award, color: '#f59e0b' },
         { id: 'emergencyAlert', title: 'Emergency Alert', desc: 'Send or clear a portal-wide emergency alert.', icon: AlertOctagon, color: '#ef4444', isDanger: true }
       ]
     }
@@ -1502,7 +1506,7 @@ export default function AdminPanel() {
                 <tr style={styles.trHead}>
                   <th style={styles.th}>Staff Member</th>
                   <th style={styles.th}>Role & Permissions</th>
-                  <th style={styles.th}>Points</th>
+                  <th style={styles.th}>Honors</th>
                   <th style={styles.th}>Actions</th>
                 </tr>
               </thead>
@@ -1586,12 +1590,38 @@ export default function AdminPanel() {
                         </div>
                       </td>
                       <td style={styles.td}>
-                        <div style={{marginBottom: '4px'}}>Current: <strong>{user.points || 0}</strong></div>
-                        <div style={{display: 'flex', gap: '4px', flexWrap: 'wrap'}}>
-                          <input type="number" placeholder="Amt" value={pointsAmounts[user.email] || ''} onChange={e => setPointsAmounts({...pointsAmounts, [user.email]: e.target.value})} className="input-field" style={{width: '60px', padding: '6px'}} />
-                          <input type="text" placeholder="Reason" value={pointsReasons[user.email] || ''} onChange={e => setPointsReasons({...pointsReasons, [user.email]: e.target.value})} className="input-field" style={{width: '100px', padding: '6px'}} />
-                          <button type="button" onClick={() => handleAddPoints(user.email)} className="btn-primary" style={{padding: '6px', borderRadius: '6px'}}><Plus size={14}/></button>
-                        </div>
+                        {(() => {
+                          const staffHonors = getUserHonorsList(user);
+                          return (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                                {staffHonors.slice(0, 4).map(h => {
+                                  const badge = getBadgeById(h.badgeId);
+                                  return badge ? <HonorBadgeIcon key={badge.id} badge={badge} size={24} /> : null;
+                                })}
+                                {staffHonors.length > 4 && (
+                                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-primary)' }}>
+                                    +{staffHonors.length - 4}
+                                  </span>
+                                )}
+                                {staffHonors.length === 0 && (
+                                  <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>No badges</span>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setHonorAwardStaffEmail(user.email);
+                                  setActiveSubTab('honors');
+                                }}
+                                className="btn-secondary"
+                                style={{ padding: '4px 9px', fontSize: '0.74rem', alignSelf: 'flex-start' }}
+                              >
+                                Award Badge
+                              </button>
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td style={styles.td}>
                         <div style={{display: 'flex', gap: '6px', flexWrap: 'wrap'}}>
@@ -2355,7 +2385,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.19"
+                    placeholder="2.2.20"
                   />
                 </div>
                 <button
@@ -3095,40 +3125,293 @@ export default function AdminPanel() {
       )}
 
       
-      {/* Sub Tab: Point Logs */}
-      {activeSubTab === 'pointLogs' && (
-      <div id="section-pointlogs">
+      {/* Sub Tab: Honors Management */}
+      {activeSubTab === 'honors' && (
+      <div id="section-honors" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        {/* Pending Requests Queue */}
         <div style={styles.panelSection}>
           <div style={styles.sectionHeader}>
-            <h3 style={styles.panelTitle}><Award size={20} color="var(--color-primary)" /> Point Transaction Logs</h3>
+            <h3 style={styles.panelTitle}><Award size={20} color="#10b981" /> Pending Honor Requests ({pendingHonorRequests.length})</h3>
           </div>
+          {pendingHonorRequests.length === 0 ? (
+            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', margin: '8px 0 0 0' }}>
+              No pending badge requests at the moment.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
+              {pendingHonorRequests.map(req => {
+                const badge = getBadgeById(req.badgeId);
+                return (
+                  <div
+                    key={req.id}
+                    className="glass-panel"
+                    style={{
+                      padding: '16px',
+                      borderRadius: '12px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '16px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: '1 1 260px', minWidth: 0 }}>
+                      {badge && <HonorBadgeIcon badge={badge} size={52} />}
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, color: 'var(--color-text-main)', fontSize: '0.98rem' }}>
+                          {req.staffName} requested <span style={{ color: '#10b981' }}>{badge?.name || req.badgeName}</span>
+                        </div>
+                        <div style={{ fontSize: '0.84rem', color: 'var(--color-text-muted)', marginTop: '3px' }}>
+                          {req.reason}
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+                          {req.staffEmail} &bull; {req.createdAt ? new Date(req.createdAt).toLocaleString() : 'Recent'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <input
+                        type="text"
+                        placeholder="Optional admin note..."
+                        value={honorReviewNotes[req.id] || ''}
+                        onChange={e => setHonorReviewNotes(prev => ({ ...prev, [req.id]: e.target.value }))}
+                        className="input-field"
+                        style={{ width: '190px', padding: '7px 10px', fontSize: '0.84rem' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (approveHonorRequest(req.id, honorReviewNotes[req.id] || '')) {
+                            displaySuccess(`Approved "${badge?.name || req.badgeName}" for ${req.staffName}.`);
+                            setHonorReviewNotes(prev => ({ ...prev, [req.id]: '' }));
+                          }
+                        }}
+                        className="btn-success"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '8px 13px', fontSize: '0.84rem' }}
+                      >
+                        <Check size={14} /> Accept & Award
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (declineHonorRequest(req.id, honorReviewNotes[req.id] || '')) {
+                            displaySuccess(`Declined "${badge?.name || req.badgeName}" request from ${req.staffName}.`);
+                            setHonorReviewNotes(prev => ({ ...prev, [req.id]: '' }));
+                          }
+                        }}
+                        className="btn-danger"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '8px 13px', fontSize: '0.84rem' }}
+                      >
+                        <X size={14} /> Decline
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Award a Badge Directly */}
+        <div style={styles.panelSection}>
+          <div style={styles.sectionHeader}>
+            <h3 style={styles.panelTitle}><Plus size={20} color="var(--color-primary)" /> Award Honor Badge to Staff ({HONORS_CATALOG.length} Available Badges)</h3>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginTop: '12px' }}>
+            <div>
+              <label style={styles.label}>Select Staff Member</label>
+              <select
+                value={honorAwardStaffEmail}
+                onChange={e => setHonorAwardStaffEmail(e.target.value)}
+                className="input-field"
+                style={{ width: '100%' }}
+              >
+                <option value="">Choose staff member...</option>
+                {approvedUsers.map(u => (
+                  <option key={u.email} value={u.email}>
+                    {u.firstName} {u.lastName} (@{u.robloxUsername || 'N/A'})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label style={styles.label}>Filter Badge Category</label>
+              <select
+                value={honorCategoryFilter}
+                onChange={e => setHonorCategoryFilter(e.target.value)}
+                className="input-field"
+                style={{ width: '100%' }}
+              >
+                {HONOR_CATEGORIES.map(c => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label style={styles.label}>Search Badges</label>
+              <input
+                type="text"
+                placeholder="Search e.g. Awesome attender, Safety..."
+                value={honorSearchQuery}
+                onChange={e => setHonorSearchQuery(e.target.value)}
+                className="input-field"
+                style={{ width: '100%' }}
+              />
+            </div>
+          </div>
+
+          {/* Visual Hex Crest Picker */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))',
+            gap: '10px',
+            maxHeight: '280px',
+            overflowY: 'auto',
+            marginTop: '14px',
+            padding: '4px',
+          }}>
+            {HONORS_CATALOG.filter(b => {
+              const catMatch = honorCategoryFilter === 'All' || b.category === honorCategoryFilter;
+              const qMatch = !honorSearchQuery.trim() || `${b.name} ${b.shortDesc}`.toLowerCase().includes(honorSearchQuery.toLowerCase());
+              return catMatch && qMatch;
+            }).map(badge => {
+              const isSelected = honorAwardBadgeId === badge.id;
+              return (
+                <button
+                  key={badge.id}
+                  type="button"
+                  onClick={() => setHonorAwardBadgeId(badge.id)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '9px 10px',
+                    borderRadius: '10px',
+                    border: isSelected ? '2px solid #10b981' : '1px solid var(--color-border)',
+                    background: isSelected ? 'rgba(16, 185, 129, 0.14)' : 'rgba(148, 163, 184, 0.06)',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    color: 'var(--color-text-main)',
+                  }}
+                >
+                  <HonorBadgeIcon badge={badge} size={34} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{badge.name}</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{badge.category}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginTop: '14px' }}>
+            {(() => {
+              const previewBadge = getBadgeById(honorAwardBadgeId);
+              return previewBadge ? (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '10px', background: 'rgba(148,163,184,0.08)', border: '1px solid var(--color-border)' }}>
+                  <HonorBadgeIcon badge={previewBadge} size={28} />
+                  <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-main)' }}>{previewBadge.name}</strong>
+                </div>
+              ) : null;
+            })()}
+            <input
+              type="text"
+              placeholder="Citation / reason for awarding this badge..."
+              value={honorAwardNote}
+              onChange={e => setHonorAwardNote(e.target.value)}
+              className="input-field"
+              style={{ flex: '1 1 240px' }}
+            />
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={!honorAwardStaffEmail || !honorAwardBadgeId}
+              onClick={() => {
+                const ok = awardHonorBadge(honorAwardStaffEmail, honorAwardBadgeId, honorAwardNote);
+                if (ok) {
+                  const badgeObj = getBadgeById(honorAwardBadgeId);
+                  displaySuccess(`Awarded "${badgeObj?.name || honorAwardBadgeId}" badge!`);
+                  setHonorAwardNote('');
+                } else {
+                  displaySuccess('Staff member already holds this Honor badge.');
+                }
+              }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 18px' }}
+            >
+              <Award size={16} /> Award Badge
+            </button>
+          </div>
+        </div>
+
+        {/* Staff Honors Summary & Request History */}
+        <div style={styles.panelSection}>
+          <h3 style={styles.panelTitle}>Awarded Staff Honors Roster</h3>
           <div style={styles.tableWrapper}>
             <table style={styles.table}>
               <thead>
                 <tr style={styles.trHead}>
-                  <th style={styles.th}>Date & Time</th>
                   <th style={styles.th}>Staff Member</th>
-                  <th style={styles.th}>Amount</th>
-                  <th style={styles.th}>Reason</th>
-                  <th style={styles.th}>Issued By</th>
+                  <th style={styles.th}>Total</th>
+                  <th style={styles.th}>Awarded Badges (Click &times; to revoke)</th>
                 </tr>
               </thead>
               <tbody>
-                {(!pointLogs || pointLogs.length === 0) ? (
-                  <tr><td colSpan="5" style={{...styles.td, textAlign: 'center', padding: '30px'}}>No point transactions found.</td></tr>
-                ) : pointLogs.map((log) => (
-                  <tr key={log.id} style={styles.trBody}>
-                    <td style={styles.td}>
-                      {new Date(log.timestamp).toLocaleString()}
-                    </td>
-                    <td style={styles.td}>{log.staffEmail}</td>
-                    <td style={{...styles.td, color: log.amount > 0 ? '#10b981' : '#ef4444', fontWeight: 'bold'}}>
-                      {log.amount > 0 ? `+${log.amount}` : log.amount}
-                    </td>
-                    <td style={styles.td}>{log.reason}</td>
-                    <td style={styles.td}>{log.adminEmail}</td>
-                  </tr>
-                ))}
+                {approvedUsers.map(u => {
+                  const list = getUserHonorsList(u);
+                  return (
+                    <tr key={u.email} style={styles.trBody}>
+                      <td style={styles.td}>
+                        <strong>{u.firstName} {u.lastName}</strong>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>@{u.robloxUsername}</div>
+                      </td>
+                      <td style={styles.td}><strong>{list.length}</strong></td>
+                      <td style={styles.td}>
+                        {list.length === 0 ? (
+                          <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>None yet</span>
+                        ) : (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                            {list.map(h => {
+                              const badge = getBadgeById(h.badgeId);
+                              if (!badge) return null;
+                              return (
+                                <span
+                                  key={badge.id}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    padding: '4px 8px',
+                                    borderRadius: '999px',
+                                    background: 'rgba(148, 163, 184, 0.1)',
+                                    border: '1px solid var(--color-border)',
+                                    fontSize: '0.78rem',
+                                  }}
+                                >
+                                  <HonorBadgeIcon badge={badge} size={20} />
+                                  <span>{badge.name}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (window.confirm(`Revoke "${badge.name}" from ${u.firstName}?`)) {
+                                        revokeHonorBadge(u.email, badge.id);
+                                        displaySuccess(`Revoked ${badge.name} from ${u.firstName}.`);
+                                      }
+                                    }}
+                                    style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0 2px', fontWeight: 700 }}
+                                    title="Revoke badge"
+                                  >
+                                    &times;
+                                  </button>
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

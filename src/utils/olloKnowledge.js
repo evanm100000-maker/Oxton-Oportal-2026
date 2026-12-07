@@ -2,6 +2,7 @@ import { formatFlightForViewer, getFlightUtcDate, formatCustomLongDate } from '.
 import { isScheduledSanctionType, formatUpcomingSanctionTime } from '../components/ConsequenceLoggedModal';
 import { normalizeAppealStatus } from './appealUtils';
 import { CURRENT_APP_VERSION } from './versionUtils';
+import { HONORS_CATALOG, getUserHonorsList, getBadgeById } from './honorsData';
 
 /**
  * Full-portal knowledge & live-data assistant engine for Ollo.
@@ -41,7 +42,8 @@ const LUMA_OXTON_KEYWORDS = [
   'roblox', 'uniform', 'server', 'hall', 'host', 'flight host', 'flight attendant', 'co-pilot',
   'copilot', 'photo proof', 'screenshot', '80%', '50 minutes', '30 minutes', '15 minutes',
   '10 minutes', '4 weeks', '2 months', '14 days', '7 days', 'points', 'point', 'deduct',
-  'deduction', 'earn', 'medal', 'medals', 'leaderboard', 'staff of the week', 'performance',
+  'deduction', 'earn', 'honor', 'honors', 'honour', 'honours', 'teamwork', 'self-disciplined',
+  'awesome attender', 'remembrance', 'performance',
   'activity', 'password', 'reset', 'login', 'signup', 'sign up', 'account', 'approve', 'approved',
   'approval', 'tour', 'dnd', 'do not disturb', 'settings', 'profile', 'pfp', 'crop', 'theme',
   'dark mode', 'light mode', 'battery', '24 hour', '12 hour', 'crew', 'passenger', 'passengers',
@@ -285,7 +287,6 @@ export function askOllo(rawQuery, ctx = {}) {
     reports = [],
     quotaConfig,
     homeworkConfig,
-    applicationConfig,
     userCompletedFlights = 0,
     unseenNotificationsCount = 0,
     use24HourClock = false,
@@ -325,7 +326,8 @@ export function askOllo(rawQuery, ctx = {}) {
     }
     if (/\b(what can you do|help me|how do you work|who are you|what are you|who made you|who created you)\b/i.test(q)) {
       return {
-        text: `Hi **${firstName}**! I'm **Ollo**, your **Oxton Oportal & Luma Airways** assistant. You can ask me naturally about:\n• **All Official Luma Airways Policies:** Accessibility, Anti-Bullying, Appeal Review, Attendance & Punctuality, Behaviour (C1–C8), Complaints, Confidentiality, Data Protection & FOI, Equality & Diversity, E-Safety, Health & Safety, Safeguarding, Promotion & Demotion, Suspensions & Exclusions, and Whistle Blowing\n• **Flights, Quotas, Logs & Shift Rules** (arriving **15m early**, 80% / 50m rule, 30m absence notice, voice calls)\n• **Consequences, Detentions (C4A→C4B→C5A), C5B (14d), C6, Rehab, 35-pt Limit & Appeals**\n• **Staff Rules (1.0.1–1.13.1), SPaG, Commands, Leaderboard, Badges & Star Medals**\n• **Calendar, Meetings, Events, Blackout Dates, LOAs, Homework, Tasks, Tickets & World Timezones**`,
+        text: `Hi **${firstName}**! I'm **Ollo**, your **Oxton Oportal & Luma Airways** assistant. You can ask me naturally about:\n• **All Official Luma Airways Policies:** Accessibility, Anti-Bullying, Appeal Review, Attendance & Punctuality, Behaviour (C1–C8), Complaints, Confidentiality, Data Protection & FOI, Equality & Diversity, E-Safety, Health & Safety, Safeguarding, Promotion & Demotion, Suspensions & Exclusions, and Whistle Blowing\n• **Flights, Quotas, Logs & Shift Rules** (arriving **15m early**, 80% / 50m rule, 30m absence notice, voice calls)\n• **Consequences, Detentions (C4A→C4B→C5A), C5B (14d), C6, Rehab, 35-pt Limit & Appeals**\n• **Staff Rules (1.0.1–1.13.1), SPaG, Commands, Flight Rank Badges & Luma Honors (54 Badges)**
+• **All Staff Directory** (live status, Honors profiles, calls & confidential staff reporting)\n• **Calendar, Meetings, Events, Blackout Dates, LOAs, Homework, Tasks, Tickets & World Timezones**`,
         mood: 'happy',
         actions: [
           { label: 'Open Flights', tab: 'allocation' },
@@ -591,7 +593,7 @@ export function askOllo(rawQuery, ctx = {}) {
   ) {
     if (/\bc4a\b/i.test(q)) {
       return {
-        text: `**What happens if you fail or miss a C4A (20m Detention)?**\n• The C4A detention is marked **Failed**.\n• It **automatically escalates to a C4B (40m Detention)** scheduled for the next day (**17:15 – 17:55 UK** in Hall).\n• You gain **+4 more sanction points** (8 total on the 35-pt scale) and lose **-10 staff/leaderboard points**.\n\nIf you know beforehand you can't make it, open a **Support Ticket** to ask for a reschedule!`,
+        text: `**What happens if you fail or miss a C4A (20m Detention)?**\n• The C4A detention is marked **Failed**.\n• It **automatically escalates to a C4B (40m Detention)** scheduled for the next day (**17:15 – 17:55 UK** in Hall).\n• You gain **+4 more consequence points** (8 total on the 35-pt Consequence Board).\n\nIf you know beforehand you can't make it, open a **Support Ticket** to ask for a reschedule!`,
         mood: 'strict',
         actions: [
           { label: 'Open Support Tickets', tab: 'tickets' },
@@ -610,7 +612,7 @@ export function askOllo(rawQuery, ctx = {}) {
       };
     }
     return {
-      text: `**What happens if you fail to complete a C4 Detention (or Course)?**\n• **Failing/missing a C4A (20m Detention):** Marks it Failed, **auto-escalates to a C4B (40m Detention)** the next day (**17:15 – 17:55 UK** in Hall), adds **+4 sanction points**, and deducts **-10 staff points**.\n• **Failing/missing a C4B (40m Detention):** Marks it Failed and **auto-escalates to a C5A (2-Day / 48h Suspension)** (+5 sanction points) requiring **8-step Rehabilitation** afterward.\n• **C6 Behavioral Course (17:15 – 18:00 UK):** Must be unlocked by an admin and completed.\n\n**Tip:** Open a **Support Ticket** before detention starts if you need a reschedule!`,
+      text: `**What happens if you fail to complete a C4 Detention (or Course)?**\n• **Failing/missing a C4A (20m Detention):** Marks it Failed, **auto-escalates to a C4B (40m Detention)** the next day (**17:15 – 17:55 UK** in Hall), and adds **+4 consequence points**.\n• **Failing/missing a C4B (40m Detention):** Marks it Failed and **auto-escalates to a C5A (2-Day / 48h Suspension)** (+5 consequence points) requiring **8-step Rehabilitation** afterward.\n• **C6 Behavioral Course (17:15 – 18:00 UK):** Must be unlocked by an admin and completed.\n\n**Tip:** Open a **Support Ticket** before detention starts if you need a reschedule!`,
       mood: 'strict',
       actions: [
         { label: 'Open Support Tickets', tab: 'tickets' },
@@ -670,7 +672,7 @@ export function askOllo(rawQuery, ctx = {}) {
       return {
         text: isSuspended
           ? `Your account has an active **C5 Suspension** until **${new Date(currentUser.suspendedUntil).toLocaleString()}**${currentUser.suspendedReason ? ` (*${currentUser.suspendedReason}*)` : ''}. You can submit a **Suspension Appeal** (minimum 10 characters) right on the suspension screen.`
-          : `You are **not suspended** right now.\n• **C5A (2 Days / 48h)** or **C5B (14 Days)** suspensions dismiss you from any ongoing flight, suspend all Luma platform access, add **5 sanction points** (-12 staff points), allow a **Suspension Appeal** (normally within **7 days**), and require **8-step Rehabilitation** afterward. Ban evasion via alt accounts is strictly prohibited.`,
+          : `You are **not suspended** right now.\n• **C5A (2 Days / 48h)** or **C5B (14 Days)** suspensions dismiss you from any ongoing flight, suspend all Luma platform access, add **5 consequence points**, allow a **Suspension Appeal** (normally within **7 days**), and require **8-step Rehabilitation** afterward. Ban evasion via alt accounts is strictly prohibited.`,
         mood: isSuspended ? 'strict' : 'happy',
         actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
       };
@@ -709,13 +711,13 @@ export function askOllo(rawQuery, ctx = {}) {
       }
       if (/\bc6\b/i.test(q) || /\bbehavioral|behavioural\b/i.test(q)) {
         return {
-          text: `**C6 Behavioral Course & Consequence (6 Sanction Points • -15 Staff Points):**\n• **Official Behaviour Policy:** Consists of a **mandatory formal meeting with Senior Management + a mandatory 40-minute detention + a 2-day suspension**. Failing to attend the formal meeting escalates directly to **C7**.\n• **In Oxton Oportal:** The **C6 Behavioral Course** runs **45 minutes** (**17:15 – 18:00 UK**, unlocked by an admin) covering 4 Luma Policy & Ethics modules + quiz.`,
+          text: `**C6 Behavioral Course & Consequence (6 Consequence Points):**\n• **Official Behaviour Policy:** Consists of a **mandatory formal meeting with Senior Management + a mandatory 40-minute detention + a 2-day suspension**. Failing to attend the formal meeting escalates directly to **C7**.\n• **In Oxton Oportal:** The **C6 Behavioral Course** runs **45 minutes** (**17:15 – 18:00 UK**, unlocked by an admin) covering 4 Luma Policy & Ethics modules + quiz.`,
           mood: 'talking',
           actions: [{ label: 'Open My Consequences', tab: 'infractions' }],
         };
       }
       return {
-        text: `**Luma Airways Consequence Scale (C1–C8 • 35-Point / 2-Month Limit):**\n• **C1 / C2 Formal Warnings:** 1–2 sanction pts (-2 leaderboard pts)\n• **C3 Informal Sanction:** 3 sanction pts (-5 pts) + **post-flight meeting with Flight Host**\n• **C4A Detention:** 4 sanction pts (-10 pts) — **20m Detention** (**17:15–17:35 UK** in Hall)\n• **C4B Detention:** 4 sanction pts (-10 pts) — **40m Detention** (**17:15–17:55 UK** in Hall)\n• **C5 Suspension:** 5 sanction pts (-12 pts) — **2-Day (C5A)** or **14-Day (C5B)** platform suspension + Rehabilitation\n• **C6:** 6 sanction pts (-15 pts) — **Formal Senior Management meeting + 40m detention + 2-day suspension** *(fail meeting -> **C7**)* & OPortal Behavioral Course\n• **C7:** **Permanent removal from the staff team**\n• **C8:** **Permanent exclusion from all Luma Airways platforms**\n\nEscalations: **Failing C4A** -> **C4B**; **failing C4B** -> **2-Day C5A**. Reaching **35 points** = removed & **banned from rejoining for 2 months**.`,
+        text: `**Luma Airways Consequence Scale (C1–C8 • 35-Point / 2-Month Limit):**\n• **C1 / C2 Formal Warnings:** 1–2 consequence pts\n• **C3 Informal Sanction:** 3 consequence pts + **post-flight meeting with Flight Host**\n• **C4A Detention:** 4 consequence pts — **20m Detention** (**17:15–17:35 UK** in Hall)\n• **C4B Detention:** 4 consequence pts — **40m Detention** (**17:15–17:55 UK** in Hall)\n• **C5 Suspension:** 5 consequence pts — **2-Day (C5A)** or **14-Day (C5B)** platform suspension + Rehabilitation\n• **C6:** 6 consequence pts — **Formal Senior Management meeting + 40m detention + 2-day suspension** *(fail meeting -> **C7**)* & OPortal Behavioral Course\n• **C7:** **Permanent removal from the staff team**\n• **C8:** **Permanent exclusion from all Luma Airways platforms**\n\nEscalations: **Failing C4A** -> **C4B**; **failing C4B** -> **2-Day C5A**. Reaching **35 points** = removed & **banned from rejoining for 2 months**.`,
         mood: 'talking',
         actions: [
           { label: 'My Consequences', tab: 'infractions' },
@@ -863,7 +865,7 @@ export function askOllo(rawQuery, ctx = {}) {
 
     if (/\b(register|late|present)\b/i.test(q) && /\b(flight|quota|credit)\b/i.test(q)) {
       return {
-        text: `When a host submits the **Flight Register**, both **Present** and **Late** marks count toward your **3-flight quota** and grant **+7 leaderboard points**. Being marked **Absent** does not grant quota credit.`,
+        text: `When a host submits the **Flight Register**, both **Present** and **Late** marks count toward your **3-flight quota** and your verified completed flight count. Being marked **Absent** does not grant quota credit.`,
         mood: 'talking',
         actions: [{ label: 'Open Allocation Requests', tab: 'allocation' }],
       };
@@ -886,14 +888,30 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  // 6. How Leaderboard Points Work
-  if (/\b(earn|get|gain|lose|deduct|deduction|how do points|points work|point reset)\b/i.test(q) && /\b(point|points|leaderboard)\b/i.test(q)) {
-    const resetStr = applicationConfig?.nextPointResetDate ? new Date(applicationConfig.nextPointResetDate).toLocaleString() : 'scheduled by management';
+  // 6. Honors & Badges System (replaced old points / Staff of the Week)
+  if (/\b(honor|honors|honour|honours|teamwork|self-disciplined|awesome attender|remembrance)\b/i.test(q) || (/\b(earn|get|request)\b/i.test(q) && /\b(badge|badges)\b/i.test(q))) {
+    const myHonors = getUserHonorsList(currentUser);
+    const badgeNames = myHonors
+      .slice(0, 5)
+      .map(h => getBadgeById(h.badgeId)?.name)
+      .filter(Boolean)
+      .join(', ');
     return {
-      text: `**How Staff / Leaderboard Points Work:**\n**Ways to Earn Points:**\n• Marked **Present** or **Late** on a submitted Flight Register: **+7 pts**\n• Approved **Flight Log** (submitter & co-pilot): **+7 pts**\n• Completed assigned **Task**: **+3 pts**\n• Submitted **Player Report** that gets **Actioned**: **+2 pts**\n• Cancelled Informal Sanction refund: **+2 pts**\n\n**What Deducts Points:**\n• Missed Flight (no active LOA): **-2 pts** • Informal Sanction: **-2 pts**\n• C1 / C2: **-2 pts** • C3: **-5 pts** • C4A / C4B (or failed C4A escalation): **-10 pts** • C5 Suspension: **-12 pts** • C6 Course: **-15 pts**\n\nYour current balance: **${Number(currentUser?.points || 0)} pts** (Next reset: *${resetStr}*).`,
-      mood: 'talking',
+      text: `**Luma Airways Honors & Badges (${HONORS_CATALOG.length} Available Badges):**\nThe old staff points & Staff of the Week system has been replaced with **Honors**!\n• **How It Works:** Open **Honors** from Home to view **Your Statistics**, your **Recently Awarded** crest, **Awarded Badges**, **Requested Badges**, and **Available Badges** (like *Awesome Attender*, *Health & Safety Expert*, *Teamwork*, *Self-disciplined*, *Safeguarding Guardian*, *Cabin Care*, and more).\n• **Requesting Badges:** Click any available badge to read its criteria and submit a request explaining how you demonstrated it. Admins review requests and award badges in **Admin Panel → Honors**.\n• **Showcase:** Every Honors badge you receive appears automatically next to your **profile in All Staff** and beside your **name on Home**!\n\nYour Honors earned so far: **${myHonors.length} / ${HONORS_CATALOG.length}**${badgeNames ? ` (*${badgeNames}*${myHonors.length > 5 ? ', ...' : ''})` : ''}.`,
+      mood: 'excited',
       actions: [
-        { label: 'Open Leaderboard', tab: 'leaderboard' },
+        { label: 'Open Honors', tab: 'honors' },
+        { label: 'View All Staff', tab: 'allStaff' },
+      ],
+    };
+  }
+
+  if (/\b(earn|get|gain|lose|deduct|deduction|how do points|points work|point reset|leaderboard|staff of the week|sotw|medal|medals)\b/i.test(q)) {
+    return {
+      text: `The **Staff Points, Leaderboard & Staff of the Week** system has been retired! 🎉\n\nOxton Oportal now uses **Honors** — where you can earn and request **${HONORS_CATALOG.length} official Luma Airways badges** (*Awesome Attender*, *Health & Safety Expert*, *Teamwork*, *Self-disciplined*, etc.), and awarded badges show right next to your name on **Home** and on **All Staff**.\n*(Note: Consequence Board points 0–35 still apply strictly to disciplinary sanctions C1–C6.)*`,
+      mood: 'happy',
+      actions: [
+        { label: 'Open Honors', tab: 'honors' },
         { label: 'My Performance', tab: 'performance' },
       ],
     };
@@ -983,17 +1001,19 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  // 9. Profile, Flight Badges (Bronze-Platinum), Medals, Leaderboard, Promotions & Online Directory
+  // 9. Profile, Flight Badges (Bronze-Platinum), Honors, Promotions & Online Directory
   if (
-    /\b(leaderboard|staff of the week|points|point|medal|medals|badge|badges|bronze|silver|gold|platinum|unranked|my role|role|rank|promotion|promotions|demotion|who am i|roblox|online|offline|idle|busy|how many staff|team|all staff|management|admin|admins|super admin|performance|activity|notification|notifications|unread)\b/i.test(q)
+    /\b(badge|badges|bronze|silver|gold|platinum|unranked|my role|role|rank|promotion|promotions|demotion|demote|step down|trial period|merit|who am i|roblox|online|offline|idle|busy|how many staff|team|all staff|management|admin|admins|super admin|performance|activity|notification|notifications|unread)\b/i.test(q)
   ) {
     if (/\b(badge|badges|bronze|silver|gold|platinum|unranked)\b/i.test(q)) {
       const totalDone = getCompletedFlightsTotal(userEmail, flights, flightLogs);
       const myBadge = getFlightRankBadge(totalDone);
+      const myHonors = getUserHonorsList(currentUser);
       return {
-        text: `**Flight Rank Badges (Performance & All Staff):**\n• **Unranked:** Under 10 completed flights\n• **Bronze:** **10+** completed flights\n• **Silver:** **20+** completed flights\n• **Gold:** **30+** completed flights\n• **Platinum:** **50+** completed flights\n\n*(Star of the Week Gold / Silver / Bronze Medals are awarded separately by leadership!)*\nYour progress: **${totalDone}** verified flights — Current badge: **${myBadge}**.`,
+        text: `**Flight Experience Rank Badges & Luma Honors:**\n• **Flight Rank Badges:** **Unranked** (<10 flights) • **Bronze** (10+) • **Silver** (20+) • **Gold** (30+) • **Platinum** (50+) — Your progress: **${totalDone}** flights (**${myBadge}**).\n• **Luma Honors (${myHonors.length} / ${HONORS_CATALOG.length} earned):** Request or earn **${HONORS_CATALOG.length} custom Luma badges** inside the **Honors** page! Awarded Honors appear next to your name on **Home** and on **All Staff**.`,
         mood: 'excited',
         actions: [
+          { label: 'Open Honors', tab: 'honors' },
           { label: 'My Performance', tab: 'performance' },
           { label: 'Open All Staff', tab: 'allStaff' },
         ],
@@ -1002,10 +1022,10 @@ export function askOllo(rawQuery, ctx = {}) {
 
     if (/\b(promotion|promotions|demotion|demote|step down|trial period|merit)\b/i.test(q)) {
       return {
-        text: `**Staff Promotion & Demotion Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Merit-Based Promotions:** Decisions consider consistent **attendance, punctuality, conduct, duty performance, policy knowledge, and leadership** — with **zero favouritism** or promoting friends. Candidates may undergo **interviews, practical checks, or trial periods**.\n• **No Hinting (Rule 1.1.3):** Hinting or begging for a promotion results in an automatic **strike**.\n• **Demotions & Voluntary Step-Downs:** Management may demote for persistent performance/conduct concerns; staff may also **voluntarily step down** at any time without stigma.\n• **Appeals:** Unfair promotion/demotion decisions can be appealed via **Discord Support** or uninvolved Senior Management.`,
+        text: `**Staff Promotion & Demotion Policy (V1 • Approved 29/11/26 • Review 29/01/27):**\n• **Merit-Based Promotions:** Decisions consider consistent **attendance, punctuality, conduct, duty performance, policy knowledge, Honors earned, and leadership** — with **zero favouritism** or promoting friends. Candidates may undergo **interviews, practical checks, or trial periods**.\n• **No Hinting (Rule 1.1.3):** Hinting or begging for a promotion results in an automatic **strike**.\n• **Demotions & Voluntary Step-Downs:** Management may demote for persistent performance/conduct concerns; staff may also **voluntarily step down** at any time without stigma.\n• **Appeals:** Unfair promotion/demotion decisions can be appealed via **Discord Support** or uninvolved Senior Management.`,
         mood: 'talking',
         actions: [
-          { label: 'Open Leaderboard', tab: 'leaderboard' },
+          { label: 'Open Honors', tab: 'honors' },
           { label: 'My Performance', tab: 'performance' },
           { label: 'Open Policies Page', tab: 'policies' },
         ],
@@ -1026,28 +1046,9 @@ export function askOllo(rawQuery, ctx = {}) {
       const activeCount = Math.max(0, onlineKeys.length - idleCount);
       const totalActive = (activeUsers || []).length;
       return {
-        text: `**Live Staff Presence (All Staff Directory):**\n• **Online:** **${onlineKeys.length}** of **${totalActive}** active staff (**${activeCount}** active, **${idleCount}** idle/away, **${busyKeys.length}** busy in calls).\n• On **All Staff**, you can search by name or Roblox username, check badges/medals, and start a 1-on-1 voice call.`,
+        text: `**Live Staff Presence & Expanded All Staff Directory:**\n• **Online:** **${onlineKeys.length}** of **${totalActive}** active staff (**${activeCount}** active, **${idleCount}** idle/away, **${busyKeys.length}** busy in calls).\n• On **All Staff**, anyone can filter by crew department, view earned **Honors badges** next to profiles, start 1-on-1 voice calls, or click **Report** to confidentially report a staff member to management. Admins can also **Log Consequences**, award Honors, and manage sessions directly there!`,
         mood: 'happy',
         actions: [{ label: 'View All Staff', tab: 'allStaff' }],
-      };
-    }
-
-    if (/\b(leaderboard|staff of the week)\b/i.test(q)) {
-      const sorted = [...(activeUsers || [])].sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
-      const myRankIdx = sorted.findIndex(u => (u.email || '').toLowerCase().trim() === userEmail);
-      const leader = sorted[0];
-      const top3 = sorted
-        .slice(0, 3)
-        .map((u, idx) => `${idx + 1}. **${u.firstName} ${u.lastName || ''}** (${Number(u.points || 0)} pts)`)
-        .join('\n');
-
-      return {
-        text: `${leader ? `Current **Staff of the Week / Leaderboard #1** is **${leader.firstName} ${leader.lastName || ''}** with **${Number(leader.points || 0)} pts**.` : 'Leaderboard standings are available in the **Leaderboard** tab.'}${myRankIdx >= 0 ? `\n\nYour rank: **#${myRankIdx + 1} of ${sorted.length}** (**${Number(currentUser?.points || 0)} pts**).` : ''}${top3 ? `\n\n**Top 3 Standings:**\n${top3}` : ''}`,
-        mood: 'excited',
-        actions: [
-          { label: 'Open Leaderboard', tab: 'leaderboard' },
-          { label: 'My Performance', tab: 'performance' },
-        ],
       };
     }
 
@@ -1065,16 +1066,14 @@ export function askOllo(rawQuery, ctx = {}) {
     }
 
     const totalDone = getCompletedFlightsTotal(userEmail, flights, flightLogs);
-    const goldM = Number(currentUser?.goldMedals || 0);
-    const silverM = Number(currentUser?.silverMedals || 0);
-    const bronzeM = Number(currentUser?.bronzeMedals || 0);
+    const myHonors = getUserHonorsList(currentUser);
     const roleLabel = currentUser?.customRole || currentUser?.siteRole || currentUser?.role || 'Staff';
     return {
-      text: `Here is your **Oxton Oportal** profile summary:\n• **Name:** ${currentUser?.firstName || ''} ${currentUser?.lastName || ''}\n• **Role / Rank:** **${roleLabel}**\n• **Roblox Username:** ${currentUser?.robloxUsername || 'Not set'}\n• **Flight Badge:** **${getFlightRankBadge(totalDone)}** (${totalDone} verified flights)\n• **Staff Points:** **${Number(currentUser?.points || 0)} pts**\n• **Star of the Week Medals:** 🥇 **${goldM}** Gold • 🥈 **${silverM}** Silver • 🥉 **${bronzeM}** Bronze (${Number(currentUser?.sotwWins || 0)} SOTW wins)`,
+      text: `Here is your **Oxton Oportal** profile summary:\n• **Name:** ${currentUser?.firstName || ''} ${currentUser?.lastName || ''}\n• **Role / Rank:** **${roleLabel}**\n• **Roblox Username:** ${currentUser?.robloxUsername || 'Not set'}\n• **Flight Rank Badge:** **${getFlightRankBadge(totalDone)}** (${totalDone} verified flights)\n• **Luma Honors:** **${myHonors.length} / ${HONORS_CATALOG.length}** badge(s) awarded`,
       mood: 'happy',
       actions: [
+        { label: 'Open Honors', tab: 'honors' },
         { label: 'My Performance', tab: 'performance' },
-        { label: 'Open Leaderboard', tab: 'leaderboard' },
       ],
     };
   }
@@ -1140,7 +1139,7 @@ export function askOllo(rawQuery, ctx = {}) {
     });
     const preview = pendingTasks.slice(0, 3).map((t, i) => `${i + 1}. **${t.title}**${t.dueDate ? ` (Due: ${t.dueDate})` : ''}`).join('\n');
     return {
-      text: `You have **${pendingTasks.length}** pending task(s) assigned to you (completing a task awards **+3 staff points**).${preview ? `\n${preview}` : ''}`,
+      text: `You have **${pendingTasks.length}** pending task(s) assigned to you.${preview ? `\n${preview}` : ''}`,
       mood: 'talking',
       actions: [
         { label: 'View Tasks', tab: 'tasks' },
@@ -1207,9 +1206,12 @@ export function askOllo(rawQuery, ctx = {}) {
   // 17. Reports & Support Tickets
   if (/\b(report.*staff|staff.*report|report.*member|report.*admin|report.*mod)\b/i.test(q)) {
     return {
-      text: `To report a member of staff privately to management, open a **Support Ticket** so only you and administrators/moderators can view it.\n\n*(Note: The **Reports** page is for reporting rule-breaking players in-game, which awards **+2 pts** when Actioned.)*`,
+      text: `You can report any member of staff confidentially right from **All Staff** by clicking the **Report** button on their card (or from a **Support Ticket**). Reports go privately to management so only you and administrators/moderators can see them.\n\n*(Note: The **Reports** page is for reporting rule-breaking players in-game.)*`,
       mood: 'talking',
-      actions: [{ label: 'Open Support Tickets', tab: 'tickets' }],
+      actions: [
+        { label: 'Open All Staff', tab: 'allStaff' },
+        { label: 'Open Support Tickets', tab: 'tickets' },
+      ],
     };
   }
 
@@ -1217,10 +1219,11 @@ export function askOllo(rawQuery, ctx = {}) {
     const myTickets = (tickets || []).filter(t => (t.authorEmail || t.creatorEmail || '').toLowerCase().trim() === userEmail && t.status !== 'Closed');
     const myReports = (reports || []).filter(r => (r.reporterEmail || '').toLowerCase().trim() === userEmail);
     return {
-      text: `• **Support Tickets (Private to you & Admins):** Open a ticket for appeal follow-ups, detention reschedules, or staff issues (**${myTickets.length}** open ticket(s) — statuses: *Open, Escalated, Closed*).\n• **Player Reports:** Submit in-game rule-breaking reports (Low / Medium / High / Critical) with optional staff visibility (**${myReports.length}** submitted; **+2 pts** when Actioned).`,
+      text: `• **Support Tickets & Staff Reports:** Use **All Staff → Report** or **Support Tickets** for appeal follow-ups, detention reschedules, or confidential staff reports (**${myTickets.length}** open ticket(s) — statuses: *Open, Escalated, Closed*).\n• **Player Reports:** Submit in-game rule-breaking player reports (Low / Medium / High / Critical) with optional staff visibility (**${myReports.length}** submitted).`,
       mood: 'talking',
       actions: [
         { label: 'Support Tickets', tab: 'tickets' },
+        { label: 'All Staff', tab: 'allStaff' },
         { label: 'Reports', tab: 'reports' },
       ],
     };
@@ -1261,11 +1264,11 @@ export function askOllo(rawQuery, ctx = {}) {
 
   // Fallback for general Oxton / Luma question that matched domain terms
   return {
-    text: `I can help with virtually anything in **Luma Airways** & **Oxton Oportal**, ${firstName}! Try asking naturally about:\n• *"What is the Accessibility Policy?"*, *"What are the grounds for an appeal?"*, or *"What does Safeguarding say?"*\n• *"When should I arrive for a flight?"*, *"What happens at 35 points?"*, or *"How long is a C5B?"*\n• *"Do I have any C4s upcoming?"*, *"When is the next flight?"*, or *"What's my flight quota?"*\n• *"How do leaderboard points work?"*, *"Who owns Luma Airways?"*, or *"What time is it in London?"*`,
+    text: `I can help with virtually anything in **Luma Airways** & **Oxton Oportal**, ${firstName}! Try asking naturally about:\n• *"How do Honors work?"*, *"What Honor badges can I request?"*, or *"How do I report a staff member?"*\n• *"What is the Accessibility Policy?"*, *"What are the grounds for an appeal?"*, or *"What does Safeguarding say?"*\n• *"When should I arrive for a flight?"*, *"What happens at 35 points?"*, or *"How long is a C5B?"*\n• *"When is the next flight?"*, *"What's my flight quota?"*, or *"Who owns Luma Airways?"*`,
     mood: 'happy',
     actions: [
+      { label: 'Open Honors', tab: 'honors' },
       { label: 'Upcoming Flights', tab: 'allocation' },
-      { label: 'My Consequences', tab: 'infractions' },
       { label: 'Luma Policies', tab: 'policies' },
     ],
   };
