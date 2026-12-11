@@ -897,7 +897,7 @@ export function askOllo(rawQuery, ctx = {}) {
       .filter(Boolean)
       .join(', ');
     return {
-      text: `**Luma Airways Honors & Badges (${HONORS_CATALOG.length} Available Badges):**\nThe old staff points & Staff of the Week system has been replaced with **Honors**!\n• **How It Works:** Open **Honors** from Home to view **Your Statistics**, your **Recently Awarded** crest, **Awarded Badges**, **Requested Badges**, and **Available Badges** (like *Awesome Attender*, *Health & Safety Expert*, *Teamwork*, *Self-disciplined*, *Safeguarding Guardian*, *Cabin Care*, and more).\n• **Requesting Badges:** Click any available badge to read its criteria and submit a request explaining how you demonstrated it. Admins review requests and award badges in **Admin Panel → Honors**.\n• **Showcase:** Every Honors badge you receive appears automatically next to your **profile in All Staff** and beside your **name on Home**!\n\nYour Honors earned so far: **${myHonors.length} / ${HONORS_CATALOG.length}**${badgeNames ? ` (*${badgeNames}*${myHonors.length > 5 ? ', ...' : ''})` : ''}.`,
+      text: `**Luma Airways Honors & Badges (${HONORS_CATALOG.length} Available Badges):**\nThe old staff points & Staff of the Week system has been replaced with **Honors**!\n• **How It Works:** Open **Honors** from Home to view **Your Statistics**, your **Recently Awarded** crest, **Awarded Badges**, **Requested Badges**, and **Available Badges** (like *Awesome Attender*, *Health & Safety Expert*, *Teamwork*, *Self-disciplined*, *Safeguarding Guardian*, *Cabin Care*, and more).\n• **Requesting Badges:** Click any available badge to read its criteria and submit a request explaining how you demonstrated it. Admins review requests and award badges in **Admin Dashboard → Honors**.\n• **Showcase:** Every Honors badge you receive appears automatically next to your **profile in All Staff** and beside your **name on Home**!\n\nYour Honors earned so far: **${myHonors.length} / ${HONORS_CATALOG.length}**${badgeNames ? ` (*${badgeNames}*${myHonors.length > 5 ? ', ...' : ''})` : ''}.`,
       mood: 'excited',
       actions: [
         { label: 'Open Honors', tab: 'honors' },
@@ -1246,16 +1246,16 @@ export function askOllo(rawQuery, ctx = {}) {
     };
   }
 
-  // 20. Admin Panel & Analytics (Admin-aware guidance)
-  if (/\b(admin panel|analytics|page toggle|page access|maintenance|emergency alert|audit log|flight register)\b/i.test(q)) {
+  // 20. Admin Dashboard & Analytics (Admin-aware guidance)
+  if (/\b(admin panel|admin dashboard|analytics|page toggle|page access|maintenance|emergency alert|audit log|flight register)\b/i.test(q)) {
     return {
       text: currentUser?.isAdmin
-        ? `**Admin Control Center & Tools:**\n• Open the **Admin Panel** from Home (or the top-bar Shield button) to manage **Pending Signups, Password Resets, Staff Roles, Flights & Quotas, Detention/Course Passes & Escalations, Page Access Toggles (including Ask Ollo sleep mode), Emergency Alerts, Maintenance Mode, and Audit Logs**.\n• Check **Analytics** for server stats, quota trends, and staff activity.`
+        ? `**Admin Dashboard & Tools:**\n• Open the **Admin Dashboard** from Home (or the top-bar button) to manage **Pending Signups, Password Resets, Staff Roles, Honors, Flights & Quotas, Detention/Course Passes & Escalations, Page Access Toggles (including Ask Ollo sleep mode), Emergency Alerts, Maintenance Mode, and Audit Logs**.\n• Check **Analytics** for server stats, quota trends, and staff activity.`
         : `**Admin & Operations Tools:**\n• **Flight Registers** are submitted by hosts/admins in the portal to mark staff Present, Late, or Absent.\n• **Page Access Toggles**, **Maintenance Mode**, and **Emergency Alerts** are managed by administration — if you need admin assistance, open a **Support Ticket**.`,
       mood: 'talking',
       actions: currentUser?.isAdmin
         ? [
-            { label: 'Open Admin Panel', tab: 'admin' },
+            { label: 'Open Admin Dashboard', tab: 'admin' },
             { label: 'Open Analytics', tab: 'analytics' },
           ]
         : [{ label: 'Open Support Tickets', tab: 'tickets' }],

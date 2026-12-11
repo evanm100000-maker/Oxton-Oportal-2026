@@ -176,7 +176,7 @@ export default function StaffChat() {
         description: `Reported Message ID: ${msg.id}\nMessage Content: "${msg.text}"\nChannel: ${msg.channel}`,
         evidenceLink: ''
       });
-      alert('Message reported successfully. It has been sent to the admin panel.');
+      alert('Message reported successfully. It has been sent to the Admin Dashboard.');
     }
   };
 

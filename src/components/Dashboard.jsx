@@ -574,7 +574,7 @@ export default function Dashboard() {
       items: [
         {
           id: 'admin',
-          title: 'Admin Panel',
+          title: 'Admin Dashboard',
           description: 'Manage staff, flights, LOAs, tickets, and settings.',
           icon: Settings,
           color: '#06b6d4',
@@ -706,7 +706,7 @@ export default function Dashboard() {
                   }}
                 >
                   <Settings size={15} />
-                  <span>Admin Panel</span>
+                  <span>Admin Dashboard</span>
                 </button>
               )}
             </div>
@@ -1157,7 +1157,7 @@ export default function Dashboard() {
                 </button>
                 <div style={{ width: '1px', height: '22px', background: 'var(--color-border)' }} />
                 <h2 style={styles.pageTitle}>
-                  {activeTab === 'admin' ? 'Admin Panel' : (activeTab === 'flightRegister' || activeTab === 'logs' || activeTab === 'register' ? 'Flight Register' : navItems.find(i => i.id === activeTab)?.title)}
+                  {activeTab === 'admin' ? 'Admin Dashboard' : (activeTab === 'flightRegister' || activeTab === 'logs' || activeTab === 'register' ? 'Flight Register' : navItems.find(i => i.id === activeTab)?.title)}
                 </h2>
               </div>
             </div>

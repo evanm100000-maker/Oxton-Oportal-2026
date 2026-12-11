@@ -56,7 +56,7 @@ const PAGE_TOGGLES_DEF = [
   { key: 'reports', label: 'Player Reports', group: 'Documentation & Reports' },
 
   // Administration, Overlays & Portals
-  { key: 'adminPanel', label: 'Admin Control Center', alias: 'admin', group: 'Administration & Portals' },
+  { key: 'adminPanel', label: 'Admin Dashboard', alias: 'admin', group: 'Administration & Portals' },
   { key: 'analytics', label: 'Server Analytics', group: 'Administration & Portals' },
   { key: 'passengerPortal', label: 'Passenger Portal', group: 'Administration & Portals' },
   { key: 'emergencyAlerts', label: 'Emergency Alert Broadcasts', group: 'Administration & Portals' },
@@ -685,7 +685,7 @@ export default function AdminPanel() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '800', color: 'var(--color-text-main)', letterSpacing: '-0.02em' }}>
-                Admin Panel
+                Admin Dashboard
               </h2>
               <span className="badge badge-admin">{currentUser?.siteRole || 'Admin'}</span>
             </div>
@@ -2385,7 +2385,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.22"
+                    placeholder="2.2.23"
                   />
                 </div>
                 <button
