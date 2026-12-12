@@ -27,6 +27,7 @@ const INITIAL_SUPER_ADMIN = {
   createdAt: '1952-06-10T12:00:00Z',
   profilePicture: '',
   honors: [],
+  pendingHonorPacks: [],
   customRole: 'Chairman',
   suspendedUntil: null,
   siteRole: 'Owner',
@@ -46,6 +47,7 @@ const initialUsers = [
     createdAt: '2026-06-11T09:00:00Z',
     profilePicture: '',
     honors: [],
+    pendingHonorPacks: [],
     customRole: 'Head of Security',
     suspendedUntil: null,
     siteRole: 'Admin',
@@ -61,6 +63,7 @@ const initialUsers = [
     createdAt: '2026-06-12T14:30:00Z',
     profilePicture: '',
     honors: [],
+    pendingHonorPacks: [],
     customRole: 'Senior Staff',
     suspendedUntil: null,
     siteRole: 'Staff',
@@ -76,6 +79,7 @@ const initialUsers = [
     createdAt: '2026-06-15T10:15:00Z',
     profilePicture: '',
     honors: [],
+    pendingHonorPacks: [],
     customRole: '',
     suspendedUntil: null,
     siteRole: 'Staff',
@@ -1691,6 +1695,7 @@ export const AppProvider = ({ children }) => {
           createdAt: new Date().toISOString(),
           profilePicture: '',
           honors: [],
+          pendingHonorPacks: [],
           customRole: isPassenger ? '' : chosenRank,
           suspendedUntil: null,
           siteRole: isPassenger ? 'Passenger' : 'Staff',
@@ -3873,9 +3878,14 @@ export const AppProvider = ({ children }) => {
     if (existing.some(h => (typeof h === 'string' ? h : h?.badgeId) === badgeId)) {
       return false;
     }
+    const existingPacks = Array.isArray(targetUser.pendingHonorPacks) ? targetUser.pendingHonorPacks : [];
+    if (existingPacks.some(p => p?.badgeId === badgeId)) {
+      return false;
+    }
 
     const nowIso = new Date().toISOString();
-    const newEntry = {
+    const packEntry = {
+      id: makeId('hpack'),
       badgeId,
       awardedAt: nowIso,
       awardedByEmail: currentUser.email,
@@ -3885,19 +3895,69 @@ export const AppProvider = ({ children }) => {
 
     patchUserFields(normEmail, u => {
       const curHonors = Array.isArray(u.honors) ? u.honors : [];
-      if (curHonors.some(h => (typeof h === 'string' ? h : h?.badgeId) === badgeId)) return {};
-      return { honors: [newEntry, ...curHonors] };
+      const curPacks = Array.isArray(u.pendingHonorPacks) ? u.pendingHonorPacks : [];
+      if (
+        curHonors.some(h => (typeof h === 'string' ? h : h?.badgeId) === badgeId) ||
+        curPacks.some(p => p?.badgeId === badgeId)
+      ) {
+        return {};
+      }
+      return { pendingHonorPacks: [packEntry, ...curPacks] };
     });
 
     sendNotificationToUser(
       targetUser.email,
-      `Honor Awarded: ${badge.name}!`,
-      `You have been awarded the "${badge.name}" badge${note?.trim() ? `: ${note.trim()}` : '.'}`,
-      'success',
-      'general'
+      'Honor Pack Received!',
+      `You have received a new Honor Pack! Open the Honors page to unbox your badge and add it to your profile.`,
+      'points',
+      'points'
     );
-    logAction('honor_awarded', `Awarded Honor "${badge.name}" to ${targetUser.email}`, { staffEmail: targetUser.email, badgeId, note });
+    logAction('honor_awarded', `Sent Honor Pack "${badge.name}" to ${targetUser.email}`, { staffEmail: targetUser.email, badgeId, note });
     return true;
+  };
+
+  const claimHonorPack = (packId) => {
+    const normEmail = (currentUser?.email || '').toLowerCase().trim();
+    if (!normEmail || !packId) return null;
+
+    let claimedEntry = null;
+    patchUserFields(normEmail, u => {
+      const curPacks = Array.isArray(u.pendingHonorPacks) ? u.pendingHonorPacks : [];
+      const curHonors = Array.isArray(u.honors) ? u.honors : [];
+      const targetPack = curPacks.find(
+        (p, idx) => p && ((p.id || `hpack_${p.badgeId}_${idx}`) === packId || p.badgeId === packId)
+      );
+      if (!targetPack || !targetPack.badgeId) return {};
+
+      const nowIso = new Date().toISOString();
+      const newHonorEntry = {
+        badgeId: targetPack.badgeId,
+        awardedAt: targetPack.awardedAt || nowIso,
+        packOpenedAt: nowIso,
+        awardedByEmail: targetPack.awardedByEmail || '',
+        awardedByName: targetPack.awardedByName || '',
+        note: targetPack.note || '',
+      };
+      claimedEntry = newHonorEntry;
+
+      const remainingPacks = curPacks.filter(
+        (p, idx) => p && (p.id || `hpack_${p.badgeId}_${idx}`) !== packId && p.badgeId !== targetPack.badgeId
+      );
+      const alreadyHasHonor = curHonors.some(h => (typeof h === 'string' ? h : h?.badgeId) === targetPack.badgeId);
+      return {
+        pendingHonorPacks: remainingPacks,
+        honors: alreadyHasHonor ? curHonors : [newHonorEntry, ...curHonors],
+      };
+    });
+
+    if (claimedEntry) {
+      const badge = getBadgeById(claimedEntry.badgeId);
+      logAction('honor_pack_opened', `Opened Honor Pack "${badge?.name || claimedEntry.badgeId}"`, {
+        staffEmail: currentUser.email,
+        badgeId: claimedEntry.badgeId,
+      });
+    }
+    return claimedEntry;
   };
 
   const revokeHonorBadge = (staffEmail, badgeId) => {
@@ -3906,6 +3966,7 @@ export const AppProvider = ({ children }) => {
     const badge = getBadgeById(badgeId);
     patchUserFields(normEmail, u => ({
       honors: (Array.isArray(u.honors) ? u.honors : []).filter(h => (typeof h === 'string' ? h : h?.badgeId) !== badgeId),
+      pendingHonorPacks: (Array.isArray(u.pendingHonorPacks) ? u.pendingHonorPacks : []).filter(p => p?.badgeId !== badgeId),
     }));
     logAction('honor_revoked', `Revoked Honor "${badge?.name || badgeId}" from ${normEmail}`, { staffEmail: normEmail, badgeId });
     return true;
@@ -3919,6 +3980,10 @@ export const AppProvider = ({ children }) => {
     const myHonors = Array.isArray(currentUser.honors) ? currentUser.honors : [];
     if (myHonors.some(h => (typeof h === 'string' ? h : h?.badgeId) === badgeId)) {
       return { ok: false, error: 'You have already earned this badge.' };
+    }
+    const myPacks = Array.isArray(currentUser.pendingHonorPacks) ? currentUser.pendingHonorPacks : [];
+    if (myPacks.some(p => p?.badgeId === badgeId)) {
+      return { ok: false, error: 'This badge is already waiting in one of your unopened Honor Packs!' };
     }
 
     const alreadyPending = (honorRequests || []).some(
@@ -4119,6 +4184,7 @@ export const AppProvider = ({ children }) => {
         declineHonorRequest,
         withdrawHonorRequest,
         awardHonorBadge,
+        claimHonorPack,
         revokeHonorBadge,
         submitStaffReport,
         theme,
