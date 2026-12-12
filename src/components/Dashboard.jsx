@@ -5,7 +5,7 @@ import {
   Plane, ClipboardList, Calendar, FileText, ChevronRight,
   AlertTriangle, Slash, Settings, LogOut, ArrowLeft, User, Trophy, Medal, Award, MessageSquare, Eye,
   Activity, CheckSquare, LifeBuoy, BarChart2, Megaphone, Bell, BellOff, Battery, BatteryCharging, BatteryFull, BatteryMedium, BatteryLow, BatteryWarning, Clock,
-  GraduationCap, Phone, ShieldCheck, Package
+  GraduationCap, Phone, ShieldCheck
 } from 'lucide-react';
 
 import { formatCustomLongDate, formatFlightForViewer } from '../utils/timeUtils';
@@ -14,7 +14,7 @@ import OlloAvatar from './OlloAvatar';
 import OlloAssistantModal from './OlloAssistantModal';
 import OlloTour from './OlloTour';
 import HonorBadgeIcon from './HonorBadgeIcon';
-import { getBadgeById, getUserHonorsList, getUserPendingHonorPacks } from '../utils/honorsData';
+import { getBadgeById, getUserHonorsList } from '../utils/honorsData';
 
 // Code-split subcomponents for fast initial page load and minimal memory footprint
 const Announcements = React.lazy(() => import('./Announcements'));
@@ -367,10 +367,6 @@ export default function Dashboard() {
     [tasks, currentUser?.email]
   );
   const pendingTasksCount = myTasks.length;
-  const pendingHonorPacksCount = React.useMemo(
-    () => getUserPendingHonorPacks(currentUser).length,
-    [currentUser]
-  );
 
   const markInfractionsReviewed = React.useCallback(() => {
     if (!currentUser?.email) return;
@@ -470,8 +466,7 @@ export default function Dashboard() {
           description: 'Request and earn official Luma Honors badges.',
           icon: Award,
           color: '#10b981',
-          component: Honors,
-          badgeCount: pendingHonorPacksCount
+          component: Honors
         }
       ]
     },
@@ -903,26 +898,6 @@ export default function Dashboard() {
                       </button>
                     ) : null;
                   })()}
-                  {pendingHonorPacksCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('honors')}
-                      className="home-points-pill"
-                      style={{
-                        cursor: 'pointer',
-                        border: '1px solid rgba(251, 191, 36, 0.55)',
-                        background: 'rgba(245, 158, 11, 0.2)',
-                        color: '#fde047',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        fontWeight: 700,
-                      }}
-                      title="You received an Honor Pack! Click to open Honors and unbox it"
-                    >
-                      <Package size={12} /> {pendingHonorPacksCount} Honor Pack{pendingHonorPacksCount === 1 ? '' : 's'} Ready
-                    </button>
-                  )}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', margin: '0 0 4px 0' }}>
                   <h1 style={{ ...styles.greetingText, margin: 0 }}>

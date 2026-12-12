@@ -21,7 +21,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { isUserOnActiveLoa, cleanStaffName } from '../utils/timeUtils';
-import { HONORS_CATALOG, getBadgeById, getUserHonorsList, getUserPendingHonorPacks } from '../utils/honorsData';
+import { HONORS_CATALOG, getBadgeById, getUserHonorsList } from '../utils/honorsData';
 import HonorBadgeIcon from './HonorBadgeIcon';
 import LogConsequenceModal from './LogConsequenceModal';
 import ConsequenceLoggedModal, { computeStaffConsequenceStats } from './ConsequenceLoggedModal';
@@ -748,22 +748,16 @@ export default function AllStaff() {
 
                 {manageTab === 'honors' && (() => {
                   const staffHonors = getUserHonorsList(currentStaffObj);
-                  const staffPendingPacks = getUserPendingHonorPacks(currentStaffObj);
                   return (
                     <>
                       <div style={styles.honorsAwardPanel}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
                           <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--color-text-main)' }}>
                             <Award size={18} color="#10b981" /> Staff Honors ({staffHonors.length})
-                            {staffPendingPacks.length > 0 && (
-                              <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.4)' }}>
-                                +{staffPendingPacks.length} Unopened Pack{staffPendingPacks.length === 1 ? '' : 's'}
-                              </span>
-                            )}
                           </strong>
                         </div>
 
-                        {(staffHonors.length > 0 || staffPendingPacks.length > 0) && (
+                        {staffHonors.length > 0 && (
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
                             {staffHonors.map(h => {
                               const b = getBadgeById(h.badgeId);
@@ -780,35 +774,6 @@ export default function AllStaff() {
                                     }}
                                     style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 700, padding: '0 2px' }}
                                     title="Revoke"
-                                  >
-                                    &times;
-                                  </button>
-                                </span>
-                              );
-                            })}
-                            {staffPendingPacks.map(p => {
-                              const b = getBadgeById(p.badgeId);
-                              if (!b) return null;
-                              return (
-                                <span
-                                  key={`pack-${b.id}`}
-                                  style={{
-                                    ...styles.awardedChip,
-                                    borderColor: 'rgba(251, 191, 36, 0.45)',
-                                    background: 'rgba(245, 158, 11, 0.12)',
-                                  }}
-                                  title="Unopened Honor Pack waiting on user's Honors page"
-                                >
-                                  <HonorBadgeIcon badge={b} size={20} />
-                                  <span>{b.name} (Pack Unopened)</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      revokeHonorBadge(currentStaffObj.email, b.id);
-                                      notifyToast(`Revoked unopened "${b.name}" pack from ${currentStaffObj.firstName}.`);
-                                    }}
-                                    style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 700, padding: '0 2px' }}
-                                    title="Revoke Pack"
                                   >
                                     &times;
                                   </button>
@@ -842,10 +807,10 @@ export default function AllStaff() {
                             onClick={() => {
                               const ok = awardHonorBadge(currentStaffObj.email, quickBadgeId, quickBadgeNote);
                               if (ok) {
-                                notifyToast(`Sent "${getBadgeById(quickBadgeId)?.name}" Honor Pack to ${currentStaffObj.firstName}!`);
+                                notifyToast(`Awarded "${getBadgeById(quickBadgeId)?.name}" to ${currentStaffObj.firstName}!`);
                                 setQuickBadgeNote('');
                               } else {
-                                notifyToast(`${currentStaffObj.firstName} already holds that badge or has an unopened pack for it.`);
+                                notifyToast(`${currentStaffObj.firstName} already holds that badge.`);
                               }
                             }}
                             className="btn-primary"

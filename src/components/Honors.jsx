@@ -1,16 +1,13 @@
 import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import {
   HONORS_CATALOG,
   HONOR_CATEGORIES,
   getBadgeById,
   getUserHonorsList,
-  getUserPendingHonorPacks,
 } from '../utils/honorsData';
 import HonorBadgeIcon from './HonorBadgeIcon';
-import HonorPackOpenerModal from './HonorPackOpenerModal';
 import {
   Home,
   ChevronRight,
@@ -22,8 +19,6 @@ import {
   XCircle,
   Sparkles,
   ArrowLeft,
-  Package,
-  Award,
 } from 'lucide-react';
 
 export default function Honors() {
@@ -32,14 +27,11 @@ export default function Honors() {
     honorRequests = [],
     requestHonorBadge,
     withdrawHonorRequest,
-    claimHonorPack,
   } = useApp();
 
   // Sub-view modes: 'overview' (matches Image 2), 'awarded', 'requested', 'available'
   const [subView, setSubView] = useState('overview');
   const [selectedBadge, setSelectedBadge] = useState(null);
-  const [openingPack, setOpeningPack] = useState(null);
-  const [justClaimedBadge, setJustClaimedBadge] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [requestReason, setRequestReason] = useState('');
@@ -50,9 +42,6 @@ export default function Honors() {
 
   const myHonors = useMemo(() => getUserHonorsList(currentUser), [currentUser]);
   const awardedBadgeIds = useMemo(() => new Set(myHonors.map(h => h.badgeId)), [myHonors]);
-
-  const myPendingPacks = useMemo(() => getUserPendingHonorPacks(currentUser), [currentUser]);
-  const pendingPackBadgeIds = useMemo(() => new Set(myPendingPacks.map(p => p.badgeId)), [myPendingPacks]);
 
   const awardedThisYearCount = useMemo(
     () =>
@@ -85,27 +74,9 @@ export default function Honors() {
   );
 
   const availableBadges = useMemo(
-    () => HONORS_CATALOG.filter(b => !awardedBadgeIds.has(b.id) && !pendingPackBadgeIds.has(b.id)),
-    [awardedBadgeIds, pendingPackBadgeIds]
+    () => HONORS_CATALOG.filter(b => !awardedBadgeIds.has(b.id)),
+    [awardedBadgeIds]
   );
-
-  const handleClaimOpenedPack = (pack, openNext = false) => {
-    if (!pack) return;
-    const claimed = claimHonorPack(pack.id);
-    const badge = getBadgeById(pack.badgeId);
-    if (claimed && badge) {
-      setJustClaimedBadge(badge);
-    }
-
-    if (openNext) {
-      const remaining = myPendingPacks.filter(p => p.id !== pack.id && p.badgeId !== pack.badgeId);
-      if (remaining.length > 0) {
-        setOpeningPack(remaining[0]);
-        return;
-      }
-    }
-    setOpeningPack(null);
-  };
 
   const filteredAvailableBadges = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -205,16 +176,8 @@ export default function Honors() {
     <div style={styles.container}>
       <div style={styles.topTitleRow}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <h2 style={{ ...styles.pageHeading, margin: 0 }}>Honors</h2>
-            {myPendingPacks.length > 0 && (
-              <span style={styles.pendingPackCountPill}>
-                <Package size={13} />
-                {myPendingPacks.length} Unopened Pack{myPendingPacks.length === 1 ? '' : 's'}
-              </span>
-            )}
-          </div>
-          <div style={{ marginTop: '8px' }}>{renderBreadcrumb()}</div>
+          <h2 style={styles.pageHeading}>Honors</h2>
+          {renderBreadcrumb()}
         </div>
         {subView !== 'overview' && (
           <button type="button" onClick={() => setSubView('overview')} className="btn-secondary" style={styles.backBtn}>
@@ -222,94 +185,6 @@ export default function Honors() {
           </button>
         )}
       </div>
-
-      {/* UNOPENED HONOR PACKS VAULT */}
-      {myPendingPacks.length > 0 && (
-        <div className="glass-panel-glow" style={styles.packVaultPanel}>
-          <div style={styles.packVaultHeader}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <motion.div
-                animate={{ rotate: [-4, 4, -4], scale: [1, 1.06, 1] }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                style={styles.packVaultIconBox}
-              >
-                <Package size={22} color="#fde047" />
-              </motion.div>
-              <div>
-                <h3 style={styles.packVaultTitle}>
-                  You have {myPendingPacks.length} Honor Pack{myPendingPacks.length === 1 ? '' : 's'} to Open!
-                </h3>
-                <p style={styles.packVaultSub}>
-                  Open your Honor Pack{myPendingPacks.length === 1 ? '' : 's'} to reveal which badge you earned and add it to your profile.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpeningPack(myPendingPacks[0])}
-              className="btn-primary"
-              style={styles.openFirstPackBtn}
-            >
-              <Sparkles size={16} /> Open {myPendingPacks.length > 1 ? 'Next Pack' : 'Pack Now'}
-            </button>
-          </div>
-
-          <div style={styles.packCardsGrid}>
-            {myPendingPacks.map((pack, idx) => (
-              <motion.button
-                key={pack.id}
-                type="button"
-                onClick={() => setOpeningPack(pack)}
-                whileHover={{ y: -4, scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                style={styles.mysteryPackCard}
-              >
-                <motion.div
-                  animate={{ x: ['-130%', '220%'] }}
-                  transition={{ duration: 2.4, delay: idx * 0.35, repeat: Infinity, ease: 'easeInOut' }}
-                  style={styles.mysteryPackShimmer}
-                />
-                <div style={styles.mysteryPackSeal}>
-                  <Award size={26} color="#fde047" />
-                </div>
-                <div style={{ minWidth: 0, flex: 1, textAlign: 'left' }}>
-                  <div style={styles.mysteryPackLabel}>LUMA HONOR PACK</div>
-                  <div style={styles.mysteryPackTitle}>Mystery Honor Badge</div>
-                  <div style={styles.mysteryPackMeta}>
-                    From {pack.awardedByName || 'Luma Management'}
-                    {pack.awardedAt ? ` • ${new Date(pack.awardedAt).toLocaleDateString()}` : ''}
-                  </div>
-                </div>
-                <span style={styles.mysteryPackAction}>Open &rarr;</span>
-              </motion.button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {justClaimedBadge && (
-        <div style={styles.justClaimedBanner}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <HonorBadgeIcon badge={justClaimedBadge} size={36} />
-            <div>
-              <strong style={{ color: '#10b981', fontSize: '0.94rem' }}>
-                &ldquo;{justClaimedBadge.name}&rdquo; has been added to your profile!
-              </strong>
-              <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-                Your new Honor badge is now visible on Home, All Staff, and Performance.
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setJustClaimedBadge(null)}
-            style={styles.dismissClaimBtn}
-            aria-label="Dismiss"
-          >
-            <X size={15} />
-          </button>
-        </div>
-      )}
 
       {/* OVERVIEW LAYOUT (matching Image 2) */}
       {subView === 'overview' && (
@@ -682,17 +557,6 @@ export default function Honors() {
             })}
           </div>
         </div>
-      )}
-
-      {/* ANIMATED FC27 + CELEBRATION HONOR PACK OPENER */}
-      {openingPack && (
-        <HonorPackOpenerModal
-          key={openingPack.id}
-          pack={openingPack}
-          remainingCount={myPendingPacks.length}
-          onClaim={handleClaimOpenedPack}
-          onClose={() => setOpeningPack(null)}
-        />
       )}
 
       {/* BADGE DETAIL & REQUEST MODAL (Image 1 showcase!) */}
@@ -1112,150 +976,4 @@ const styles = {
     fontSize: '0.86rem',
   },
   requestForm: { display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' },
-  pendingPackCountPill: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    padding: '4px 11px',
-    borderRadius: '999px',
-    background: 'rgba(245, 158, 11, 0.16)',
-    border: '1px solid rgba(251, 191, 36, 0.45)',
-    color: '#fbbf24',
-    fontSize: '0.76rem',
-    fontWeight: 800,
-    textTransform: 'uppercase',
-    letterSpacing: '0.04em',
-  },
-  packVaultPanel: {
-    padding: '20px 22px',
-    borderRadius: '16px',
-    background: 'linear-gradient(135deg, rgba(30, 41, 82, 0.92) 0%, rgba(15, 23, 42, 0.94) 55%, rgba(67, 56, 202, 0.35) 100%)',
-    border: '1px solid rgba(251, 191, 36, 0.4)',
-    boxShadow: '0 16px 36px -12px rgba(99, 102, 241, 0.35)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '16px',
-  },
-  packVaultHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '16px',
-    flexWrap: 'wrap',
-  },
-  packVaultIconBox: {
-    width: '46px',
-    height: '46px',
-    borderRadius: '13px',
-    background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(99, 102, 241, 0.3))',
-    border: '1px solid rgba(251, 191, 36, 0.5)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  packVaultTitle: {
-    margin: 0,
-    fontSize: '1.12rem',
-    fontWeight: 800,
-    color: '#f8fafc',
-  },
-  packVaultSub: {
-    margin: '3px 0 0 0',
-    fontSize: '0.84rem',
-    color: '#cbd5e1',
-  },
-  openFirstPackBtn: {
-    padding: '10px 18px',
-    borderRadius: '11px',
-    background: 'linear-gradient(135deg, #f59e0b 0%, #eab308 50%, #f97316 100%)',
-    color: '#0f172a',
-    fontWeight: 800,
-    boxShadow: '0 6px 20px rgba(245, 158, 11, 0.38)',
-  },
-  packCardsGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-    gap: '12px',
-  },
-  mysteryPackCard: {
-    position: 'relative',
-    overflow: 'hidden',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-    padding: '13px 15px',
-    borderRadius: '13px',
-    background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(49, 46, 129, 0.72) 100%)',
-    border: '1px solid rgba(251, 191, 36, 0.45)',
-    cursor: 'pointer',
-    color: '#f8fafc',
-    boxShadow: '0 8px 20px rgba(2, 6, 23, 0.4)',
-  },
-  mysteryPackShimmer: {
-    position: 'absolute',
-    top: '-20%',
-    width: '36%',
-    height: '140%',
-    background: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent)',
-    transform: 'skewX(-20deg)',
-    pointerEvents: 'none',
-  },
-  mysteryPackSeal: {
-    width: '48px',
-    height: '58px',
-    borderRadius: '10px',
-    background: 'linear-gradient(155deg, #b45309 0%, #f59e0b 55%, #fde047 100%)',
-    border: '1px solid rgba(254, 240, 138, 0.7)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    boxShadow: '0 4px 14px rgba(245, 158, 11, 0.35)',
-  },
-  mysteryPackLabel: {
-    fontSize: '0.66rem',
-    fontWeight: 800,
-    color: '#fde047',
-    letterSpacing: '0.1em',
-  },
-  mysteryPackTitle: {
-    fontSize: '0.94rem',
-    fontWeight: 800,
-    color: '#ffffff',
-  },
-  mysteryPackMeta: {
-    fontSize: '0.75rem',
-    color: '#cbd5e1',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  mysteryPackAction: {
-    fontSize: '0.78rem',
-    fontWeight: 800,
-    color: '#fbbf24',
-    flexShrink: 0,
-    paddingLeft: '6px',
-  },
-  justClaimedBanner: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '12px',
-    padding: '13px 16px',
-    borderRadius: '14px',
-    background: 'rgba(16, 185, 129, 0.12)',
-    border: '1px solid rgba(16, 185, 129, 0.35)',
-  },
-  dismissClaimBtn: {
-    background: 'transparent',
-    border: 'none',
-    color: 'var(--color-text-muted)',
-    cursor: 'pointer',
-    padding: '4px',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 };

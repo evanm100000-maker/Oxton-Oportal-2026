@@ -22,7 +22,7 @@ import {
 import { renderTextWithLinks, normalizeUrl } from '../utils/linkUtils';
 import { getTimezoneAbbr, parseDateTimeInTimezone, formatFlightForViewer, isLoaActive } from '../utils/timeUtils';
 import { CURRENT_APP_VERSION, normalizeVersion } from '../utils/versionUtils';
-import { HONORS_CATALOG, HONOR_CATEGORIES, getBadgeById, getUserHonorsList, getUserPendingHonorPacks } from '../utils/honorsData';
+import { HONORS_CATALOG, HONOR_CATEGORIES, getBadgeById, getUserHonorsList } from '../utils/honorsData';
 import HonorBadgeIcon from './HonorBadgeIcon';
 
 const PAGE_TOGGLES_DEF = [
@@ -3331,10 +3331,10 @@ export default function AdminPanel() {
                 const ok = awardHonorBadge(honorAwardStaffEmail, honorAwardBadgeId, honorAwardNote);
                 if (ok) {
                   const badgeObj = getBadgeById(honorAwardBadgeId);
-                  displaySuccess(`Sent "${badgeObj?.name || honorAwardBadgeId}" Honor Pack!`);
+                  displaySuccess(`Awarded "${badgeObj?.name || honorAwardBadgeId}" badge!`);
                   setHonorAwardNote('');
                 } else {
-                  displaySuccess('Staff member already holds this Honor badge or has an unopened pack for it.');
+                  displaySuccess('Staff member already holds this Honor badge.');
                 }
               }}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 18px' }}
@@ -3359,23 +3359,15 @@ export default function AdminPanel() {
               <tbody>
                 {approvedUsers.map(u => {
                   const list = getUserHonorsList(u);
-                  const pendingPacks = getUserPendingHonorPacks(u);
                   return (
                     <tr key={u.email} style={styles.trBody}>
                       <td style={styles.td}>
                         <strong>{u.firstName} {u.lastName}</strong>
                         <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>@{u.robloxUsername}</div>
                       </td>
+                      <td style={styles.td}><strong>{list.length}</strong></td>
                       <td style={styles.td}>
-                        <strong>{list.length}</strong>
-                        {pendingPacks.length > 0 && (
-                          <div style={{ fontSize: '0.72rem', color: '#fbbf24', fontWeight: 700 }}>
-                            +{pendingPacks.length} pack{pendingPacks.length === 1 ? '' : 's'}
-                          </div>
-                        )}
-                      </td>
-                      <td style={styles.td}>
-                        {list.length === 0 && pendingPacks.length === 0 ? (
+                        {list.length === 0 ? (
                           <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>None yet</span>
                         ) : (
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
@@ -3408,43 +3400,6 @@ export default function AdminPanel() {
                                     }}
                                     style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0 2px', fontWeight: 700 }}
                                     title="Revoke badge"
-                                  >
-                                    &times;
-                                  </button>
-                                </span>
-                              );
-                            })}
-                            {pendingPacks.map(p => {
-                              const badge = getBadgeById(p.badgeId);
-                              if (!badge) return null;
-                              return (
-                                <span
-                                  key={`pack-${badge.id}`}
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    padding: '4px 8px',
-                                    borderRadius: '999px',
-                                    background: 'rgba(245, 158, 11, 0.14)',
-                                    border: '1px solid rgba(251, 191, 36, 0.45)',
-                                    fontSize: '0.78rem',
-                                    color: '#fbbf24',
-                                  }}
-                                  title="Unopened Honor Pack waiting on user's Honors page"
-                                >
-                                  <HonorBadgeIcon badge={badge} size={20} />
-                                  <span>{badge.name} (Unopened Pack)</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (window.confirm(`Revoke unopened "${badge.name}" pack from ${u.firstName}?`)) {
-                                        revokeHonorBadge(u.email, badge.id);
-                                        displaySuccess(`Revoked unopened ${badge.name} pack from ${u.firstName}.`);
-                                      }
-                                    }}
-                                    style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0 2px', fontWeight: 700 }}
-                                    title="Revoke unopened pack"
                                   >
                                     &times;
                                   </button>
