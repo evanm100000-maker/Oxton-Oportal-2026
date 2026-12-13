@@ -13,6 +13,7 @@ import { CURRENT_APP_VERSION, normalizeVersion } from '../utils/versionUtils';
 import { playNotificationSound, isDndActive, setDndActive } from '../utils/notificationSound';
 import { normalizeAppealStatus } from '../utils/appealUtils';
 import { getBadgeById } from '../utils/honorsData';
+import { canUserViewReport, isPrivateReportCategory, isUserAdmin, REPORT_CATEGORIES, resolveReportCategory } from '../utils/reportUtils';
 const AppContext = createContext();
 
 const SUPER_ADMIN_EMAIL = 'evanm.100000@gmail.com';
@@ -457,7 +458,7 @@ export const AppProvider = ({ children }) => {
   const [flightLogs, setFlightLogs] = useFirebaseArray('flightLogs', initialFlightLogs, isLoggedIn, 60);
   const [loaRequests, setLoaRequests] = useFirebaseArray('loaRequests', initialLoaRequests, isLoggedIn, 50);
   const [documents, setDocuments] = useFirebaseArray('documents', initialDocuments, isLoggedIn, 50);
-  const [reports, setReports] = useFirebaseArray('reports', initialReports, isLoggedIn, 50);
+  const [reports, setReports, , setReportsLocal] = useFirebaseArray('reports', initialReports, isLoggedIn, 100);
   const [infractions, setInfractions, , setInfractionsLocal] = useFirebaseArray('infractions', initialInfractions, isLoggedIn, 50);
   const [tasks, setTasks] = useFirebaseArray('tasks', initialTasks, isLoggedIn, 50);
   const [tickets, setTickets] = useFirebaseArray('tickets', initialTickets, isLoggedIn, 50);
@@ -2502,65 +2503,155 @@ export const AppProvider = ({ children }) => {
   };
 
   const submitReport = (reportData) => {
+    if (!currentUser) return null;
     const db = getDatabase(firebaseApp);
     const id = makeId('rep');
+    const rawCategory = String(reportData?.reportCategory || '').toLowerCase().trim();
+    const reportCategory = REPORT_CATEGORIES[rawCategory] ? rawCategory : resolveReportCategory(reportData);
+    // Staff and In-Game Player reports are strictly private: only visible to the reporter and admins.
+    const visibleToAllStaff = isPrivateReportCategory(reportCategory)
+      ? false
+      : Boolean(reportData?.visibleToAllStaff);
+
+    const targetLabel = String(reportData?.reportedPlayer || reportData?.targetName || '').trim();
+    const reporterName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.robloxUsername || currentUser.email;
+    const nowIso = new Date().toISOString();
+
     const newReport = {
       id,
-      reportedPlayer: reportData.reportedPlayer,
-      type: reportData.type,
-      description: reportData.description,
-      evidenceLink: reportData.evidenceLink || '',
-      severity: reportData.severity || 'Medium',
+      reportCategory,
+      reportedPlayer: targetLabel,
+      reportedStaffEmail: reportCategory === 'staff' ? (reportData?.reportedStaffEmail || null) : null,
+      reportedStaffUsername: reportCategory === 'staff' ? (reportData?.reportedStaffUsername || null) : null,
+      reportedStaffRole: reportCategory === 'staff' ? (reportData?.reportedStaffRole || null) : null,
+      affectedArea: String(reportData?.affectedArea || '').trim(),
+      stepsToReproduce: reportCategory === 'bug' ? String(reportData?.stepsToReproduce || '').trim() : '',
+      type: reportData?.type || REPORT_CATEGORIES[reportCategory].types[0],
+      description: String(reportData?.description || '').trim(),
+      evidenceLink: String(reportData?.evidenceLink || '').trim(),
+      severity: reportData?.severity || 'Medium',
+      visibleToAllStaff,
+      isConfidential: !visibleToAllStaff,
       status: 'Pending',
       reporterEmail: currentUser.email,
-      reporterName: `${currentUser.firstName} ${currentUser.lastName}`,
-      timestamp: new Date().toISOString(),
-      comments: [
-        {
-          id: makeId('comm'),
-          authorName: `${currentUser.firstName} ${currentUser.lastName}`,
-          authorEmail: currentUser.email,
-          text: 'Logged a Report',
-          timestamp: new Date().toISOString(),
-          isAdmin: currentUser.isAdmin
-        }
-      ]
+      reporterName,
+      reporterRole: currentUser.customRole || currentUser.siteRole || 'Staff',
+      timestamp: nowIso,
+      comments: [],
     };
     const cleanReport = JSON.parse(JSON.stringify(newReport));
     update(ref(db, 'reports'), { [id]: cleanReport }).catch(err => console.error('Failed to save report in Firebase:', err));
-    setReports(prev => [newReport, ...(prev || []).filter(r => r.id !== id)]);
-    logAction('report_submitted', `Submitted report against ${reportData.reportedPlayer}`, { reportId: id });
+    setReportsLocal(prev => [newReport, ...(prev || []).filter(r => r.id !== id)]);
+
+    const categoryLabel = REPORT_CATEGORIES[reportCategory]?.shortLabel || 'Report';
+    (users || []).filter(isUserAdmin).forEach(admin => {
+      if (admin.email && admin.email.toLowerCase().trim() !== currentUser.email.toLowerCase().trim()) {
+        sendNotificationToUser(
+          admin.email,
+          `New ${categoryLabel} Report (${newReport.severity})`,
+          `${reporterName} submitted a ${categoryLabel.toLowerCase()} report: ${targetLabel || newReport.type}.`,
+          newReport.severity === 'Critical' || newReport.severity === 'High' ? 'danger' : 'info',
+          'general'
+        );
+      }
+    });
+
+    logAction('report_submitted', `Submitted ${categoryLabel} report: ${targetLabel || newReport.type}`, {
+      reportId: id,
+      reportCategory,
+      severity: newReport.severity,
+      visibleToAllStaff,
+    });
+    return id;
   };
 
-  const updateReportStatus = (reportId, status) => {
+  const updateReportStatus = (reportId, status, resolutionNote = '') => {
+    if (!isUserAdmin(currentUser)) return false;
     const db = getDatabase(firebaseApp);
-    const updates = { status, updatedAt: new Date().toISOString() };
-    update(ref(db, `reports/${reportId}`), updates).catch(err => console.error('Failed to update report status in Firebase:', err));
-    setReports(prev => (prev || []).map(r => 
-      (r.id === reportId || r._firebaseKey === reportId) ? { ...r, ...updates } : r
+    const target = (reports || []).find(r => r.id === reportId || r._firebaseKey === reportId);
+    const fbKey = target?._firebaseKey || reportId;
+    const nowIso = new Date().toISOString();
+    const reviewerName = `${currentUser?.firstName || ''} ${currentUser?.lastName || ''}`.trim() || currentUser?.robloxUsername || 'Admin';
+    const trimmedNote = typeof resolutionNote === 'string' ? resolutionNote.trim() : '';
+
+    const updates = {
+      status,
+      updatedAt: nowIso,
+      reviewedByEmail: currentUser?.email || null,
+      reviewedByName: reviewerName,
+      reviewedAt: nowIso,
+      ...(trimmedNote ? { resolutionNote: trimmedNote } : {}),
+    };
+    update(ref(db, `reports/${fbKey}`), updates).catch(err => console.error('Failed to update report status in Firebase:', err));
+    setReportsLocal(prev => (prev || []).map(r =>
+      (r.id === reportId || r._firebaseKey === reportId || r._firebaseKey === fbKey) ? { ...r, ...updates } : r
     ));
+
+    if (target?.reporterEmail && target.reporterEmail.toLowerCase().trim() !== (currentUser?.email || '').toLowerCase().trim()) {
+      sendNotificationToUser(
+        target.reporterEmail,
+        `Report ${status}`,
+        trimmedNote
+          ? `Your report (${target.reportedPlayer || target.type}) is now ${status}: ${trimmedNote}`
+          : `Your report (${target.reportedPlayer || target.type}) has been marked as ${status}.`,
+        status === 'Actioned' ? 'success' : status === 'Dismissed' ? 'warning' : 'info',
+        'general'
+      );
+    }
+
     logAction('report_status_updated', `Report ${reportId} status set to ${status}`, { reportId, status });
+    return true;
   };
 
   const addReportComment = (reportId, commentText) => {
-    if (!commentText?.trim()) return;
+    if (!commentText?.trim() || !currentUser) return false;
     const db = getDatabase(firebaseApp);
     const target = (reports || []).find(r => r.id === reportId || r._firebaseKey === reportId);
+    if (!target || !canUserViewReport(target, currentUser)) return false;
+    const fbKey = target._firebaseKey || reportId;
+    const authorName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.robloxUsername || currentUser.email;
+    const nowIso = new Date().toISOString();
     const newComment = {
       id: makeId('comm'),
       authorEmail: currentUser.email,
-      authorName: `${currentUser.firstName} ${currentUser.lastName}`,
+      authorName,
       text: commentText.trim(),
-      timestamp: new Date().toISOString(),
-      isAdmin: currentUser.isAdmin
+      timestamp: nowIso,
+      isAdmin: isUserAdmin(currentUser),
     };
-    const currentComments = Array.isArray(target?.comments) ? target.comments : (target?.comments && typeof target.comments === 'object' ? Object.values(target.comments) : []);
+    const currentComments = Array.isArray(target.comments)
+      ? target.comments
+      : (target.comments && typeof target.comments === 'object' ? Object.values(target.comments) : []);
     const nextComments = [...currentComments, newComment];
-    update(ref(db, `reports/${reportId}`), { comments: nextComments, updatedAt: new Date().toISOString() }).catch(err => console.error('Failed to add report comment in Firebase:', err));
-    setReports(prev => (prev || []).map(rep => {
-      if (rep.id !== reportId && rep._firebaseKey !== reportId) return rep;
-      return { ...rep, comments: nextComments };
+    update(ref(db, `reports/${fbKey}`), { comments: nextComments, updatedAt: nowIso }).catch(err => console.error('Failed to add report comment in Firebase:', err));
+    setReportsLocal(prev => (prev || []).map(rep => {
+      if (rep.id !== reportId && rep._firebaseKey !== reportId && rep._firebaseKey !== fbKey) return rep;
+      return { ...rep, comments: nextComments, updatedAt: nowIso };
     }));
+
+    const myEmail = (currentUser.email || '').toLowerCase().trim();
+    const reporterEmail = (target.reporterEmail || '').toLowerCase().trim();
+    if (reporterEmail && reporterEmail !== myEmail) {
+      sendNotificationToUser(
+        target.reporterEmail,
+        `New Reply on Your Report`,
+        `${authorName} commented on your report (${target.reportedPlayer || target.type}).`,
+        'info',
+        'general'
+      );
+    }
+    return true;
+  };
+
+  const deleteReport = (reportId) => {
+    if (!isUserAdmin(currentUser)) return false;
+    const target = (reports || []).find(r => r.id === reportId || r._firebaseKey === reportId);
+    const fbKey = target?._firebaseKey || reportId;
+    const db = getDatabase(firebaseApp);
+    remove(ref(db, `reports/${fbKey}`)).catch(err => console.error('Failed to delete report in Firebase:', err));
+    setReportsLocal(prev => (prev || []).filter(r => r.id !== reportId && r._firebaseKey !== reportId && r._firebaseKey !== fbKey));
+    logAction('report_deleted', `Deleted report ${reportId}`, { reportId });
+    return true;
   };
 
   const sendNotificationToUser = (targetEmail, title, message, type = 'info', soundType = null) => {
@@ -4027,31 +4118,27 @@ export const AppProvider = ({ children }) => {
     return true;
   };
 
-  const submitStaffReport = (targetUser, { category = 'Misconduct', severity = 'Medium', description = '' } = {}) => {
+  const submitStaffReport = (targetUser, { category = 'Behaviour / Conduct Breach', severity = 'Medium', description = '' } = {}) => {
     if (!targetUser || !description.trim() || !currentUser) return null;
     const targetName = `${targetUser.firstName || ''} ${targetUser.lastName || ''}`.trim() || targetUser.robloxUsername || targetUser.email;
-    const title = `Staff Report: ${targetName} (${category} • ${severity})`;
-    const body = [
-      `Reported Staff Member: ${targetName} (@${targetUser.robloxUsername || 'N/A'}) [${targetUser.email}]`,
-      `Category: ${category}`,
-      `Severity: ${severity}`,
-      `Reported By: ${currentUser.firstName} ${currentUser.lastName || ''} (@${currentUser.robloxUsername || 'N/A'})`,
-      '',
-      'Details:',
-      description.trim(),
-    ].join('\n');
-    const ticketId = createTicket({
-      title,
-      description: body,
-      authorType: 'Staff Report',
+    const reportId = submitReport({
+      reportCategory: 'staff',
+      reportedPlayer: targetName,
+      reportedStaffEmail: targetUser.email,
+      reportedStaffUsername: targetUser.robloxUsername || '',
+      reportedStaffRole: targetUser.customRole || targetUser.siteRole || 'Staff',
+      type: category,
+      severity,
+      description: description.trim(),
+      visibleToAllStaff: false,
     });
     logAction('staff_report_submitted', `Reported staff member ${targetUser.email} (${category} / ${severity})`, {
       targetEmail: targetUser.email,
       category,
       severity,
-      ticketId,
+      reportId,
     });
-    return ticketId;
+    return reportId;
   };
 
   useEffect(() => {
@@ -4184,6 +4271,7 @@ export const AppProvider = ({ children }) => {
         submitReport,
         updateReportStatus,
         addReportComment,
+        deleteReport,
         addInfraction,
         deleteInfraction,
         appealInfraction,

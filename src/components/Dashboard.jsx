@@ -15,6 +15,7 @@ import OlloAssistantModal from './OlloAssistantModal';
 import OlloTour from './OlloTour';
 import HonorBadgeIcon from './HonorBadgeIcon';
 import { getBadgeById, getUserHonorsList } from '../utils/honorsData';
+import { canUserViewReport } from '../utils/reportUtils';
 
 // Code-split subcomponents for fast initial page load and minimal memory footprint
 const Announcements = React.lazy(() => import('./Announcements'));
@@ -283,11 +284,11 @@ export default function Dashboard() {
       localStorage.setItem(`oxton_doc_read_${currentUser.email}`, docLen);
     }
     if (activeTab === 'reports') {
-      const repLen = Array.isArray(reports) ? reports.length : 0;
+      const repLen = (Array.isArray(reports) ? reports : []).filter(r => canUserViewReport(r, currentUser)).length;
       setLastReadReportsCount(repLen);
       localStorage.setItem(`oxton_report_read_${currentUser.email}`, repLen);
     }
-  }, [activeTab, chatMessages, flights, announcements, documents, reports, currentUser.email]);
+  }, [activeTab, chatMessages, flights, announcements, documents, reports, currentUser]);
 
   React.useEffect(() => {
     sessionStorage.setItem('oxton_activeTab', activeTab);
@@ -323,7 +324,11 @@ export default function Dashboard() {
   const unreadFlightCount = Math.max(0, (Array.isArray(flights) ? flights.length : 0) - lastReadFlightCount);
   const unreadAnnouncementsCount = Math.max(0, (Array.isArray(announcements) ? announcements.length : 0) - lastReadAnnouncementsCount);
   const unreadDocumentsCount = Math.max(0, (Array.isArray(documents) ? documents.length : 0) - lastReadDocumentsCount);
-  const unreadReportsCount = Math.max(0, (Array.isArray(reports) ? reports.length : 0) - lastReadReportsCount);
+  const visibleReportsCount = React.useMemo(
+    () => (Array.isArray(reports) ? reports : []).filter(r => canUserViewReport(r, currentUser)).length,
+    [reports, currentUser]
+  );
+  const unreadReportsCount = Math.max(0, visibleReportsCount - lastReadReportsCount);
   const myInfractions = React.useMemo(
     () => (Array.isArray(infractions) ? infractions : []).filter(inf => inf && inf.staffEmail?.toLowerCase().trim() === currentUser?.email?.toLowerCase().trim()),
     [infractions, currentUser?.email]
@@ -533,7 +538,7 @@ export default function Dashboard() {
     {
       id: 'resources',
       title: 'Docs & Reports',
-      description: 'Manuals, Luma Airways policies, and player reports.',
+      description: 'Manuals, Luma Airways policies, and reports.',
       icon: FileText,
       color: '#f59e0b',
       items: [
@@ -557,7 +562,7 @@ export default function Dashboard() {
         {
           id: 'reports',
           title: 'Reports',
-          description: 'Report rule-breaking players.',
+          description: 'Report staff, in-game players, bugs, and issues.',
           icon: AlertTriangle,
           color: '#2563eb',
           component: Reports,

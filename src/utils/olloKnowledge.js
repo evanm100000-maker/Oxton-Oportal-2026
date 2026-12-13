@@ -1206,25 +1206,25 @@ export function askOllo(rawQuery, ctx = {}) {
   // 17. Reports & Support Tickets
   if (/\b(report.*staff|staff.*report|report.*member|report.*admin|report.*mod)\b/i.test(q)) {
     return {
-      text: `You can report any member of staff confidentially right from **All Staff** by clicking the **Report** button on their card (or from a **Support Ticket**). Reports go privately to management so only you and administrators/moderators can see them.\n\n*(Note: The **Reports** page is for reporting rule-breaking players in-game.)*`,
+      text: `You can report any member of staff confidentially from the **Reports** page (choose **Staff Member**) or directly from **All Staff** by clicking the **Report** button on their card.\n\nStaff and In-Game Player reports are strictly private — **only you and Administrators** can see them.`,
       mood: 'talking',
       actions: [
+        { label: 'Open Reports', tab: 'reports' },
         { label: 'Open All Staff', tab: 'allStaff' },
-        { label: 'Open Support Tickets', tab: 'tickets' },
       ],
     };
   }
 
-  if (/\b(ticket|tickets|support|report|reports|player report)\b/i.test(q)) {
+  if (/\b(ticket|tickets|support|report|reports|player report|bug report)\b/i.test(q)) {
     const myTickets = (tickets || []).filter(t => (t.authorEmail || t.creatorEmail || '').toLowerCase().trim() === userEmail && t.status !== 'Closed');
     const myReports = (reports || []).filter(r => (r.reporterEmail || '').toLowerCase().trim() === userEmail);
     return {
-      text: `• **Support Tickets & Staff Reports:** Use **All Staff → Report** or **Support Tickets** for appeal follow-ups, detention reschedules, or confidential staff reports (**${myTickets.length}** open ticket(s) — statuses: *Open, Escalated, Closed*).\n• **Player Reports:** Submit in-game rule-breaking player reports (Low / Medium / High / Critical) with optional staff visibility (**${myReports.length}** submitted).`,
+      text: `• **Reports Center:** Report **Staff Members**, **In-Game Players**, **Bugs**, or **Other / General** issues with severity (Low / Medium / High / Critical) and details (**${myReports.length}** submitted). Staff & Player reports are visible **only to you and Administrators**.\n• **Support Tickets:** Open a private admin help ticket for general portal support or follow-ups (**${myTickets.length}** open ticket(s)).`,
       mood: 'talking',
       actions: [
+        { label: 'Reports', tab: 'reports' },
         { label: 'Support Tickets', tab: 'tickets' },
         { label: 'All Staff', tab: 'allStaff' },
-        { label: 'Reports', tab: 'reports' },
       ],
     };
   }

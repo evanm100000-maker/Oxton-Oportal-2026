@@ -189,13 +189,13 @@ export default function AllStaff() {
   const handleSubmitStaffReport = (e) => {
     e.preventDefault();
     if (!reportTarget || !reportDesc.trim()) return;
-    const ticketId = submitStaffReport(reportTarget, {
+    const reportId = submitStaffReport(reportTarget, {
       category: reportCategory,
       severity: reportSeverity,
       description: reportDesc,
     });
-    if (ticketId) {
-      notifyToast(`Confidential report submitted against ${reportTarget.firstName}. Management has been notified.`);
+    if (reportId) {
+      notifyToast(`Confidential report submitted against ${reportTarget.firstName}. Only you and Admins can view it.`);
       setReportTarget(null);
       setReportDesc('');
       setReportSeverity('Medium');
@@ -671,7 +671,7 @@ export default function AllStaff() {
               </div>
               <form onSubmit={handleSubmitStaffReport} style={styles.modalBody}>
                 <div style={{ padding: '10px 12px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.28)', fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
-                  Staff reports are sent privately to Management as a confidential Support Ticket (per Anti-Bullying, Complaints &amp; Confidentiality policies). Do not discuss infractions publicly with other staff.
+                  Staff reports are strictly confidential and visible <strong>only to you and Administrators</strong> in the Reports Center (per Anti-Bullying, Complaints &amp; Confidentiality policies). Do not discuss reports publicly with other staff.
                 </div>
 
                 <div>
