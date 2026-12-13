@@ -2193,6 +2193,11 @@ export const AppProvider = ({ children }) => {
       location: flightData.location,
       serverLink: flightData.serverLink,
       host: flightData.host || '',
+      flightType: flightData.flightType || 'Standard Passenger',
+      aircraft: flightData.aircraft || '',
+      departureGate: flightData.departureGate || '',
+      targetCrew: flightData.targetCrew ? Number(flightData.targetCrew) : null,
+      briefingNotes: flightData.briefingNotes || '',
       scheduledUtc: scheduledUtc || null,
       uploaderTimezone,
       uploaderTzAbbr,
@@ -2291,7 +2296,16 @@ export const AppProvider = ({ children }) => {
         newAllocatedStaff = newAllocatedStaff.filter(e => e !== email);
       }
 
-      return { ...f, allocatedStaff: newAllocatedStaff, staffStatus: newStatus, absenceReasons: newAbsenceReasons };
+      return { 
+        ...f, 
+        allocatedStaff: newAllocatedStaff, 
+        staffStatus: newStatus, 
+        absenceReasons: newAbsenceReasons,
+        staffStatusUpdatedAt: {
+          ...(f.staffStatusUpdatedAt || {}),
+          [safeEmail]: Date.now()
+        }
+      };
     }));
   };
 
@@ -3787,10 +3801,15 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  const addUnavailableDate = (dateStr) => {
+  const addUnavailableDate = (dateStr, reason = '') => {
+    if (!dateStr) return;
+    const cleanReason = (reason || '').trim();
     if (!unavailableDates.some(d => d.date === dateStr)) {
-      setUnavailableDates(prev => [...prev, { id: dateStr, date: dateStr }]);
-      logAction('unavailable_date_added', `Marked ${dateStr} as unavailable`);
+      setUnavailableDates(prev => [...prev, { id: dateStr, date: dateStr, reason: cleanReason }]);
+      logAction('unavailable_date_added', `Marked ${dateStr} as unavailable${cleanReason ? ` (${cleanReason})` : ''}`);
+    } else if (cleanReason) {
+      setUnavailableDates(prev => prev.map(d => d.date === dateStr ? { ...d, reason: cleanReason } : d));
+      logAction('unavailable_date_updated', `Updated unavailable reason for ${dateStr}`);
     }
   };
 
@@ -3803,6 +3822,10 @@ export const AppProvider = ({ children }) => {
     const newEvent = {
       id: makeId('event'),
       ...eventData,
+      category: eventData.category || 'Community',
+      mandatory: Boolean(eventData.mandatory),
+      maxCapacity: eventData.maxCapacity ? Number(eventData.maxCapacity) : null,
+      rsvps: eventData.rsvps || {},
       authorEmail: currentUser?.email || 'admin',
       timestamp: Date.now()
     };
@@ -3813,15 +3836,52 @@ export const AppProvider = ({ children }) => {
     logAction('event_created', `Scheduled event: ${eventData.title}`);
     broadcastNotification(
       `New Upcoming Event: ${newEvent.title}`,
-      `Scheduled for ${newEvent.date || 'upcoming date'}. Check the Events calendar!`,
+      `Scheduled for ${newEvent.date || 'upcoming date'}${newEvent.location ? ` at ${newEvent.location}` : ''}. Check Upcoming Events!`,
       'info',
       'general'
     );
   };
 
-  const deleteEvent = (eventId) => {
+  const editEvent = (eventId, updatedData) => {
+    const target = (events || []).find(e => e.id === eventId || e._firebaseKey === eventId);
+    const fbKey = target?._firebaseKey || eventId;
+    const cleanUpdates = JSON.parse(JSON.stringify({
+      ...updatedData,
+      maxCapacity: updatedData.maxCapacity ? Number(updatedData.maxCapacity) : null,
+      mandatory: Boolean(updatedData.mandatory),
+      updatedAt: Date.now()
+    }));
     const db = getDatabase(firebaseApp);
-    remove(ref(db, `events/${eventId}`)).catch(err => console.error('Failed to delete event in Firebase:', err));
+    update(ref(db, `events/${fbKey}`), cleanUpdates).catch(err => console.error('Failed to update event in Firebase:', err));
+    setEvents(prev => prev.map(e => (e.id === eventId || e._firebaseKey === eventId) ? { ...e, ...cleanUpdates } : e));
+    logAction('event_updated', `Updated event: ${updatedData.title || eventId}`);
+  };
+
+  const rsvpEvent = (eventId, status) => {
+    if (!currentUser?.email) return;
+    const safeEmail = escapeEmail(currentUser.email);
+    const target = (events || []).find(e => e.id === eventId || e._firebaseKey === eventId);
+    const fbKey = target?._firebaseKey || eventId;
+    const db = getDatabase(firebaseApp);
+    if (status) {
+      update(ref(db, `events/${fbKey}/rsvps`), { [safeEmail]: status }).catch(err => console.error('Failed to save event RSVP:', err));
+    } else {
+      remove(ref(db, `events/${fbKey}/rsvps/${safeEmail}`)).catch(err => console.error('Failed to clear event RSVP:', err));
+    }
+    setEvents(prev => prev.map(e => {
+      if (e.id !== eventId && e._firebaseKey !== eventId) return e;
+      const nextRsvps = { ...(e.rsvps || {}) };
+      if (status) nextRsvps[safeEmail] = status;
+      else delete nextRsvps[safeEmail];
+      return { ...e, rsvps: nextRsvps };
+    }));
+  };
+
+  const deleteEvent = (eventId) => {
+    const target = (events || []).find(e => e.id === eventId || e._firebaseKey === eventId);
+    const fbKey = target?._firebaseKey || eventId;
+    const db = getDatabase(firebaseApp);
+    remove(ref(db, `events/${fbKey}`)).catch(err => console.error('Failed to delete event in Firebase:', err));
     setEvents(prev => prev.filter(e => e.id !== eventId && e._firebaseKey !== eventId));
     logAction('event_deleted', `Deleted event: ${eventId}`);
   };
@@ -3830,6 +3890,11 @@ export const AppProvider = ({ children }) => {
     const newMeeting = {
       id: makeId('meeting'),
       ...meetingData,
+      meetingType: meetingData.meetingType || 'All-Staff Briefing',
+      targetAudience: meetingData.targetAudience || 'All Staff',
+      mandatory: Boolean(meetingData.mandatory),
+      rsvps: meetingData.rsvps || {},
+      excuseReasons: meetingData.excuseReasons || {},
       authorEmail: currentUser?.email || 'admin',
       timestamp: Date.now()
     };
@@ -3840,15 +3905,62 @@ export const AppProvider = ({ children }) => {
     logAction('meeting_created', `Scheduled meeting: ${meetingData.title}`);
     broadcastNotification(
       `Upcoming Meeting Scheduled: ${newMeeting.title}`,
-      `Date: ${newMeeting.date || 'TBD'} ${newMeeting.time || ''}. Check Meetings tab!`,
+      `Date: ${newMeeting.date || 'TBD'}${newMeeting.location ? ` • ${newMeeting.location}` : ''}. Check Meetings tab!`,
       'info',
       'general'
     );
   };
 
-  const deleteMeeting = (meetingId) => {
+  const editMeeting = (meetingId, updatedData) => {
+    const target = (meetings || []).find(m => m.id === meetingId || m._firebaseKey === meetingId);
+    const fbKey = target?._firebaseKey || meetingId;
+    const cleanUpdates = JSON.parse(JSON.stringify({
+      ...updatedData,
+      mandatory: Boolean(updatedData.mandatory),
+      updatedAt: Date.now()
+    }));
     const db = getDatabase(firebaseApp);
-    remove(ref(db, `meetings/${meetingId}`)).catch(err => console.error('Failed to delete meeting in Firebase:', err));
+    update(ref(db, `meetings/${fbKey}`), cleanUpdates).catch(err => console.error('Failed to update meeting in Firebase:', err));
+    setMeetings(prev => prev.map(m => (m.id === meetingId || m._firebaseKey === meetingId) ? { ...m, ...cleanUpdates } : m));
+    logAction('meeting_updated', `Updated meeting: ${updatedData.title || meetingId}`);
+  };
+
+  const rsvpMeeting = (meetingId, status, reason = null) => {
+    if (!currentUser?.email) return;
+    const safeEmail = escapeEmail(currentUser.email);
+    const target = (meetings || []).find(m => m.id === meetingId || m._firebaseKey === meetingId);
+    const fbKey = target?._firebaseKey || meetingId;
+    const db = getDatabase(firebaseApp);
+
+    if (status) {
+      update(ref(db, `meetings/${fbKey}/rsvps`), { [safeEmail]: status }).catch(err => console.error('Failed to save meeting RSVP:', err));
+    } else {
+      remove(ref(db, `meetings/${fbKey}/rsvps/${safeEmail}`)).catch(err => console.error('Failed to clear meeting RSVP:', err));
+    }
+
+    if (status === 'Excused' && reason) {
+      update(ref(db, `meetings/${fbKey}/excuseReasons`), { [safeEmail]: reason.trim() }).catch(err => console.error('Failed to save excuse reason:', err));
+    } else {
+      remove(ref(db, `meetings/${fbKey}/excuseReasons/${safeEmail}`)).catch(err => console.error('Failed to clear excuse reason:', err));
+    }
+
+    setMeetings(prev => prev.map(m => {
+      if (m.id !== meetingId && m._firebaseKey !== meetingId) return m;
+      const nextRsvps = { ...(m.rsvps || {}) };
+      const nextReasons = { ...(m.excuseReasons || {}) };
+      if (status) nextRsvps[safeEmail] = status;
+      else delete nextRsvps[safeEmail];
+      if (status === 'Excused' && reason) nextReasons[safeEmail] = reason.trim();
+      else delete nextReasons[safeEmail];
+      return { ...m, rsvps: nextRsvps, excuseReasons: nextReasons };
+    }));
+  };
+
+  const deleteMeeting = (meetingId) => {
+    const target = (meetings || []).find(m => m.id === meetingId || m._firebaseKey === meetingId);
+    const fbKey = target?._firebaseKey || meetingId;
+    const db = getDatabase(firebaseApp);
+    remove(ref(db, `meetings/${fbKey}`)).catch(err => console.error('Failed to delete meeting in Firebase:', err));
     setMeetings(prev => prev.filter(m => m.id !== meetingId && m._firebaseKey !== meetingId));
     logAction('meeting_deleted', `Deleted meeting: ${meetingId}`);
   };
@@ -4358,11 +4470,15 @@ export const AppProvider = ({ children }) => {
         events,
         unavailableDates,
         addEvent,
+        editEvent,
+        rsvpEvent,
         deleteEvent,
         addUnavailableDate,
         removeUnavailableDate,
         meetings,
         addMeeting,
+        editMeeting,
+        rsvpMeeting,
         deleteMeeting,
         superAdminEmail: SUPER_ADMIN_EMAIL,
         isDnd,

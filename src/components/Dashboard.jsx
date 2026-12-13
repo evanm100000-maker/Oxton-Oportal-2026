@@ -299,8 +299,15 @@ export default function Dashboard() {
       const url = new URL(window.location.href);
       url.pathname = newPath;
       if (activeTab !== 'allocation') {
-         url.searchParams.delete('flightId');
-         url.searchParams.delete('tab');
+        url.searchParams.delete('flightId');
+        url.searchParams.delete('view');
+        url.searchParams.delete('tab');
+      }
+      if (activeTab !== 'events') {
+        url.searchParams.delete('eventId');
+      }
+      if (activeTab !== 'meetings') {
+        url.searchParams.delete('meetingId');
       }
       window.history.pushState({}, '', url.toString());
     }
@@ -399,7 +406,7 @@ export default function Dashboard() {
         {
           id: 'allocation',
           title: 'Allocation Requests',
-          description: 'View flight allocations and server links.',
+          description: 'Flight roster, RSVPs, crew status, and server links.',
           icon: Plane,
           color: '#2563eb',
           component: AllocationRequests,
@@ -408,7 +415,7 @@ export default function Dashboard() {
         {
           id: 'calendar',
           title: 'Calendar',
-          description: 'Flights, events, and meetings by date.',
+          description: 'Unified schedule, agenda view, blackouts, and LOAs.',
           icon: Calendar,
           color: '#f59e0b',
           component: CalendarPage
@@ -416,7 +423,7 @@ export default function Dashboard() {
         {
           id: 'events',
           title: 'Upcoming Events',
-          description: 'Scheduled staff events and activities.',
+          description: 'Staff events, categories, details, and live RSVPs.',
           icon: Calendar,
           color: '#10b981',
           component: Events
@@ -424,7 +431,7 @@ export default function Dashboard() {
         {
           id: 'meetings',
           title: 'Upcoming Meetings',
-          description: 'Scheduled briefings and staff meetings.',
+          description: 'Briefings, agendas, attendance, and meeting minutes.',
           icon: Calendar,
           color: '#60a5fa',
           component: Meetings

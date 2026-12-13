@@ -16,8 +16,8 @@ import { getSharedAudioContext } from '../utils/sirenAudio';
 import { 
   UserCheck, Users, Plane, Calendar, 
   Plus, Check, X, ShieldAlert, Trash2, Settings, Activity, Key, Award, FileText, MessageSquare,
-  LifeBuoy, Bell, AlertOctagon, Send, Lock, Eye, EyeOff, Clock, ClipboardList, Target, ExternalLink,
-  Copy, RefreshCw, Shield, CheckCircle2, LogOut
+  LifeBuoy, Bell, AlertOctagon, Send, Lock, Unlock, Eye, EyeOff, Clock, ClipboardList, Target, ExternalLink,
+  Copy, RefreshCw, Shield, CheckCircle2, LogOut, HelpCircle
 } from 'lucide-react';
 import { renderTextWithLinks, normalizeUrl } from '../utils/linkUtils';
 import { getTimezoneAbbr, parseDateTimeInTimezone, formatFlightForViewer, isLoaActive } from '../utils/timeUtils';
@@ -83,6 +83,8 @@ export default function AdminPanel() {
     updateAppealStatus,
     addFlight, 
     editFlight,
+    removeFlight,
+    toggleFlightLock,
     flights = [],
     flightLogs,
     approveFlightLog,
@@ -99,11 +101,13 @@ export default function AdminPanel() {
     rejectPasswordReset,
     chatMessages,
     addChatMessage,
-    events,
+    events = [],
     addEvent,
+    editEvent,
     deleteEvent,
-    meetings,
+    meetings = [],
     addMeeting,
+    editMeeting,
     deleteMeeting,
     addAnnouncement,
     setBypassAnnouncement,
@@ -138,6 +142,7 @@ export default function AdminPanel() {
     setBehavioralCourseAccess,
     onlineUsers = {},
     kickUserSession,
+    sendNotificationToUser,
     siteVersion,
     updateRequiredVersion
   } = useApp();
@@ -155,6 +160,12 @@ export default function AdminPanel() {
   const [location, setLocation] = useState('');
   const [serverLink, setServerLink] = useState('');
   const [host, setHost] = useState('');
+  const [flightType, setFlightType] = useState('Standard Passenger');
+  const [aircraft, setAircraft] = useState('');
+  const [departureGate, setDepartureGate] = useState('');
+  const [targetCrew, setTargetCrew] = useState('');
+  const [briefingNotes, setBriefingNotes] = useState('');
+  const [inspectedFlightId, setInspectedFlightId] = useState(null);
   
   const [editingFlightId, setEditingFlightId] = useState(null);
 
@@ -170,16 +181,36 @@ export default function AdminPanel() {
   const [bypassMessage, setBypassMessage] = useState('');
 
   // Events Form State
+  const [editingEventId, setEditingEventId] = useState(null);
   const [eventTitle, setEventTitle] = useState('');
   const [eventDescription, setEventDescription] = useState('');
   const [eventDate, setEventDate] = useState('');
+  const [eventCategory, setEventCategory] = useState('Community');
+  const [eventLocation, setEventLocation] = useState('');
+  const [eventDuration, setEventDuration] = useState('');
+  const [eventHostEmail, setEventHostEmail] = useState('');
+  const [eventMandatory, setEventMandatory] = useState(false);
+  const [eventMaxCapacity, setEventMaxCapacity] = useState('');
+  const [eventExternalLink, setEventExternalLink] = useState('');
+  const [eventNotes, setEventNotes] = useState('');
 
   // Meetings Form State
+  const [editingMeetingId, setEditingMeetingId] = useState(null);
   const [meetingTitle, setMeetingTitle] = useState('');
   const [meetingDescription, setMeetingDescription] = useState('');
   const [meetingDate, setMeetingDate] = useState('');
+  const [meetingType, setMeetingType] = useState('All-Staff Briefing');
+  const [meetingLocation, setMeetingLocation] = useState('');
+  const [meetingDuration, setMeetingDuration] = useState('');
+  const [meetingHostEmail, setMeetingHostEmail] = useState('');
+  const [meetingTargetAudience, setMeetingTargetAudience] = useState('All Staff');
+  const [meetingMandatory, setMeetingMandatory] = useState(false);
+  const [meetingLink, setMeetingLink] = useState('');
+  const [meetingAgenda, setMeetingAgenda] = useState('');
+  const [meetingMinutes, setMeetingMinutes] = useState('');
 
   const [newUnavailableDate, setNewUnavailableDate] = useState('');
+  const [newUnavailableReason, setNewUnavailableReason] = useState('');
 
   // LOA Review comments
   const [loaComments, setLoaComments] = useState({});
@@ -275,6 +306,11 @@ export default function AdminPanel() {
       location,
       serverLink,
       host,
+      flightType,
+      aircraft: aircraft.trim(),
+      departureGate: departureGate.trim(),
+      targetCrew: targetCrew ? Number(targetCrew) : null,
+      briefingNotes: briefingNotes.trim(),
       scheduledUtc,
       uploaderTimezone,
       uploaderTzAbbr
@@ -289,6 +325,7 @@ export default function AdminPanel() {
       displaySuccess(`Flight ${flightCode} successfully scheduled!`);
     }
     setFlightCode(''); setDate(''); setTime(''); setLocation(''); setServerLink(''); setHost('');
+    setFlightType('Standard Passenger'); setAircraft(''); setDepartureGate(''); setTargetCrew(''); setBriefingNotes('');
   };
 
   const startEditFlight = (flight) => {
@@ -299,12 +336,18 @@ export default function AdminPanel() {
     setLocation(flight.location || '');
     setServerLink(flight.serverLink || '');
     setHost(flight.host || '');
+    setFlightType(flight.flightType || 'Standard Passenger');
+    setAircraft(flight.aircraft || '');
+    setDepartureGate(flight.departureGate || '');
+    setTargetCrew(flight.targetCrew ? String(flight.targetCrew) : '');
+    setBriefingNotes(flight.briefingNotes || '');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   
   const cancelEditFlight = () => {
     setEditingFlightId(null);
     setFlightCode(''); setDate(''); setTime(''); setLocation(''); setServerLink(''); setHost('');
+    setFlightType('Standard Passenger'); setAircraft(''); setDepartureGate(''); setTargetCrew(''); setBriefingNotes('');
   };
 
   const handleLoaAction = (loaId, status) => {
@@ -445,24 +488,125 @@ export default function AdminPanel() {
     }
   };
 
-  const handleAddEvent = (e) => {
-    e.preventDefault();
-    if (!eventTitle || !eventDate) return;
-    addEvent({ title: eventTitle, description: eventDescription, date: eventDate });
+  const resetEventForm = () => {
+    setEditingEventId(null);
     setEventTitle('');
     setEventDescription('');
     setEventDate('');
-    displaySuccess('Event scheduled!');
+    setEventCategory('Community');
+    setEventLocation('');
+    setEventDuration('');
+    setEventHostEmail('');
+    setEventMandatory(false);
+    setEventMaxCapacity('');
+    setEventExternalLink('');
+    setEventNotes('');
+  };
+
+  const handleAddEvent = (e) => {
+    e.preventDefault();
+    if (!eventTitle || !eventDate) return;
+    const hostUser = users.find(u => u.email === eventHostEmail);
+    const payload = {
+      title: eventTitle.trim(),
+      description: eventDescription.trim(),
+      date: eventDate,
+      category: eventCategory,
+      location: eventLocation.trim(),
+      duration: eventDuration.trim(),
+      hostEmail: eventHostEmail || '',
+      hostName: hostUser ? `${hostUser.firstName} ${hostUser.lastName} (@${hostUser.robloxUsername})` : '',
+      mandatory: eventMandatory,
+      maxCapacity: eventMaxCapacity ? Number(eventMaxCapacity) : null,
+      externalLink: eventExternalLink.trim(),
+      notes: eventNotes.trim()
+    };
+    if (editingEventId) {
+      editEvent(editingEventId, payload);
+      displaySuccess('Event updated!');
+    } else {
+      addEvent(payload);
+      displaySuccess('Event scheduled!');
+    }
+    resetEventForm();
+  };
+
+  const startEditEvent = (ev) => {
+    setEditingEventId(ev.id);
+    setEventTitle(ev.title || '');
+    setEventDescription(ev.description || '');
+    setEventDate(ev.date || '');
+    setEventCategory(ev.category || 'Community');
+    setEventLocation(ev.location || '');
+    setEventDuration(ev.duration || '');
+    setEventHostEmail(ev.hostEmail || '');
+    setEventMandatory(Boolean(ev.mandatory));
+    setEventMaxCapacity(ev.maxCapacity ? String(ev.maxCapacity) : '');
+    setEventExternalLink(ev.externalLink || '');
+    setEventNotes(ev.notes || '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resetMeetingForm = () => {
+    setEditingMeetingId(null);
+    setMeetingTitle('');
+    setMeetingDescription('');
+    setMeetingDate('');
+    setMeetingType('All-Staff Briefing');
+    setMeetingLocation('');
+    setMeetingDuration('');
+    setMeetingHostEmail('');
+    setMeetingTargetAudience('All Staff');
+    setMeetingMandatory(false);
+    setMeetingLink('');
+    setMeetingAgenda('');
+    setMeetingMinutes('');
   };
 
   const handleAddMeeting = (e) => {
     e.preventDefault();
     if (!meetingTitle || !meetingDate) return;
-    addMeeting({ title: meetingTitle, description: meetingDescription, date: meetingDate });
-    setMeetingTitle('');
-    setMeetingDescription('');
-    setMeetingDate('');
-    displaySuccess('Meeting scheduled!');
+    const hostUser = users.find(u => u.email === meetingHostEmail);
+    const payload = {
+      title: meetingTitle.trim(),
+      description: meetingDescription.trim(),
+      date: meetingDate,
+      meetingType,
+      location: meetingLocation.trim(),
+      duration: meetingDuration.trim(),
+      hostEmail: meetingHostEmail || '',
+      hostName: hostUser ? `${hostUser.firstName} ${hostUser.lastName} (@${hostUser.robloxUsername})` : '',
+      targetAudience: meetingTargetAudience,
+      mandatory: meetingMandatory,
+      meetingLink: meetingLink.trim(),
+      agenda: meetingAgenda.trim(),
+      minutes: meetingMinutes.trim()
+    };
+    if (editingMeetingId) {
+      editMeeting(editingMeetingId, payload);
+      displaySuccess('Meeting updated!');
+    } else {
+      addMeeting(payload);
+      displaySuccess('Meeting scheduled!');
+    }
+    resetMeetingForm();
+  };
+
+  const startEditMeeting = (mt) => {
+    setEditingMeetingId(mt.id);
+    setMeetingTitle(mt.title || '');
+    setMeetingDescription(mt.description || '');
+    setMeetingDate(mt.date || '');
+    setMeetingType(mt.meetingType || 'All-Staff Briefing');
+    setMeetingLocation(mt.location || '');
+    setMeetingDuration(mt.duration || '');
+    setMeetingHostEmail(mt.hostEmail || '');
+    setMeetingTargetAudience(mt.targetAudience || 'All Staff');
+    setMeetingMandatory(Boolean(mt.mandatory));
+    setMeetingLink(mt.meetingLink || '');
+    setMeetingAgenda(mt.agenda || '');
+    setMeetingMinutes(mt.minutes || '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Emergency Alert Dispatch Handler
@@ -645,8 +789,8 @@ export default function AdminPanel() {
       label: 'Comms & Support',
       items: [
         { id: 'announcements', title: 'Announcements', desc: 'Publish official announcements and global screen takeovers.', icon: MessageSquare, color: '#a855f7' },
-        { id: 'events', title: 'Events', desc: 'Schedule and manage upcoming staff events.', icon: Calendar, color: '#10b981' },
-        { id: 'meetings', title: 'Meetings', desc: 'Schedule and manage staff briefings and meetings.', icon: Calendar, color: '#38bdf8' },
+        { id: 'events', title: 'Events', desc: 'Schedule and manage upcoming staff events & RSVPs.', icon: Calendar, color: '#10b981', badge: events?.length || 0 },
+        { id: 'meetings', title: 'Meetings', desc: 'Schedule briefings, agendas, minutes, and attendance.', icon: Calendar, color: '#38bdf8', badge: meetings?.length || 0 },
         { id: 'tickets', title: 'Support Tickets', desc: 'Claim, reply to, escalate, and close staff support tickets.', icon: LifeBuoy, color: '#f43f5e', badge: unclaimedTickets.length > 0 ? `${unclaimedTickets.length} new` : tickets.length, alert: unclaimedTickets.length > 0 }
       ]
     },
@@ -1703,11 +1847,28 @@ export default function AdminPanel() {
       {activeSubTab === 'flights' && (
 <div id="section-flights">
         <div style={styles.panelSection}>
-          <h3 style={styles.panelTitle}>{editingFlightId ? 'Edit Flight' : 'Schedule New Flight'}</h3>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
+            <h3 style={{ ...styles.panelTitle, margin: 0 }}>{editingFlightId ? 'Edit Flight' : 'Schedule New Flight'}</h3>
+            <button
+              type="button"
+              onClick={() => {
+                const url = new URL(window.location.href);
+                url.pathname = '/allocation-requests';
+                url.searchParams.set('view', 'undecided');
+                window.history.pushState({}, '', url.toString());
+                window.dispatchEvent(new Event('popstate'));
+              }}
+              className="btn-secondary"
+              style={{ padding: '7px 14px', fontSize: '0.82rem', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#fbbf24', borderColor: 'rgba(245, 158, 11, 0.35)' }}
+            >
+              <HelpCircle size={15} />
+              <span>Open Not Yet Decided Roster</span>
+            </button>
+          </div>
           <form onSubmit={handleCreateFlight} style={styles.form}>
             <div style={styles.formRow}>
-              <div style={styles.inputWrapper}><label style={styles.label}>Flight Code *</label><input type="text" required value={flightCode} onChange={e=>setFlightCode(e.target.value)} className="input-field" /></div>
-              <div style={styles.inputWrapper}><label style={styles.label}>Location *</label><input type="text" required value={location} onChange={e=>setLocation(e.target.value)} className="input-field" /></div>
+              <div style={styles.inputWrapper}><label style={styles.label}>Flight Code *</label><input type="text" required value={flightCode} onChange={e=>setFlightCode(e.target.value)} className="input-field" placeholder="e.g. LA-402" /></div>
+              <div style={styles.inputWrapper}><label style={styles.label}>Location / Route *</label><input type="text" required value={location} onChange={e=>setLocation(e.target.value)} className="input-field" placeholder="e.g. London Heathrow → JFK" /></div>
             </div>
             <div style={styles.formRow}>
               <div style={styles.inputWrapper}><label style={styles.label}>Date *</label><input type="date" required value={date} onChange={e=>setDate(e.target.value)} className="input-field" /></div>
@@ -1726,7 +1887,36 @@ export default function AdminPanel() {
                   ))}
                 </select>
               </div>
-              <div style={styles.inputWrapper}><label style={styles.label}>Roblox Server Direct Link *</label><input type="url" required value={serverLink} onChange={e=>setServerLink(e.target.value)} className="input-field" /></div>
+              <div style={styles.inputWrapper}><label style={styles.label}>Roblox Server Direct Link *</label><input type="url" required value={serverLink} onChange={e=>setServerLink(e.target.value)} className="input-field" placeholder="https://www.roblox.com/..." /></div>
+            </div>
+            <div style={styles.formRow}>
+              <div style={styles.inputWrapper}>
+                <label style={styles.label}>Flight Type</label>
+                <select value={flightType} onChange={e=>setFlightType(e.target.value)} className="input-field">
+                  <option value="Standard Passenger">Standard Passenger</option>
+                  <option value="Training Flight">Training Flight</option>
+                  <option value="VIP Charter">VIP Charter</option>
+                  <option value="Special Route">Special Route</option>
+                </select>
+              </div>
+              <div style={styles.inputWrapper}>
+                <label style={styles.label}>Aircraft (Optional)</label>
+                <input type="text" value={aircraft} onChange={e=>setAircraft(e.target.value)} className="input-field" placeholder="e.g. Airbus A350-900" />
+              </div>
+            </div>
+            <div style={styles.formRow}>
+              <div style={styles.inputWrapper}>
+                <label style={styles.label}>Gate / Terminal (Optional)</label>
+                <input type="text" value={departureGate} onChange={e=>setDepartureGate(e.target.value)} className="input-field" placeholder="e.g. Terminal 5 • Gate B12" />
+              </div>
+              <div style={styles.inputWrapper}>
+                <label style={styles.label}>Target Crew Size (Optional)</label>
+                <input type="number" min="1" max="50" value={targetCrew} onChange={e=>setTargetCrew(e.target.value)} className="input-field" placeholder="e.g. 6" />
+              </div>
+            </div>
+            <div style={styles.inputWrapper}>
+              <label style={styles.label}>Pre-Flight Briefing Notes (Optional)</label>
+              <textarea value={briefingNotes} onChange={e=>setBriefingNotes(e.target.value)} className="input-field" rows="2" placeholder="Uniform expectations, check-in time, special instructions..." />
             </div>
             <div style={{ display: 'flex', gap: '12px' }}>
               <button type="submit" className="btn-primary" style={{ ...styles.submitBtn, flex: 1 }}>
@@ -1742,7 +1932,7 @@ export default function AdminPanel() {
         </div>
 
         <div style={{...styles.panelSection, marginTop: '24px'}}>
-          <h3 style={styles.panelTitle}>Scheduled Flights</h3>
+          <h3 style={styles.panelTitle}>Scheduled Flights & Allocation Oversight</h3>
           {flights.length === 0 ? (
             <div style={styles.emptyGrid}><Plane size={36} color="rgba(255,255,255,0.15)" /><p style={styles.emptyText}>No flights currently scheduled.</p></div>
           ) : (
@@ -1750,9 +1940,10 @@ export default function AdminPanel() {
               <table style={styles.table}>
                 <thead>
                   <tr style={styles.trHead}>
-                    <th style={styles.th}>Flight Code</th>
+                    <th style={styles.th}>Flight</th>
                     <th style={styles.th}>Date & Time ({myTzAbbr || 'Local'})</th>
                     <th style={styles.th}>Host</th>
+                    <th style={styles.th}>Crew Status</th>
                     <th style={styles.th}>Actions</th>
                   </tr>
                 </thead>
@@ -1760,21 +1951,146 @@ export default function AdminPanel() {
                   {flights.map(flight => {
                     const hostUser = users.find(u => u.email === flight.host);
                     const timing = formatFlightForViewer(flight);
+                    const safeStatusMap = flight.staffStatus || {};
+                    const attendingSet = new Set(flight.allocatedStaff || []);
+                    const undecidedEmails = [];
+                    const absentEmails = [];
+                    Object.entries(safeStatusMap).forEach(([k, st]) => {
+                      const em = k.replace(/,/g, '.');
+                      if (st === 'Attending') attendingSet.add(em);
+                      else {
+                        attendingSet.delete(em);
+                        if (st === 'Undecided') undecidedEmails.push(em);
+                        if (st === 'Absent') absentEmails.push(em);
+                      }
+                    });
+                    const isInspected = inspectedFlightId === flight.id;
                     return (
-                      <tr key={flight.id} style={styles.trBody}>
-                        <td style={styles.td}><strong>{flight.flightCode}</strong><br/><span style={{fontSize:'0.8rem', color:'#9ca3af'}}>{flight.location}</span></td>
-                        <td style={styles.td}>
-                          {timing.date} at {timing.time} {timing.timezone}
-                          {timing.uploaderNote ? <span style={{fontSize: '0.75rem', color: '#9ca3af', display: 'block'}}>({timing.uploaderNote})</span> : null}
-                        </td>
-                        <td style={styles.td}>{hostUser ? `${hostUser.firstName} ${hostUser.lastName}` : flight.host}</td>
-                        <td style={styles.td}>
-                          <div style={styles.actionRow}>
-                            <button type="button" onClick={() => startEditFlight(flight)} className="btn-secondary" style={styles.actionMiniBtn}>Edit</button>
-                            {/* The Cancel Flight button is already in AllocationRequests, but admins might want it here too, though not strictly required */}
-                          </div>
-                        </td>
-                      </tr>
+                      <React.Fragment key={flight.id}>
+                        <tr style={styles.trBody}>
+                          <td style={styles.td}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <strong>{flight.flightCode}</strong>
+                              {flight.locked && (
+                                <span style={{ fontSize: '0.68rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(239,68,68,0.16)', color: '#f87171', fontWeight: '700' }}>LOCKED</span>
+                              )}
+                            </div>
+                            <span style={{fontSize:'0.8rem', color:'#9ca3af'}}>{flight.location}</span>
+                            {(flight.aircraft || flight.departureGate || flight.flightType) && (
+                              <span style={{ fontSize: '0.74rem', color: '#93c5fd', display: 'block', marginTop: '2px' }}>
+                                {[flight.flightType !== 'Standard Passenger' ? flight.flightType : '', flight.aircraft, flight.departureGate].filter(Boolean).join(' • ')}
+                              </span>
+                            )}
+                          </td>
+                          <td style={styles.td}>
+                            {timing.date} at {timing.time} {timing.timezone}
+                            {timing.uploaderNote ? <span style={{fontSize: '0.75rem', color: '#9ca3af', display: 'block'}}>({timing.uploaderNote})</span> : null}
+                          </td>
+                          <td style={styles.td}>{hostUser ? `${hostUser.firstName} ${hostUser.lastName}` : flight.host}</td>
+                          <td style={styles.td}>
+                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '0.78rem', fontWeight: '600' }}>
+                              <span style={{ color: '#10b981' }}>{attendingSet.size}{flight.targetCrew ? `/${flight.targetCrew}` : ''} Attending</span>
+                              <span style={{ color: '#fbbf24' }}>{undecidedEmails.length} Undecided</span>
+                              <span style={{ color: '#f87171' }}>{absentEmails.length} Absent</span>
+                            </div>
+                          </td>
+                          <td style={styles.td}>
+                            <div style={styles.actionRow}>
+                              <button
+                                type="button"
+                                onClick={() => setInspectedFlightId(isInspected ? null : flight.id)}
+                                className="btn-secondary"
+                                style={styles.actionMiniBtn}
+                              >
+                                {isInspected ? 'Hide' : 'Inspect'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleFlightLock?.(flight.id, !flight.locked)}
+                                className="btn-secondary"
+                                style={{ ...styles.actionMiniBtn, color: flight.locked ? '#fbbf24' : '#f87171' }}
+                                title={flight.locked ? 'Unlock' : 'Lock'}
+                              >
+                                {flight.locked ? <Unlock size={13} /> : <Lock size={13} />}
+                              </button>
+                              <button type="button" onClick={() => startEditFlight(flight)} className="btn-secondary" style={styles.actionMiniBtn}>Edit</button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (window.confirm(`Cancel and remove flight ${flight.flightCode}?`)) {
+                                    removeFlight?.(flight.id);
+                                    displaySuccess(`Removed flight ${flight.flightCode}`);
+                                  }
+                                }}
+                                className="btn-danger"
+                                style={styles.actionMiniBtn}
+                                title="Cancel Flight"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        {isInspected && (
+                          <tr>
+                            <td colSpan="5" style={{ padding: '14px 16px', background: 'rgba(15, 23, 42, 0.5)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                                <div>
+                                  <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#10b981', marginBottom: '6px' }}>Attending ({attendingSet.size})</div>
+                                  {attendingSet.size === 0 ? <span style={{ fontSize: '0.78rem', color: '#9ca3af' }}>None yet</span> : (
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                                      {Array.from(attendingSet).map(em => {
+                                        const u = users.find(x => x.email === em);
+                                        return <span key={em} style={{ fontSize: '0.76rem', padding: '2px 8px', borderRadius: '6px', background: 'rgba(16,185,129,0.12)', color: '#6ee7b7' }}>{u ? `${u.firstName} ${u.lastName}` : em}</span>;
+                                      })}
+                                    </div>
+                                  )}
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#fbbf24', marginBottom: '6px' }}>Marked Not Yet Decided ({undecidedEmails.length})</div>
+                                  {undecidedEmails.length === 0 ? <span style={{ fontSize: '0.78rem', color: '#9ca3af' }}>None marked</span> : (
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                                      {undecidedEmails.map(em => {
+                                        const u = users.find(x => x.email === em);
+                                        return (
+                                          <span key={em} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', padding: '2px 8px', borderRadius: '6px', background: 'rgba(245,158,11,0.14)', color: '#fcd34d' }}>
+                                            {u ? `${u.firstName} ${u.lastName}` : em}
+                                            {sendNotificationToUser && (
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  sendNotificationToUser(em, `Flight Allocation Reminder: ${flight.flightCode}`, `Please confirm Attending or Absent for ${flight.flightCode} (${flight.location}).`, 'warning', 'general');
+                                                  displaySuccess(`Sent allocation reminder to ${u ? u.firstName : em}`);
+                                                }}
+                                                style={{ background: 'transparent', border: 'none', color: '#fbbf24', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
+                                                title="Send reminder notification"
+                                              >
+                                                <Bell size={11} />
+                                              </button>
+                                            )}
+                                          </span>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#f87171', marginBottom: '6px' }}>Absent ({absentEmails.length})</div>
+                                  {absentEmails.length === 0 ? <span style={{ fontSize: '0.78rem', color: '#9ca3af' }}>None</span> : (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                      {absentEmails.map(em => {
+                                        const u = users.find(x => x.email === em);
+                                        const rsn = flight.absenceReasons?.[em.replace(/\./g, ',')];
+                                        return <span key={em} style={{ fontSize: '0.76rem', color: '#fca5a5' }}>{u ? `${u.firstName} ${u.lastName}` : em}{rsn ? `: "${rsn}"` : ''}</span>;
+                                      })}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>
@@ -2060,36 +2376,135 @@ export default function AdminPanel() {
       {activeSubTab === 'events' && (
         <div id="section-events" className="admin-section active">
           <div className="section-header">
-            <h2><Calendar size={20} /> Manage Events</h2>
-            <p>Schedule upcoming events for passengers and staff.</p>
+            <h2><Calendar size={20} /> {editingEventId ? 'Edit Event' : 'Manage Events'}</h2>
+            <p>Schedule, edit, and monitor upcoming staff events and live RSVPs.</p>
           </div>
           <div className="glass-panel" style={styles.composeBox}>
             <form onSubmit={handleAddEvent} style={styles.form}>
-              <div style={styles.inputWrapper}>
-                <label style={styles.label}>Event Title</label>
-                <input type="text" value={eventTitle} onChange={e=>setEventTitle(e.target.value)} className="input-field" required />
+              <div style={styles.formRow}>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Event Title *</label>
+                  <input type="text" value={eventTitle} onChange={e=>setEventTitle(e.target.value)} className="input-field" required placeholder="e.g. Q4 Community Flight Showcase" />
+                </div>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Category</label>
+                  <select value={eventCategory} onChange={e=>setEventCategory(e.target.value)} className="input-field">
+                    <option value="Community">Community</option>
+                    <option value="Training">Training</option>
+                    <option value="Special Flight">Special Flight</option>
+                    <option value="Awards">Awards</option>
+                    <option value="Staff Social">Staff Social</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
               </div>
+
+              <div style={styles.formRow}>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Event Date & Time (LOCAL) *</label>
+                  <input type="datetime-local" value={eventDate} onChange={e=>setEventDate(e.target.value)} className="input-field" required />
+                </div>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Duration (Optional)</label>
+                  <input type="text" value={eventDuration} onChange={e=>setEventDuration(e.target.value)} className="input-field" placeholder="e.g. 60 mins" />
+                </div>
+              </div>
+
+              <div style={styles.formRow}>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Location / Server (Optional)</label>
+                  <input type="text" value={eventLocation} onChange={e=>setEventLocation(e.target.value)} className="input-field" placeholder="e.g. Roblox Main Airport / Discord Stage" />
+                </div>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Event Host (Optional)</label>
+                  <select value={eventHostEmail} onChange={e=>setEventHostEmail(e.target.value)} className="input-field">
+                    <option value="">Select Host...</option>
+                    {users.filter(u => u.approved).map(u => (
+                      <option key={u.email} value={u.email}>{u.firstName} {u.lastName} (@{u.robloxUsername})</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div style={styles.formRow}>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Max Capacity (Optional)</label>
+                  <input type="number" min="1" value={eventMaxCapacity} onChange={e=>setEventMaxCapacity(e.target.value)} className="input-field" placeholder="e.g. 25" />
+                </div>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>External / Server Link (Optional)</label>
+                  <input type="url" value={eventExternalLink} onChange={e=>setEventExternalLink(e.target.value)} className="input-field" placeholder="https://..." />
+                </div>
+              </div>
+
               <div style={styles.inputWrapper}>
                 <label style={styles.label}>Event Description (Optional)</label>
-                <textarea value={eventDescription} onChange={e=>setEventDescription(e.target.value)} className="input-field" rows="2" />
+                <textarea value={eventDescription} onChange={e=>setEventDescription(e.target.value)} className="input-field" rows="2" placeholder="Describe what will happen during this event..." />
               </div>
+
               <div style={styles.inputWrapper}>
-                <label style={styles.label}>Event Date & Time (LOCAL)</label>
-                <input type="datetime-local" value={eventDate} onChange={e=>setEventDate(e.target.value)} className="input-field" required />
+                <label style={styles.label}>Requirements / Extra Notes (Optional)</label>
+                <textarea value={eventNotes} onChange={e=>setEventNotes(e.target.value)} className="input-field" rows="2" placeholder="Dress code, arrival time, prerequisites..." />
               </div>
-              <button type="submit" className="btn-primary" style={styles.submitBtn}>Schedule Event</button>
+
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.88rem', color: 'var(--color-text-main)' }}>
+                <input type="checkbox" checked={eventMandatory} onChange={e=>setEventMandatory(e.target.checked)} style={{ width: '16px', height: '16px', accentColor: '#10b981' }} />
+                <span>Mark this event as <strong>Mandatory</strong> for staff</span>
+              </label>
+
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button type="submit" className="btn-primary" style={{ ...styles.submitBtn, flex: 1 }}>
+                  {editingEventId ? 'Save Event Changes' : 'Schedule Event'}
+                </button>
+                {editingEventId && (
+                  <button type="button" onClick={resetEventForm} className="btn-secondary" style={{ padding: '0 20px', borderRadius: '8px' }}>
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
             </form>
           </div>
           <div style={{ marginTop: '24px' }}>
-            <h3 style={styles.composeTitle}>Scheduled Events</h3>
-            {events && events.map(event => (
-              <div key={event.id} style={{ padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between' }}>
-                <div>
-                  <strong>{event.title}</strong> - {new Date(event.date).toLocaleString()}
-                </div>
-                <button onClick={() => deleteEvent(event.id)} className="btn-danger" style={{ padding: '4px 12px' }}>Cancel</button>
-              </div>
-            ))}
+            <h3 style={styles.composeTitle}>Scheduled Events ({events?.length || 0})</h3>
+            {(!events || events.length === 0) ? (
+              <div style={styles.emptyGrid}><Calendar size={34} color="rgba(255,255,255,0.15)" /><p style={styles.emptyText}>No events scheduled.</p></div>
+            ) : (
+              events.map(event => {
+                const rsvpValues = Object.values(event.rsvps || {});
+                const goingCount = rsvpValues.filter(v => v === 'Going').length;
+                const interestedCount = rsvpValues.filter(v => v === 'Interested').length;
+                const cantGoCount = rsvpValues.filter(v => v === 'Cannot Attend').length;
+                return (
+                  <div key={event.id} style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px', marginBottom: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <strong style={{ color: 'var(--color-text-main)' }}>{event.title}</strong>
+                        <span style={{ fontSize: '0.72rem', padding: '2px 7px', borderRadius: '6px', background: 'rgba(16,185,129,0.14)', color: '#34d399', fontWeight: '700' }}>
+                          {event.category || 'Community'}
+                        </span>
+                        {event.mandatory && (
+                          <span style={{ fontSize: '0.72rem', padding: '2px 7px', borderRadius: '6px', background: 'rgba(239,68,68,0.16)', color: '#f87171', fontWeight: '700' }}>Mandatory</span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '0.82rem', color: '#9ca3af', marginTop: '4px' }}>
+                        {new Date(event.date).toLocaleString()}
+                        {event.location ? ` • ${event.location}` : ''}
+                        {event.hostName ? ` • Host: ${event.hostName}` : ''}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', marginTop: '5px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                        <span style={{ color: '#10b981' }}>{goingCount}{event.maxCapacity ? `/${event.maxCapacity}` : ''} Going</span>
+                        <span style={{ color: '#fbbf24' }}>{interestedCount} Interested</span>
+                        <span style={{ color: '#f87171' }}>{cantGoCount} Can't Go</span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button type="button" onClick={() => startEditEvent(event)} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '0.82rem', borderRadius: '8px' }}>Edit</button>
+                      <button type="button" onClick={() => deleteEvent(event.id)} className="btn-danger" style={{ padding: '6px 12px', fontSize: '0.82rem', borderRadius: '8px' }}>Cancel</button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       )}
@@ -2097,36 +2512,168 @@ export default function AdminPanel() {
       {activeSubTab === 'meetings' && (
         <div id="section-meetings" className="admin-section active">
           <div className="section-header">
-            <h2><Calendar size={20} /> Manage Meetings</h2>
-            <p>Schedule upcoming meetings for staff.</p>
+            <h2><Calendar size={20} /> {editingMeetingId ? 'Edit Meeting & Minutes' : 'Manage Meetings'}</h2>
+            <p>Schedule briefings, define agendas, track excuses, and publish post-meeting minutes.</p>
           </div>
           <div className="glass-panel" style={styles.composeBox}>
             <form onSubmit={handleAddMeeting} style={styles.form}>
-              <div style={styles.inputWrapper}>
-                <label style={styles.label}>Meeting Title</label>
-                <input type="text" value={meetingTitle} onChange={e=>setMeetingTitle(e.target.value)} className="input-field" required />
+              <div style={styles.formRow}>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Meeting Title *</label>
+                  <input type="text" value={meetingTitle} onChange={e=>setMeetingTitle(e.target.value)} className="input-field" required placeholder="e.g. Monthly All-Staff Operations Briefing" />
+                </div>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Meeting Type</label>
+                  <select value={meetingType} onChange={e=>setMeetingType(e.target.value)} className="input-field">
+                    <option value="All-Staff Briefing">All-Staff Briefing</option>
+                    <option value="Department Sync">Department Sync</option>
+                    <option value="Leadership Review">Leadership Review</option>
+                    <option value="Training Debrief">Training Debrief</option>
+                    <option value="Safety & Conduct">Safety & Conduct</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
               </div>
+
+              <div style={styles.formRow}>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Meeting Date & Time (LOCAL) *</label>
+                  <input type="datetime-local" value={meetingDate} onChange={e=>setMeetingDate(e.target.value)} className="input-field" required />
+                </div>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Duration (Optional)</label>
+                  <input type="text" value={meetingDuration} onChange={e=>setMeetingDuration(e.target.value)} className="input-field" placeholder="e.g. 45 mins" />
+                </div>
+              </div>
+
+              <div style={styles.formRow}>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Location / Voice Channel (Optional)</label>
+                  <input type="text" value={meetingLocation} onChange={e=>setMeetingLocation(e.target.value)} className="input-field" placeholder="e.g. Discord #Briefing-Stage / Oportal Call" />
+                </div>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Chair / Host (Optional)</label>
+                  <select value={meetingHostEmail} onChange={e=>setMeetingHostEmail(e.target.value)} className="input-field">
+                    <option value="">Select Chair...</option>
+                    {users.filter(u => u.approved).map(u => (
+                      <option key={u.email} value={u.email}>{u.firstName} {u.lastName} (@{u.robloxUsername})</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div style={styles.formRow}>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Target Audience</label>
+                  <select value={meetingTargetAudience} onChange={e=>setMeetingTargetAudience(e.target.value)} className="input-field">
+                    <option value="All Staff">All Staff</option>
+                    <option value="Flight Deck">Flight Deck</option>
+                    <option value="Cabin Crew">Cabin Crew</option>
+                    <option value="Ground Crew">Ground Crew</option>
+                    <option value="Safety and Security">Safety and Security</option>
+                    <option value="Mods & Admins">Mods & Admins</option>
+                  </select>
+                </div>
+                <div style={styles.inputWrapper}>
+                  <label style={styles.label}>Meeting / Join Link (Optional)</label>
+                  <input type="url" value={meetingLink} onChange={e=>setMeetingLink(e.target.value)} className="input-field" placeholder="https://..." />
+                </div>
+              </div>
+
               <div style={styles.inputWrapper}>
                 <label style={styles.label}>Meeting Description (Optional)</label>
-                <textarea value={meetingDescription} onChange={e=>setMeetingDescription(e.target.value)} className="input-field" rows="2" />
+                <textarea value={meetingDescription} onChange={e=>setMeetingDescription(e.target.value)} className="input-field" rows="2" placeholder="Overview of the meeting..." />
               </div>
+
               <div style={styles.inputWrapper}>
-                <label style={styles.label}>Meeting Date & Time (LOCAL)</label>
-                <input type="datetime-local" value={meetingDate} onChange={e=>setMeetingDate(e.target.value)} className="input-field" required />
+                <label style={styles.label}>Agenda Items (Optional)</label>
+                <textarea value={meetingAgenda} onChange={e=>setMeetingAgenda(e.target.value)} className="input-field" rows="3" placeholder="1. Flight standards review&#10;2. Schedule updates&#10;3. Q&A" />
               </div>
-              <button type="submit" className="btn-primary" style={styles.submitBtn}>Schedule Meeting</button>
+
+              <div style={styles.inputWrapper}>
+                <label style={styles.label}>Post-Meeting Minutes / Summary (Optional)</label>
+                <textarea value={meetingMinutes} onChange={e=>setMeetingMinutes(e.target.value)} className="input-field" rows="3" placeholder="Add meeting notes, decisions, and action items after the briefing..." />
+              </div>
+
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.88rem', color: 'var(--color-text-main)' }}>
+                <input type="checkbox" checked={meetingMandatory} onChange={e=>setMeetingMandatory(e.target.checked)} style={{ width: '16px', height: '16px', accentColor: '#38bdf8' }} />
+                <span>Mark this meeting as <strong>Mandatory</strong></span>
+              </label>
+
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button type="submit" className="btn-primary" style={{ ...styles.submitBtn, flex: 1 }}>
+                  {editingMeetingId ? 'Save Meeting Changes' : 'Schedule Meeting'}
+                </button>
+                {editingMeetingId && (
+                  <button type="button" onClick={resetMeetingForm} className="btn-secondary" style={{ padding: '0 20px', borderRadius: '8px' }}>
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
             </form>
           </div>
           <div style={{ marginTop: '24px' }}>
-            <h3 style={styles.composeTitle}>Scheduled Meetings</h3>
-            {meetings && meetings.map(meeting => (
-              <div key={meeting.id} style={{ padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between' }}>
-                <div>
-                  <strong>{meeting.title}</strong> - {new Date(meeting.date).toLocaleString()}
-                </div>
-                <button onClick={() => deleteMeeting(meeting.id)} className="btn-danger" style={{ padding: '4px 12px' }}>Cancel</button>
-              </div>
-            ))}
+            <h3 style={styles.composeTitle}>Scheduled Meetings ({meetings?.length || 0})</h3>
+            {(!meetings || meetings.length === 0) ? (
+              <div style={styles.emptyGrid}><Calendar size={34} color="rgba(255,255,255,0.15)" /><p style={styles.emptyText}>No meetings scheduled.</p></div>
+            ) : (
+              meetings.map(meeting => {
+                const rsvpEntries = Object.entries(meeting.rsvps || {});
+                const attendingCount = rsvpEntries.filter(([, v]) => v === 'Attending').length;
+                const tentativeCount = rsvpEntries.filter(([, v]) => v === 'Tentative').length;
+                const excusedEntries = rsvpEntries.filter(([, v]) => v === 'Excused');
+                return (
+                  <div key={meeting.id} style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px', marginBottom: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <strong style={{ color: 'var(--color-text-main)' }}>{meeting.title}</strong>
+                          <span style={{ fontSize: '0.72rem', padding: '2px 7px', borderRadius: '6px', background: 'rgba(56,189,248,0.14)', color: '#7dd3fc', fontWeight: '700' }}>
+                            {meeting.meetingType || 'All-Staff Briefing'}
+                          </span>
+                          {meeting.targetAudience && (
+                            <span style={{ fontSize: '0.72rem', padding: '2px 7px', borderRadius: '6px', background: 'rgba(255,255,255,0.06)', color: '#cbd5e1' }}>
+                              {meeting.targetAudience}
+                            </span>
+                          )}
+                          {meeting.mandatory && (
+                            <span style={{ fontSize: '0.72rem', padding: '2px 7px', borderRadius: '6px', background: 'rgba(239,68,68,0.16)', color: '#f87171', fontWeight: '700' }}>Mandatory</span>
+                          )}
+                          {meeting.minutes && (
+                            <span style={{ fontSize: '0.72rem', padding: '2px 7px', borderRadius: '6px', background: 'rgba(139,92,246,0.18)', color: '#c4b5fd', fontWeight: '700' }}>Minutes Posted</span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: '#9ca3af', marginTop: '4px' }}>
+                          {new Date(meeting.date).toLocaleString()}
+                          {meeting.location ? ` • ${meeting.location}` : ''}
+                          {meeting.hostName ? ` • Chair: ${meeting.hostName}` : ''}
+                        </div>
+                        <div style={{ fontSize: '0.78rem', marginTop: '5px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                          <span style={{ color: '#10b981' }}>{attendingCount} Attending</span>
+                          <span style={{ color: '#60a5fa' }}>{tentativeCount} Tentative</span>
+                          <span style={{ color: '#f87171' }}>{excusedEntries.length} Excused</span>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button type="button" onClick={() => startEditMeeting(meeting)} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '0.82rem', borderRadius: '8px' }}>Edit / Minutes</button>
+                        <button type="button" onClick={() => deleteMeeting(meeting.id)} className="btn-danger" style={{ padding: '6px 12px', fontSize: '0.82rem', borderRadius: '8px' }}>Cancel</button>
+                      </div>
+                    </div>
+                    {excusedEntries.length > 0 && (
+                      <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)', fontSize: '0.78rem', color: '#fca5a5' }}>
+                        <strong>Excuses:</strong>{' '}
+                        {excusedEntries.map(([k]) => {
+                          const em = k.replace(/,/g, '.');
+                          const u = users.find(x => x.email === em);
+                          const rsn = meeting.excuseReasons?.[k];
+                          return `${u ? `${u.firstName} ${u.lastName}` : em}${rsn ? ` ("${rsn}")` : ''}`;
+                        }).join(' • ')}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       )}
@@ -2385,7 +2932,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.25"
+                    placeholder="2.2.26"
                   />
                 </div>
                 <button
@@ -2505,23 +3052,32 @@ export default function AdminPanel() {
             </div>
 
             <div style={{ padding: '20px', background: 'rgba(245, 158, 11, 0.05)', borderRadius: '12px', border: '1px solid rgba(245, 158, 11, 0.2)', marginTop: '8px' }}>
-              <h4 style={{ color: '#f59e0b', marginBottom: '8px' }}>Calendar Management</h4>
-              <p style={{fontSize: '0.85rem', color: '#94a3b8', marginBottom: '16px'}}>Manage dates that are completely unavailable for flights. These will be highlighted in the calendar.</p>
+              <h4 style={{ color: '#f59e0b', marginBottom: '8px' }}>Calendar Blackout Management</h4>
+              <p style={{fontSize: '0.85rem', color: '#94a3b8', marginBottom: '16px'}}>Manage dates that are unavailable for flights, with an optional blackout reason shown on the Calendar.</p>
               
-              <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
                 <input
                   type="date"
                   value={newUnavailableDate}
                   onChange={(e) => setNewUnavailableDate(e.target.value)}
                   className="input-field"
-                  style={{ flex: 1 }}
+                  style={{ flex: '1 1 160px' }}
+                />
+                <input
+                  type="text"
+                  value={newUnavailableReason}
+                  onChange={(e) => setNewUnavailableReason(e.target.value)}
+                  placeholder="Optional reason (e.g. Server Maintenance, Holiday)"
+                  className="input-field"
+                  style={{ flex: '2 1 220px' }}
                 />
                 <button 
                   type="button" 
                   onClick={() => {
                     if (newUnavailableDate) {
-                      addUnavailableDate(newUnavailableDate);
+                      addUnavailableDate(newUnavailableDate, newUnavailableReason);
                       setNewUnavailableDate('');
+                      setNewUnavailableReason('');
                     }
                   }} 
                   className="btn-primary" 
@@ -2531,11 +3087,16 @@ export default function AdminPanel() {
                 </button>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '150px', overflowY: 'auto' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>
                 {unavailableDates && unavailableDates.length > 0 ? (
                   unavailableDates.map((dateObj) => (
-                    <div key={dateObj.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                      <span style={{ color: '#e5e7eb', fontSize: '0.9rem' }}>{dateObj.date}</span>
+                    <div key={dateObj.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', gap: '10px' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <span style={{ color: '#e5e7eb', fontSize: '0.9rem', fontWeight: '600' }}>{dateObj.date}</span>
+                        {dateObj.reason && (
+                          <span style={{ color: '#fbbf24', fontSize: '0.8rem', marginLeft: '10px' }}>— {dateObj.reason}</span>
+                        )}
+                      </div>
                       <button 
                         type="button" 
                         onClick={() => removeUnavailableDate(dateObj.date)} 
