@@ -17,7 +17,7 @@ import {
   UserCheck, Users, Plane, Calendar, 
   Plus, Check, X, ShieldAlert, Trash2, Settings, Activity, Key, Award, FileText, MessageSquare,
   LifeBuoy, Bell, AlertOctagon, Send, Lock, Unlock, Eye, EyeOff, Clock, ClipboardList, Target, ExternalLink,
-  Copy, RefreshCw, Shield, CheckCircle2, LogOut, HelpCircle
+  Copy, RefreshCw, Shield, CheckCircle2, LogOut, HelpCircle, Pin
 } from 'lucide-react';
 import { renderTextWithLinks, normalizeUrl } from '../utils/linkUtils';
 import { getTimezoneAbbr, parseDateTimeInTimezone, formatFlightForViewer, isLoaActive } from '../utils/timeUtils';
@@ -109,12 +109,14 @@ export default function AdminPanel() {
     addMeeting,
     editMeeting,
     deleteMeeting,
+    announcements = [],
     addAnnouncement,
+    editAnnouncement,
+    togglePinAnnouncement,
+    deleteAnnouncement,
     setBypassAnnouncement,
     pageConfig,
     updatePageConfig,
-    announcements = [],
-    deleteAnnouncement,
     addInformalSanction,
     informalSanctions = [],
     deleteInformalSanction,
@@ -170,6 +172,7 @@ export default function AdminPanel() {
   const [editingFlightId, setEditingFlightId] = useState(null);
 
   // Announcement states
+  const [editingAnnId, setEditingAnnId] = useState(null);
   const [annType, setAnnType] = useState('Normal');
   const [annTitle, setAnnTitle] = useState('');
   const [annSubtitle, setAnnSubtitle] = useState('');
@@ -177,6 +180,7 @@ export default function AdminPanel() {
   const [annTargetAudience, setAnnTargetAudience] = useState('All');
   const [annCountdownDate, setAnnCountdownDate] = useState('');
   const [annLinkUrl, setAnnLinkUrl] = useState('');
+  const [annPinned, setAnnPinned] = useState(false);
   const [bypassTitle, setBypassTitle] = useState('');
   const [bypassMessage, setBypassMessage] = useState('');
 
@@ -455,18 +459,8 @@ export default function AdminPanel() {
     displaySuccess(`Temporary password generated for ${email}.`);
   };
 
-  const handlePostAnnouncement = (e) => {
-    e.preventDefault();
-    if (!annMessage.trim()) return;
-    addAnnouncement({ 
-      type: annType, 
-      title: annTitle, 
-      subtitle: annSubtitle, 
-      message: annMessage, 
-      targetAudience: annTargetAudience, 
-      countdownDate: annCountdownDate || null,
-      linkUrl: annLinkUrl.trim() || ''
-    });
+  const resetAnnouncementForm = () => {
+    setEditingAnnId(null);
     setAnnTitle('');
     setAnnSubtitle('');
     setAnnMessage('');
@@ -474,7 +468,43 @@ export default function AdminPanel() {
     setAnnType('Normal');
     setAnnTargetAudience('All');
     setAnnCountdownDate('');
-    displaySuccess('Announcement posted successfully.');
+    setAnnPinned(false);
+  };
+
+  const handlePostAnnouncement = (e) => {
+    e.preventDefault();
+    if (!annMessage.trim()) return;
+    const payload = {
+      type: annType,
+      title: annTitle,
+      subtitle: annSubtitle,
+      message: annMessage,
+      targetAudience: annTargetAudience,
+      countdownDate: annCountdownDate || null,
+      linkUrl: annLinkUrl.trim() || '',
+      pinned: annPinned
+    };
+    if (editingAnnId) {
+      editAnnouncement(editingAnnId, payload);
+      displaySuccess('Announcement updated successfully.');
+    } else {
+      addAnnouncement(payload);
+      displaySuccess('Announcement posted successfully.');
+    }
+    resetAnnouncementForm();
+  };
+
+  const startEditAnnouncement = (ann) => {
+    setEditingAnnId(ann.id);
+    setAnnType(ann.type || 'Normal');
+    setAnnTitle(ann.title || '');
+    setAnnSubtitle(ann.subtitle || '');
+    setAnnMessage(ann.message || '');
+    setAnnTargetAudience(ann.targetAudience || 'All');
+    setAnnCountdownDate(ann.countdownDate || '');
+    setAnnLinkUrl(ann.linkUrl || '');
+    setAnnPinned(Boolean(ann.pinned));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBypassPost = (e) => {
@@ -788,7 +818,7 @@ export default function AdminPanel() {
     {
       label: 'Comms & Support',
       items: [
-        { id: 'announcements', title: 'Announcements', desc: 'Publish official announcements and global screen takeovers.', icon: MessageSquare, color: '#a855f7' },
+        { id: 'announcements', title: 'Announcements', desc: 'Publish, pin, edit announcements, and trigger screen takeovers.', icon: MessageSquare, color: '#a855f7', badge: announcements?.length || 0 },
         { id: 'events', title: 'Events', desc: 'Schedule and manage upcoming staff events & RSVPs.', icon: Calendar, color: '#10b981', badge: events?.length || 0 },
         { id: 'meetings', title: 'Meetings', desc: 'Schedule briefings, agendas, minutes, and attendance.', icon: Calendar, color: '#38bdf8', badge: meetings?.length || 0 },
         { id: 'tickets', title: 'Support Tickets', desc: 'Claim, reply to, escalate, and close staff support tickets.', icon: LifeBuoy, color: '#f43f5e', badge: unclaimedTickets.length > 0 ? `${unclaimedTickets.length} new` : tickets.length, alert: unclaimedTickets.length > 0 }
@@ -2278,7 +2308,7 @@ export default function AdminPanel() {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <div className="glass-panel" style={styles.composeBox}>
-              <h3 style={styles.composeTitle}>Post Announcement</h3>
+              <h3 style={styles.composeTitle}>{editingAnnId ? 'Edit Announcement' : 'Post Announcement'}</h3>
               <form onSubmit={handlePostAnnouncement} style={styles.form}>
                 <div style={styles.formRow}>
                   <div style={styles.inputWrapper}>
@@ -2310,7 +2340,7 @@ export default function AdminPanel() {
                 </div>
                 <div style={styles.inputWrapper}>
                   <label style={styles.label}>Message</label>
-                  <textarea value={annMessage} onChange={e=>setAnnMessage(e.target.value)} className="input-field" rows="2" required />
+                  <textarea value={annMessage} onChange={e=>setAnnMessage(e.target.value)} className="input-field" rows="3" required />
                 </div>
                 <div style={styles.formRow}>
                   <div style={styles.inputWrapper}>
@@ -2322,7 +2352,20 @@ export default function AdminPanel() {
                     <input type="datetime-local" value={annCountdownDate} onChange={e=>setAnnCountdownDate(e.target.value)} className="input-field" />
                   </div>
                 </div>
-                <button type="submit" className="btn-primary" style={styles.submitBtn}>Post Announcement</button>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.88rem', color: 'var(--color-text-main)' }}>
+                  <input type="checkbox" checked={annPinned} onChange={e => setAnnPinned(e.target.checked)} style={{ width: '16px', height: '16px', accentColor: '#f59e0b' }} />
+                  <span>Pin this announcement to the top of the feed</span>
+                </label>
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <button type="submit" className="btn-primary" style={{ ...styles.submitBtn, flex: 1 }}>
+                    {editingAnnId ? 'Save Changes' : 'Post Announcement'}
+                  </button>
+                  {editingAnnId && (
+                    <button type="button" onClick={resetAnnouncementForm} className="btn-secondary" style={{ padding: '0 20px', borderRadius: '8px' }}>
+                      Cancel Edit
+                    </button>
+                  )}
+                </div>
               </form>
             </div>
 
@@ -2342,32 +2385,51 @@ export default function AdminPanel() {
             </div>
             
             <div>
-              <h3 style={{...styles.composeTitle, marginTop: '20px'}}>Active Announcements</h3>
-              {announcements.map(ann => (
-                <div key={ann.id} style={{ padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <strong>{renderTextWithLinks(ann.title || 'Untitled')}</strong>
-                      <span style={{ fontSize: '0.75rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(255,255,255,0.1)', color: '#9ca3af' }}>{ann.type}</span>
-                      {ann.linkUrl && (
-                        <a
-                          href={normalizeUrl(ann.linkUrl)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ fontSize: '0.78rem', color: '#60a5fa', display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'underline' }}
-                        >
-                          <span>Open Link</span>
-                          <ExternalLink size={11} />
-                        </a>
-                      )}
+              <h3 style={{...styles.composeTitle, marginTop: '20px'}}>Active Announcements ({announcements.length})</h3>
+              {announcements.map(ann => {
+                const ackCount = Object.keys(ann.acknowledgedBy || {}).length;
+                return (
+                  <div key={ann.id} style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.04)', border: ann.pinned ? '1px solid rgba(245, 158, 11, 0.38)' : '1px solid rgba(255,255,255,0.07)', borderRadius: '12px', marginBottom: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        {ann.pinned && (
+                          <span style={{ fontSize: '0.72rem', padding: '2px 7px', borderRadius: '6px', background: 'rgba(245,158,11,0.18)', color: '#fbbf24', fontWeight: '700' }}>Pinned</span>
+                        )}
+                        <strong>{renderTextWithLinks(ann.title || 'Untitled')}</strong>
+                        <span style={{ fontSize: '0.75rem', padding: '2px 6px', borderRadius: '4px', background: 'rgba(255,255,255,0.1)', color: '#9ca3af' }}>{ann.type}</span>
+                        <span style={{ fontSize: '0.74rem', color: '#34d399', fontWeight: '600' }}>{ackCount} Ack</span>
+                        {ann.linkUrl && (
+                          <a
+                            href={normalizeUrl(ann.linkUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ fontSize: '0.78rem', color: '#60a5fa', display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'underline' }}
+                          >
+                            <span>Open Link</span>
+                            <ExternalLink size={11} />
+                          </a>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '0.85rem', color: '#d1d5db', marginTop: '4px', wordBreak: 'break-word' }}>
+                        {renderTextWithLinks(ann.message)}
+                      </div>
                     </div>
-                    <div style={{ fontSize: '0.85rem', color: '#d1d5db', marginTop: '4px', wordBreak: 'break-word' }}>
-                      {renderTextWithLinks(ann.message)}
+                    <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        onClick={() => togglePinAnnouncement?.(ann.id, !ann.pinned)}
+                        className="btn-secondary"
+                        style={{ padding: '6px 10px', borderRadius: '8px', color: ann.pinned ? '#fbbf24' : undefined }}
+                        title={ann.pinned ? 'Unpin' : 'Pin'}
+                      >
+                        <Pin size={14} />
+                      </button>
+                      <button type="button" onClick={() => startEditAnnouncement(ann)} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '0.82rem', borderRadius: '8px' }}>Edit</button>
+                      <button type="button" onClick={() => deleteAnnouncement(ann.id)} className="btn-danger" style={{ padding: '6px 12px', fontSize: '0.82rem', borderRadius: '8px' }}>Delete</button>
                     </div>
                   </div>
-                  <button onClick={() => deleteAnnouncement(ann.id)} className="btn-danger" style={{ padding: '6px 12px', flexShrink: 0 }}>Delete</button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -2932,7 +2994,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.26"
+                    placeholder="2.2.27"
                   />
                 </div>
                 <button

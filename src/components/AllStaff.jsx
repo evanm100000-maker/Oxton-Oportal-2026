@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp, canTakeAction } from '../context/AppContext';
 import { useCall } from '../context/CallContext';
@@ -19,6 +19,11 @@ import {
   Clock,
   CheckCircle2,
   AlertTriangle,
+  Search,
+  LayoutGrid,
+  List,
+  Calendar,
+  Shield
 } from 'lucide-react';
 import { isUserOnActiveLoa, cleanStaffName } from '../utils/timeUtils';
 import { HONORS_CATALOG, getBadgeById, getUserHonorsList } from '../utils/honorsData';
@@ -45,6 +50,7 @@ const STAFF_FILTER_CHIPS = [
   'Cabin Crew',
   'Flight Deck',
   'Safety & Security',
+  'On LOA',
 ];
 
 export default function AllStaff() {
@@ -72,9 +78,11 @@ export default function AllStaff() {
   } = useApp();
   const { initiateCall } = useCall();
 
-  // Directory filters
+  // Directory filters & layout
   const [searchQuery, setSearchQuery] = useState('');
   const [filterChip, setFilterChip] = useState('All');
+  const [sortBy, setSortBy] = useState('online'); // 'online' | 'name' | 'flights' | 'honors'
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'roster'
   const [feedbackToast, setFeedbackToast] = useState('');
   const [renderNow] = useState(() => Date.now());
 
@@ -114,21 +122,7 @@ export default function AllStaff() {
     [users]
   );
 
-  const onlineCount = useMemo(
-    () =>
-      displayUsers.filter(u => {
-        const safeEmail = (u.email || '').toLowerCase().trim().replace(/\./g, ',');
-        return Boolean(onlineUsers?.[safeEmail] || onlineUsers?.[(u.email || '').toLowerCase().trim()]);
-      }).length,
-    [displayUsers, onlineUsers]
-  );
-
-  const totalHonorsAwarded = useMemo(
-    () => displayUsers.reduce((sum, u) => sum + getUserHonorsList(u).length, 0),
-    [displayUsers]
-  );
-
-  const getStaffTotalCompletedFlights = (email) => {
+  const getStaffTotalCompletedFlights = useCallback((email) => {
     if (!email) return 0;
     const normEmail = email.toLowerCase().trim();
     const safeEmail = normEmail.replace(/\./g, ',');
@@ -148,7 +142,7 @@ export default function AllStaff() {
     });
 
     return flightIds.size;
-  };
+  }, [flightLogs, flights]);
 
   const calculateFlightBadge = (email) => {
     const flightsCount = getStaffTotalCompletedFlights(email);
@@ -159,12 +153,28 @@ export default function AllStaff() {
     return null;
   };
 
+  const { onlineCount, activeLoaCount, totalHonorsAwarded } = useMemo(() => {
+    let online = 0;
+    let onLoa = 0;
+    let honors = 0;
+    displayUsers.forEach(u => {
+      const lower = (u.email || '').toLowerCase().trim();
+      const safe = lower.replace(/\./g, ',');
+      if (onlineUsers?.[safe] || onlineUsers?.[lower]) online += 1;
+      if (isUserOnActiveLoa(u.email, loaRequests)) onLoa += 1;
+      honors += getUserHonorsList(u).length;
+    });
+    return { onlineCount: online, activeLoaCount: onLoa, totalHonorsAwarded: honors };
+  }, [displayUsers, onlineUsers, loaRequests]);
+
   const filteredUsers = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return displayUsers.filter(u => {
+    const list = displayUsers.filter(u => {
       const roleStr = `${u.customRole || ''} ${u.requestedRank || ''} ${u.department || ''} ${u.siteRole || ''}`.toLowerCase();
-      const safeEmail = (u.email || '').toLowerCase().trim().replace(/\./g, ',');
-      const isOnline = Boolean(onlineUsers?.[safeEmail] || onlineUsers?.[(u.email || '').toLowerCase().trim()]);
+      const lowerEmail = (u.email || '').toLowerCase().trim();
+      const safeEmail = lowerEmail.replace(/\./g, ',');
+      const isOnline = Boolean(onlineUsers?.[safeEmail] || onlineUsers?.[lowerEmail]);
+      const onLoa = isUserOnActiveLoa(u.email, loaRequests);
 
       if (filterChip === 'Online' && !isOnline) return false;
       if (filterChip === 'Admins' && !(u.isAdmin || u.siteRole === 'Admin' || u.siteRole === 'Owner')) return false;
@@ -172,11 +182,31 @@ export default function AllStaff() {
       if (filterChip === 'Cabin Crew' && !roleStr.includes('cabin')) return false;
       if (filterChip === 'Flight Deck' && !(roleStr.includes('flight deck') || roleStr.includes('pilot'))) return false;
       if (filterChip === 'Safety & Security' && !(roleStr.includes('safety') || roleStr.includes('security'))) return false;
+      if (filterChip === 'On LOA' && !onLoa) return false;
 
       if (!q) return true;
       return `${u.firstName} ${u.lastName || ''} ${u.robloxUsername || ''} ${roleStr}`.toLowerCase().includes(q);
     });
-  }, [displayUsers, searchQuery, filterChip, onlineUsers]);
+
+    list.sort((a, b) => {
+      if (sortBy === 'online') {
+        const aLower = (a.email || '').toLowerCase().trim();
+        const bLower = (b.email || '').toLowerCase().trim();
+        const aOn = Boolean(onlineUsers?.[aLower.replace(/\./g, ',')] || onlineUsers?.[aLower]);
+        const bOn = Boolean(onlineUsers?.[bLower.replace(/\./g, ',')] || onlineUsers?.[bLower]);
+        if (aOn !== bOn) return aOn ? -1 : 1;
+      } else if (sortBy === 'flights') {
+        const diff = getStaffTotalCompletedFlights(b.email) - getStaffTotalCompletedFlights(a.email);
+        if (diff !== 0) return diff;
+      } else if (sortBy === 'honors') {
+        const diff = getUserHonorsList(b).length - getUserHonorsList(a).length;
+        if (diff !== 0) return diff;
+      }
+      return `${a.firstName || ''} ${a.lastName || ''}`.localeCompare(`${b.firstName || ''} ${b.lastName || ''}`);
+    });
+
+    return list;
+  }, [displayUsers, searchQuery, filterChip, sortBy, onlineUsers, loaRequests, getStaffTotalCompletedFlights]);
 
   const handleAddNote = (e) => {
     e.preventDefault();
@@ -251,41 +281,98 @@ export default function AllStaff() {
       {/* Hero Banner */}
       <div className="portal-hero-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              background: 'rgba(139, 92, 246, 0.16)',
-              border: '1px solid rgba(139, 92, 246, 0.35)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Users size={22} color="#a78bfa" />
+          <div style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '14px',
+            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.24) 0%, rgba(56, 189, 248, 0.14) 100%)',
+            border: '1px solid rgba(139, 92, 246, 0.4)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <Users size={23} color="#a78bfa" />
           </div>
-          <div style={styles.headerText}>
-            <h3 style={styles.title}>All Staff</h3>
-            <p style={styles.subtitle}>
-              Directory, Honors badges, voice calls, staff reporting, and management tools.
+          <div>
+            <h2 style={{ fontSize: '1.3rem', fontWeight: '800', color: 'var(--color-text-main)', margin: 0, letterSpacing: '-0.02em' }}>
+              All Staff Directory
+            </h2>
+            <p style={{ fontSize: '0.88rem', color: 'var(--color-text-muted)', margin: '3px 0 0 0' }}>
+              Live presence, flight quotas, Luma Honors profiles, voice calls, and confidential reporting.
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={styles.statsBadge}>
-            <Users size={15} />
-            <span>{displayUsers.length} Staff</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="portal-tab-strip">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`portal-tab-btn ${viewMode === 'grid' ? 'is-active' : ''}`}
+            >
+              <LayoutGrid size={14} /> Cards
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('roster')}
+              className={`portal-tab-btn ${viewMode === 'roster' ? 'is-active' : ''}`}
+            >
+              <List size={14} /> Roster
+            </button>
           </div>
-          <div style={{ ...styles.statsBadge, background: 'rgba(16, 185, 129, 0.12)', borderColor: 'rgba(16, 185, 129, 0.3)', color: '#34d399' }}>
-            <CheckCircle2 size={15} />
-            <span>{onlineCount} Online</span>
+          {currentUser?.isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setConsequenceTargetEmail('');
+                setShowConsequenceModal(true);
+              }}
+              className="btn-danger"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '9px 14px', fontSize: '0.84rem', borderRadius: '10px' }}
+            >
+              <ShieldAlert size={15} /> Log Consequence
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* KPI Strip */}
+      <div className="portal-kpi-grid">
+        <div className="portal-kpi-card">
+          <div className="alloc-kpi-icon" style={{ background: 'rgba(139, 92, 246, 0.14)', color: '#a78bfa' }}>
+            <Users size={19} />
           </div>
-          <div style={{ ...styles.statsBadge, background: 'rgba(245, 158, 11, 0.12)', borderColor: 'rgba(245, 158, 11, 0.3)', color: '#fbbf24' }}>
-            <Award size={15} />
-            <span>{totalHonorsAwarded} Honors</span>
+          <div>
+            <div className="alloc-kpi-value">{displayUsers.length}</div>
+            <div className="alloc-kpi-label">Approved Staff</div>
+          </div>
+        </div>
+        <div className="portal-kpi-card">
+          <div className="alloc-kpi-icon" style={{ background: 'rgba(16, 185, 129, 0.14)', color: '#10b981' }}>
+            <CheckCircle2 size={19} />
+          </div>
+          <div>
+            <div className="alloc-kpi-value">{onlineCount}</div>
+            <div className="alloc-kpi-label">Online Right Now</div>
+          </div>
+        </div>
+        <div className="portal-kpi-card">
+          <div className="alloc-kpi-icon" style={{ background: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24' }}>
+            <Award size={19} />
+          </div>
+          <div>
+            <div className="alloc-kpi-value">{totalHonorsAwarded}</div>
+            <div className="alloc-kpi-label">Honors Awarded</div>
+          </div>
+        </div>
+        <div className="portal-kpi-card">
+          <div className="alloc-kpi-icon" style={{ background: 'rgba(239, 68, 68, 0.14)', color: '#f87171' }}>
+            <Calendar size={19} />
+          </div>
+          <div>
+            <div className="alloc-kpi-value">{activeLoaCount}</div>
+            <div className="alloc-kpi-label">Active LOAs</div>
           </div>
         </div>
       </div>
@@ -297,172 +384,312 @@ export default function AllStaff() {
         </div>
       )}
 
-      {/* Search & Filters */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-          <input
-            type="text"
-            placeholder="Search staff by name, @username, or role..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="input-field"
-            style={{ width: '100%', maxWidth: '380px' }}
-          />
-          {currentUser?.isAdmin && (
-            <button
-              type="button"
-              onClick={() => {
-                setConsequenceTargetEmail('');
-                setShowConsequenceModal(true);
-              }}
-              className="btn-danger"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '9px 14px', fontSize: '0.84rem' }}
-            >
-              <ShieldAlert size={15} /> Log Consequence
-            </button>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+      {/* Search, Filters & Sort Toolbar */}
+      <div className="alloc-toolbar glass-panel">
+        <div className="alloc-filter-pills">
           {STAFF_FILTER_CHIPS.map(chip => (
             <button
               key={chip}
               type="button"
               onClick={() => setFilterChip(chip)}
-              style={{
-                padding: '6px 12px',
-                borderRadius: '999px',
-                border: '1px solid',
-                borderColor: filterChip === chip ? 'var(--color-primary)' : 'var(--color-border)',
-                background: filterChip === chip ? 'var(--color-primary)' : 'rgba(148, 163, 184, 0.08)',
-                color: filterChip === chip ? '#fff' : 'var(--color-text-muted)',
-                fontSize: '0.79rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              className={`alloc-filter-chip ${filterChip === chip ? 'is-active' : ''}`}
             >
               {chip}
             </button>
           ))}
         </div>
+
+        <div className="alloc-toolbar-right">
+          <select
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value)}
+            className="input-field"
+            style={{ width: 'auto', minWidth: '150px', padding: '7px 11px', fontSize: '0.83rem' }}
+          >
+            <option value="online">Sort: Online First</option>
+            <option value="name">Sort: Name (A–Z)</option>
+            <option value="flights">Sort: Most Flights</option>
+            <option value="honors">Sort: Most Honors</option>
+          </select>
+
+          <div className="alloc-search-wrap">
+            <Search size={15} color="var(--color-text-muted)" />
+            <input
+              type="text"
+              placeholder="Search name, @username, role..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="alloc-search-input"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                style={{ background: 'none', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', display: 'flex' }}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* Staff Grid */}
-      <div style={styles.grid}>
-        {filteredUsers.map(user => {
-          const lowerEmail = (user.email || '').toLowerCase().trim();
-          const safeEmail = lowerEmail.replace(/\./g, ',');
-          const presence = onlineUsers?.[safeEmail] || onlineUsers?.[lowerEmail];
-          const isOnline = !!presence;
-          const isIdle = presence && typeof presence === 'object' && presence.state === 'idle';
-          const isBusy = Boolean(busyUsers?.[safeEmail] || busyUsers?.[lowerEmail]);
-          const flightBadge = calculateFlightBadge(user.email);
-          const userHonors = getUserHonorsList(user);
-          const completedCount = getStaffTotalCompletedFlights(user.email);
-          const isSuspended = user.suspendedUntil && new Date(user.suspendedUntil).getTime() > renderNow;
-          const isOnLOA = isUserOnActiveLoa(user.email, loaRequests);
-          const isSelf = lowerEmail === (currentUser?.email || '').toLowerCase().trim();
-          const canManageThisUser = Boolean(currentUser?.isAdmin && canTakeAction(currentUser, user) && !isSelf);
+      {filteredUsers.length === 0 ? (
+        <div className="portal-empty-state">
+          <Users size={44} style={{ opacity: 0.35 }} />
+          <p style={{ margin: 0, fontWeight: '700', color: 'var(--color-text-main)' }}>
+            No staff members match your filters
+          </p>
+          <span style={{ fontSize: '0.86rem' }}>Try clearing your search or selecting a different department filter.</span>
+        </div>
+      ) : viewMode === 'roster' ? (
+        /* COMPACT ROSTER VIEW */
+        <div className="glass-panel" style={{ borderRadius: '16px', overflow: 'hidden' }}>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="staff-roster-table">
+              <thead>
+                <tr>
+                  <th>Staff Member</th>
+                  <th>Role / Department</th>
+                  <th>Status</th>
+                  <th>Flights &amp; Quota</th>
+                  <th>Honors</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredUsers.map(user => {
+                  const lowerEmail = (user.email || '').toLowerCase().trim();
+                  const safeEmail = lowerEmail.replace(/\./g, ',');
+                  const presence = onlineUsers?.[safeEmail] || onlineUsers?.[lowerEmail];
+                  const isOnline = !!presence;
+                  const isIdle = presence && typeof presence === 'object' && presence.state === 'idle';
+                  const isBusy = Boolean(busyUsers?.[safeEmail] || busyUsers?.[lowerEmail]);
+                  const isSuspended = user.suspendedUntil && new Date(user.suspendedUntil).getTime() > renderNow;
+                  const isOnLOA = isUserOnActiveLoa(user.email, loaRequests);
+                  const completedCount = getStaffTotalCompletedFlights(user.email);
+                  const quotaVal = Math.min(3, Number(user.quotaFlights || 0));
+                  const userHonors = getUserHonorsList(user);
+                  const isSelf = lowerEmail === (currentUser?.email || '').toLowerCase().trim();
 
-          return (
-            <div key={user.email} style={styles.card} className="glass-panel interactive-card">
-              {/* Top Profile + Honors Crests beside profile */}
-              <div style={styles.profileSection}>
-                <div style={styles.avatarContainer}>
-                  {user.profilePicture ? (
-                    <img src={user.profilePicture} alt={user.robloxUsername} style={styles.avatar} />
-                  ) : (
-                    <div style={styles.avatarPlaceholder}>
-                      <User size={24} color="#9ca3af" />
-                    </div>
-                  )}
-                  {isOnline && (
-                    <div
-                      className={isBusy ? 'presence-dot-busy' : isIdle ? 'presence-dot-idle' : 'presence-dot-active'}
-                      style={{
-                        ...styles.onlineDot,
-                        backgroundColor: isBusy ? '#f59e0b' : '#10b981',
-                        boxShadow: isBusy
-                          ? '0 0 8px rgba(245, 158, 11, 0.7)'
-                          : isIdle
-                            ? '0 0 10px rgba(16, 185, 129, 0.85)'
-                            : '0 0 8px rgba(16, 185, 129, 0.6)',
-                      }}
-                      title={isBusy ? 'Busy (In Call)' : isIdle ? 'Away / Idle' : 'Online (Active)'}
-                    />
-                  )}
-                </div>
+                  return (
+                    <tr key={user.email}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <div style={{ position: 'relative', width: '34px', height: '34px', flexShrink: 0 }}>
+                            {user.profilePicture ? (
+                              <img src={user.profilePicture} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                            ) : (
+                              <div className="alloc-avatar-fallback" style={{ width: '34px', height: '34px', borderRadius: '50%' }}>
+                                {(user.firstName || '?').charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            {isOnline && (
+                              <span style={{
+                                position: 'absolute', bottom: 0, right: 0, width: '10px', height: '10px', borderRadius: '50%',
+                                border: '2px solid var(--color-bg-deep)',
+                                backgroundColor: isBusy ? '#f59e0b' : (isIdle ? '#34d399' : '#10b981')
+                              }} />
+                            )}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: '700', color: 'var(--color-text-main)', fontSize: '0.9rem' }}>
+                              {cleanStaffName(`${user.firstName} ${user.lastName || ''}`.trim(), isOnLOA)}
+                            </div>
+                            <div style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)' }}>@{user.robloxUsername}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                          {user.isAdmin && <span className="badge badge-admin">Admin</span>}
+                          <span style={{ fontSize: '0.82rem', color: 'var(--color-text-main)', fontWeight: '600' }}>
+                            {user.customRole || user.requestedRank || user.department || 'Staff'}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                          <span className="alloc-meta-pill" style={{
+                            padding: '2px 8px',
+                            fontSize: '0.72rem',
+                            color: isOnline ? (isBusy ? '#fbbf24' : '#34d399') : 'var(--color-text-muted)',
+                            borderColor: isOnline ? (isBusy ? 'rgba(245,158,11,0.35)' : 'rgba(16,185,129,0.35)') : undefined
+                          }}>
+                            {isBusy ? 'In Call' : isIdle ? 'Idle' : isOnline ? 'Online' : 'Offline'}
+                          </span>
+                          {isOnLOA && <span className="alloc-meta-pill alloc-pill-red" style={{ padding: '2px 7px', fontSize: '0.7rem' }}>LOA</span>}
+                          {isSuspended && <span className="alloc-meta-pill alloc-pill-red" style={{ padding: '2px 7px', fontSize: '0.7rem' }}>Suspended</span>}
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--color-text-main)' }}>
+                          <strong>{completedCount}</strong> Flights &bull; Quota <strong>{quotaVal}/3</strong>
+                        </div>
+                      </td>
+                      <td>
+                        <span style={{ fontSize: '0.82rem', fontWeight: '700', color: '#fbbf24' }}>{userHonors.length}</span>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                          <button type="button" onClick={() => setProfileViewUser(user)} style={styles.viewBtn}><Eye size={13} /> Profile</button>
+                          {!isSelf && <button type="button" onClick={() => initiateCall(user)} style={styles.callBtn}><Phone size={13} /> Call</button>}
+                          {currentUser?.isAdmin && (
+                            <button type="button" onClick={() => { setSelectedStaff(user); setManageTab('honors'); }} style={styles.manageBtn}>Manage</button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        /* CARDS GRID VIEW */
+        <div className="staff-grid-v2">
+          {filteredUsers.map(user => {
+            const lowerEmail = (user.email || '').toLowerCase().trim();
+            const safeEmail = lowerEmail.replace(/\./g, ',');
+            const presence = onlineUsers?.[safeEmail] || onlineUsers?.[lowerEmail];
+            const isOnline = !!presence;
+            const isIdle = presence && typeof presence === 'object' && presence.state === 'idle';
+            const isBusy = Boolean(busyUsers?.[safeEmail] || busyUsers?.[lowerEmail]);
+            const flightBadge = calculateFlightBadge(user.email);
+            const userHonors = getUserHonorsList(user);
+            const completedCount = getStaffTotalCompletedFlights(user.email);
+            const quotaVal = Math.min(3, Number(user.quotaFlights || 0));
+            const quotaPct = Math.min(100, Math.round((quotaVal / 3) * 100));
+            const isSuspended = user.suspendedUntil && new Date(user.suspendedUntil).getTime() > renderNow;
+            const isOnLOA = isUserOnActiveLoa(user.email, loaRequests);
+            const isSelf = lowerEmail === (currentUser?.email || '').toLowerCase().trim();
+            const canManageThisUser = Boolean(currentUser?.isAdmin && canTakeAction(currentUser, user) && !isSelf);
 
-                <div style={styles.userInfo}>
-                  <div style={{ ...styles.nameRow, flexWrap: 'wrap' }}>
-                    <strong style={styles.name}>
-                      {cleanStaffName(`${user.firstName} ${user.lastName || ''}`.trim(), isOnLOA)}
-                    </strong>
-                    {isSuspended && (
-                      <span style={{ padding: '2px 6px', borderRadius: '4px', background: 'rgba(220, 38, 38, 0.2)', border: '1px solid #dc2626', color: '#f87171', fontSize: '0.68rem', fontWeight: 'bold' }}>
-                        SUSPENDED
-                      </span>
+            const statusAccent = isSuspended || isOnLOA
+              ? '#ef4444'
+              : isBusy
+                ? '#f59e0b'
+                : isOnline
+                  ? '#10b981'
+                  : 'rgba(148, 163, 184, 0.25)';
+
+            return (
+              <div
+                key={user.email}
+                className="glass-panel interactive-card staff-card-v2"
+                style={{ borderTop: `3px solid ${statusAccent}` }}
+              >
+                {/* Top Profile + Honors Crests */}
+                <div style={styles.profileSection}>
+                  <div style={styles.avatarContainer}>
+                    {user.profilePicture ? (
+                      <img src={user.profilePicture} alt={user.robloxUsername} style={styles.avatar} />
+                    ) : (
+                      <div style={styles.avatarPlaceholder}>
+                        <User size={24} color="var(--color-text-muted)" />
+                      </div>
                     )}
-                    {isOnLOA && (
-                      <span style={{ padding: '2px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid #ef4444', color: '#ef4444', fontSize: '0.68rem', fontWeight: 'bold' }}>
-                        LOA
-                      </span>
-                    )}
-                    {flightBadge && (
-                      <span style={{ ...styles.rankBadge, color: flightBadge.color, borderColor: flightBadge.color }}>
-                        {flightBadge.label}
-                      </span>
+                    {isOnline && (
+                      <div
+                        className={isBusy ? 'presence-dot-busy' : isIdle ? 'presence-dot-idle' : 'presence-dot-active'}
+                        style={{
+                          ...styles.onlineDot,
+                          backgroundColor: isBusy ? '#f59e0b' : '#10b981',
+                          boxShadow: isBusy
+                            ? '0 0 8px rgba(245, 158, 11, 0.7)'
+                            : isIdle
+                              ? '0 0 10px rgba(16, 185, 129, 0.85)'
+                              : '0 0 8px rgba(16, 185, 129, 0.6)',
+                        }}
+                        title={isBusy ? 'Busy (In Call)' : isIdle ? 'Away / Idle' : 'Online (Active)'}
+                      />
                     )}
                   </div>
-                  <span style={styles.username}>@{user.robloxUsername}</span>
 
-                  {/* Earned Honors Badges displayed right next to profile */}
-                  {userHonors.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setProfileViewUser(user)}
-                      style={styles.honorsMiniStrip}
-                      title={`${user.firstName} has ${userHonors.length} Honor badge(s) — click to inspect`}
-                    >
-                      {userHonors.slice(0, 5).map(h => {
-                        const badge = getBadgeById(h.badgeId);
-                        return badge ? <HonorBadgeIcon key={badge.id} badge={badge} size={23} /> : null;
-                      })}
-                      {userHonors.length > 5 && (
-                        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-primary)' }}>
-                          +{userHonors.length - 5}
+                  <div style={styles.userInfo}>
+                    <div style={{ ...styles.nameRow, flexWrap: 'wrap' }}>
+                      <strong style={styles.name}>
+                        {cleanStaffName(`${user.firstName} ${user.lastName || ''}`.trim(), isOnLOA)}
+                      </strong>
+                      {isSuspended && (
+                        <span className="alloc-meta-pill alloc-pill-red" style={{ padding: '1px 6px', fontSize: '0.66rem' }}>
+                          SUSPENDED
                         </span>
                       )}
-                    </button>
-                  )}
+                      {isOnLOA && (
+                        <span className="alloc-meta-pill alloc-pill-red" style={{ padding: '1px 6px', fontSize: '0.66rem' }}>
+                          LOA
+                        </span>
+                      )}
+                      {flightBadge && (
+                        <span style={{ ...styles.rankBadge, color: flightBadge.color, borderColor: flightBadge.color }}>
+                          {flightBadge.label}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={styles.username}>@{user.robloxUsername}</span>
+                      <span style={{ fontSize: '0.72rem', fontWeight: '600', color: isOnline ? (isBusy ? '#fbbf24' : '#34d399') : 'var(--color-text-muted)' }}>
+                        • {isBusy ? 'In Call' : isIdle ? 'Idle' : isOnline ? 'Online' : 'Offline'}
+                      </span>
+                    </div>
+
+                    {/* Earned Honors Badges */}
+                    {userHonors.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setProfileViewUser(user)}
+                        style={styles.honorsMiniStrip}
+                        title={`${user.firstName} has ${userHonors.length} Honor badge(s) — click to inspect`}
+                      >
+                        {userHonors.slice(0, 5).map(h => {
+                          const badge = getBadgeById(h.badgeId);
+                          return badge ? <HonorBadgeIcon key={badge.id} badge={badge} size={22} /> : null;
+                        })}
+                        {userHonors.length > 5 && (
+                          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-primary)' }}>
+                            +{userHonors.length - 5}
+                          </span>
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              {/* Compact Flight & Honors Metrics Row */}
-              <div style={styles.metricsStrip}>
-                <span>
-                  <strong>{completedCount}</strong> Flights
-                </span>
-                <span>
-                  Quota <strong>{Math.min(3, Number(user.quotaFlights || 0))}/3</strong>
-                </span>
-                <span>
-                  <strong>{userHonors.length}</strong> Honors
-                </span>
-              </div>
-
-              {/* Role & Actions */}
-              <div style={styles.roleSection}>
-                <div style={styles.roleBadges}>
-                  {user.isAdmin && <span className="badge badge-admin">Admin</span>}
-                  {user.customRole || user.requestedRank || user.department ? (
-                    <span style={styles.customRole}>{user.customRole || user.requestedRank || user.department}</span>
-                  ) : (
-                    <span style={styles.defaultRole}>Staff</span>
+                {/* Role Tags */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  {user.isAdmin && (
+                    <span className="badge badge-admin" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <Shield size={10} /> {user.siteRole || 'Admin'}
+                    </span>
                   )}
+                  <span className="alloc-meta-pill" style={{ padding: '3px 9px', fontSize: '0.75rem', color: '#c4b5fd', borderColor: 'rgba(139, 92, 246, 0.3)', background: 'rgba(139, 92, 246, 0.12)' }}>
+                    {user.customRole || user.requestedRank || user.department || 'Staff'}
+                  </span>
                 </div>
 
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}>
+                {/* Flight & Quota Progress Strip */}
+                <div className="staff-metrics-box">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--color-text-muted)', marginBottom: '6px' }}>
+                    <span><strong style={{ color: 'var(--color-text-main)' }}>{completedCount}</strong> Flights</span>
+                    <span>Quota <strong style={{ color: quotaVal >= 3 ? '#10b981' : 'var(--color-text-main)' }}>{quotaVal}/3</strong></span>
+                    <span><strong style={{ color: '#fbbf24' }}>{userHonors.length}</strong> Honors</span>
+                  </div>
+                  <div style={{ height: '5px', borderRadius: '999px', background: 'rgba(148, 163, 184, 0.16)', overflow: 'hidden' }}>
+                    <div style={{
+                      height: '100%',
+                      width: `${quotaPct}%`,
+                      borderRadius: '999px',
+                      background: quotaVal >= 3
+                        ? 'linear-gradient(90deg, #10b981 0%, #34d399 100%)'
+                        : 'linear-gradient(90deg, #6366f1 0%, #38bdf8 100%)'
+                    }} />
+                  </div>
+                </div>
+
+                {/* Actions Footer */}
+                <div className="staff-actions-footer">
                   <button
                     type="button"
                     onClick={() => setProfileViewUser(user)}
@@ -524,10 +751,10 @@ export default function AllStaff() {
                   )}
                 </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* ALL-STAFF PROFILE INSPECT MODAL (available to every staff member) */}
       {profileModalObj &&
@@ -740,10 +967,10 @@ export default function AllStaff() {
 
               <div style={styles.modalBody}>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', borderBottom: '1px solid var(--color-border)', paddingBottom: '14px' }}>
-                  <button type="button" onClick={() => setManageTab('honors')} style={{ ...styles.tabBtn, background: manageTab === 'honors' ? '#2563eb' : 'transparent', color: manageTab === 'honors' ? '#fff' : '#9ca3af' }}>Honors & Notes</button>
-                  <button type="button" onClick={() => setManageTab('history')} style={{ ...styles.tabBtn, background: manageTab === 'history' ? '#2563eb' : 'transparent', color: manageTab === 'history' ? '#fff' : '#9ca3af' }}>Staff History</button>
-                  <button type="button" onClick={() => setManageTab('discipline')} style={{ ...styles.tabBtn, background: manageTab === 'discipline' ? '#2563eb' : 'transparent', color: manageTab === 'discipline' ? '#fff' : '#9ca3af' }}>Discipline & Actions</button>
-                  <button type="button" onClick={() => setManageTab('promotion')} style={{ ...styles.tabBtn, background: manageTab === 'promotion' ? '#2563eb' : 'transparent', color: manageTab === 'promotion' ? '#fff' : '#9ca3af' }}>Promotion Checker</button>
+                  <button type="button" onClick={() => setManageTab('honors')} style={{ ...styles.tabBtn, background: manageTab === 'honors' ? '#2563eb' : 'transparent', color: manageTab === 'honors' ? '#fff' : 'var(--color-text-muted)' }}>Honors &amp; Notes</button>
+                  <button type="button" onClick={() => setManageTab('history')} style={{ ...styles.tabBtn, background: manageTab === 'history' ? '#2563eb' : 'transparent', color: manageTab === 'history' ? '#fff' : 'var(--color-text-muted)' }}>Staff History</button>
+                  <button type="button" onClick={() => setManageTab('discipline')} style={{ ...styles.tabBtn, background: manageTab === 'discipline' ? '#2563eb' : 'transparent', color: manageTab === 'discipline' ? '#fff' : 'var(--color-text-muted)' }}>Discipline &amp; Actions</button>
+                  <button type="button" onClick={() => setManageTab('promotion')} style={{ ...styles.tabBtn, background: manageTab === 'promotion' ? '#2563eb' : 'transparent', color: manageTab === 'promotion' ? '#fff' : 'var(--color-text-muted)' }}>Promotion Checker</button>
                 </div>
 
                 {manageTab === 'honors' && (() => {
@@ -827,7 +1054,7 @@ export default function AllStaff() {
 
                         <form onSubmit={handleAddNote} style={styles.noteForm}>
                           <div style={styles.noteFormRow}>
-                            <select value={noteType} onChange={e => setNoteType(e.target.value)} style={styles.noteSelect}>
+                            <select value={noteType} onChange={e => setNoteType(e.target.value)} className="input-field" style={{ width: 'auto' }}>
                               <option value="Performance">Performance</option>
                               <option value="Behaviour">Behaviour</option>
                               <option value="Promotion Recommendation">Promotion Recommendation</option>
@@ -839,7 +1066,8 @@ export default function AllStaff() {
                               value={noteText}
                               onChange={e => setNoteText(e.target.value)}
                               placeholder="Add a private note..."
-                              style={styles.noteInput}
+                              className="input-field"
+                              style={{ flex: 1, minWidth: '160px' }}
                             />
                             <button type="submit" style={styles.addNoteBtn}><Send size={16} /></button>
                           </div>
@@ -924,7 +1152,7 @@ export default function AllStaff() {
                           <Plane size={16} color="#3b82f6" /> Flight Attendance Records ({registerAttendances.length})
                         </h5>
                         {registerAttendances.length === 0 ? (
-                          <div style={{ padding: '14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', color: '#9ca3af', fontSize: '0.86rem', textAlign: 'center' }}>
+                          <div style={{ padding: '14px', background: 'rgba(148,163,184,0.06)', borderRadius: '8px', color: 'var(--color-text-muted)', fontSize: '0.86rem', textAlign: 'center' }}>
                             No flight register attendances on profile yet.
                           </div>
                         ) : (
@@ -933,7 +1161,7 @@ export default function AllStaff() {
                               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: 'rgba(148,163,184,0.06)', borderRadius: '8px' }}>
                                 <div>
                                   <span style={{ fontWeight: '700', color: 'var(--color-text-main)' }}>{rec.flightCode}</span>
-                                  <span style={{ color: '#9ca3af', fontSize: '0.8rem', marginLeft: '10px' }}>{rec.location} &bull; {rec.date}</span>
+                                  <span style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem', marginLeft: '10px' }}>{rec.location} &bull; {rec.date}</span>
                                 </div>
                                 <span style={{ fontSize: '0.78rem', fontWeight: 700, color: rec.status === 'Present' ? '#34d399' : rec.status === 'Late' ? '#fbbf24' : '#f87171' }}>
                                   {rec.status} {rec.isSubmitted ? '✓' : ''}
@@ -1123,21 +1351,6 @@ export default function AllStaff() {
 
 const styles = {
   container: { display: 'flex', flexDirection: 'column', gap: '20px' },
-  headerText: { display: 'flex', flexDirection: 'column', gap: '4px' },
-  title: { fontSize: '1.25rem', fontWeight: '700', color: 'var(--color-text-main)', margin: 0 },
-  subtitle: { fontSize: '0.88rem', color: '#9ca3af', margin: 0 },
-  statsBadge: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '7px',
-    background: 'rgba(37, 99, 235, 0.1)',
-    border: '1px solid rgba(37, 99, 235, 0.2)',
-    padding: '7px 13px',
-    borderRadius: '8px',
-    color: '#93c5fd',
-    fontSize: '0.84rem',
-    fontWeight: '600',
-  },
   toastBanner: {
     display: 'flex',
     alignItems: 'center',
@@ -1150,18 +1363,16 @@ const styles = {
     fontSize: '0.88rem',
     fontWeight: 600,
   },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '18px' },
-  card: { padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' },
   profileSection: { display: 'flex', alignItems: 'flex-start', gap: '14px' },
   avatarContainer: { position: 'relative', width: '48px', height: '48px', flexShrink: 0 },
-  avatar: { width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.1)' },
-  avatarPlaceholder: { width: '100%', height: '100%', borderRadius: '50%', background: 'rgba(255,255,255,0.05)', border: '2px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--color-border)' },
+  avatarPlaceholder: { width: '100%', height: '100%', borderRadius: '50%', background: 'rgba(148,163,184,0.1)', border: '2px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   onlineDot: { position: 'absolute', bottom: '0', right: '0', width: '14px', height: '14px', border: '2px solid var(--color-bg-deep)', borderRadius: '50%' },
   userInfo: { display: 'flex', flexDirection: 'column', gap: '3px', flex: 1, minWidth: 0 },
   nameRow: { display: 'flex', alignItems: 'center', gap: '6px' },
-  name: { fontSize: '1.02rem', fontWeight: '700', color: 'var(--color-text-main)' },
-  rankBadge: { padding: '2px 6px', borderRadius: '4px', border: '1px solid', fontSize: '0.68rem', fontWeight: 'bold', textTransform: 'uppercase' },
-  username: { fontSize: '0.82rem', color: '#9ca3af' },
+  name: { fontSize: '1.03rem', fontWeight: '700', color: 'var(--color-text-main)' },
+  rankBadge: { padding: '2px 6px', borderRadius: '4px', border: '1px solid', fontSize: '0.66rem', fontWeight: 'bold', textTransform: 'uppercase' },
+  username: { fontSize: '0.8rem', color: 'var(--color-text-muted)' },
   honorsMiniStrip: {
     display: 'inline-flex',
     alignItems: 'center',
@@ -1174,33 +1385,18 @@ const styles = {
     alignSelf: 'flex-start',
     cursor: 'pointer',
   },
-  metricsStrip: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    gap: '8px',
-    padding: '7px 12px',
-    borderRadius: '8px',
-    background: 'rgba(148, 163, 184, 0.06)',
-    border: '1px solid var(--color-border)',
-    fontSize: '0.77rem',
-    color: 'var(--color-text-muted)',
-  },
-  roleSection: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', background: 'rgba(0,0,0,0.16)', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--color-border)' },
-  roleBadges: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' },
-  customRole: { fontSize: '0.82rem', color: '#c4b5fd', fontWeight: '600' },
-  defaultRole: { fontSize: '0.82rem', color: '#9ca3af' },
-  viewBtn: { display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '5px 9px', background: 'rgba(148, 163, 184, 0.14)', color: 'var(--color-text-main)', border: '1px solid var(--color-border)', borderRadius: '6px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' },
-  callBtn: { display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 10px', background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.25) 100%)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.45)', borderRadius: '6px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' },
-  reportStaffBtn: { display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '5px 9px', background: 'rgba(239, 68, 68, 0.14)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '6px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' },
-  consequenceQuickBtn: { display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '5px 9px', background: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.35)', borderRadius: '6px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' },
-  manageBtn: { padding: '5px 10px', background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)', borderRadius: '6px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' },
+  viewBtn: { display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 10px', background: 'rgba(148, 163, 184, 0.14)', color: 'var(--color-text-main)', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' },
+  callBtn: { display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 10px', background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(5, 150, 105, 0.22) 100%)', color: '#10b981', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: '7px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' },
+  reportStaffBtn: { display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 10px', background: 'rgba(239, 68, 68, 0.12)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.32)', borderRadius: '7px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' },
+  consequenceQuickBtn: { display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 10px', background: 'rgba(245, 158, 11, 0.14)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.35)', borderRadius: '7px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' },
+  manageBtn: { padding: '6px 11px', background: 'rgba(59, 130, 246, 0.18)', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.32)', borderRadius: '7px', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' },
   modalCallBtn: { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 14px', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '0.84rem', fontWeight: '600', cursor: 'pointer' },
   reportStaffModalBtn: { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 14px', background: 'rgba(239, 68, 68, 0.18)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '8px', fontSize: '0.84rem', fontWeight: '600', cursor: 'pointer' },
   modalOverlay: { position: 'fixed', inset: 0, background: 'rgba(2, 6, 23, 0.72)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px' },
   modalContent: { width: '94%', maxWidth: '640px', borderRadius: '16px', display: 'flex', flexDirection: 'column', overflow: 'hidden' },
   modalHeader: { padding: '18px 22px', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   modalTitle: { margin: 0, fontSize: '1.18rem', fontWeight: '700', color: 'var(--color-text-main)' },
-  closeModalBtn: { background: 'transparent', border: 'none', color: '#9ca3af', cursor: 'pointer', padding: '4px' },
+  closeModalBtn: { background: 'transparent', border: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', padding: '4px' },
   modalBody: { padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '18px', maxHeight: '74vh', overflowY: 'auto' },
   statMiniCard: { padding: '10px 12px', borderRadius: '10px', background: 'rgba(148,163,184,0.08)', border: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '2px' },
   statMiniLabel: { fontSize: '0.72rem', color: 'var(--color-text-muted)', fontWeight: 600, textTransform: 'uppercase' },
@@ -1211,18 +1407,16 @@ const styles = {
   formLabel: { display: 'block', marginBottom: '6px', fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-text-muted)' },
   notesSection: { display: 'flex', flexDirection: 'column', gap: '14px' },
   notesTitle: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.05rem', margin: 0, color: 'var(--color-text-main)' },
-  notesDesc: { margin: 0, fontSize: '0.86rem', color: '#9ca3af' },
+  notesDesc: { margin: 0, fontSize: '0.86rem', color: 'var(--color-text-muted)' },
   noteForm: { display: 'flex', flexDirection: 'column', gap: '8px' },
   noteFormRow: { display: 'flex', gap: '8px', flexWrap: 'wrap' },
-  noteSelect: { padding: '9px', borderRadius: '8px', border: '1px solid var(--color-border)', background: 'rgba(0,0,0,0.2)', color: 'var(--color-text-main)', outline: 'none' },
-  noteInput: { flex: 1, minWidth: '160px', padding: '9px 12px', borderRadius: '8px', border: '1px solid var(--color-border)', background: 'rgba(0,0,0,0.2)', color: 'var(--color-text-main)', outline: 'none' },
   addNoteBtn: { padding: '0 16px', minHeight: '38px', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   notesList: { display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' },
-  emptyNotes: { color: '#9ca3af', fontStyle: 'italic', fontSize: '0.88rem', textAlign: 'center', padding: '16px 0' },
-  noteItem: { padding: '14px', background: 'rgba(0,0,0,0.18)', borderRadius: '8px', border: '1px solid var(--color-border)', position: 'relative' },
+  emptyNotes: { color: 'var(--color-text-muted)', fontStyle: 'italic', fontSize: '0.88rem', textAlign: 'center', padding: '16px 0' },
+  noteItem: { padding: '14px', background: 'rgba(148,163,184,0.06)', borderRadius: '8px', border: '1px solid var(--color-border)', position: 'relative' },
   noteHeader: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' },
-  noteTypeBadge: { padding: '2px 8px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', fontSize: '0.73rem', fontWeight: 'bold', color: '#e2e8f0' },
-  noteMeta: { fontSize: '0.78rem', color: '#9ca3af' },
+  noteTypeBadge: { padding: '2px 8px', background: 'rgba(148,163,184,0.16)', borderRadius: '4px', fontSize: '0.73rem', fontWeight: 'bold', color: 'var(--color-text-main)' },
+  noteMeta: { fontSize: '0.78rem', color: 'var(--color-text-muted)' },
   noteTextDisplay: { margin: 0, fontSize: '0.9rem', color: 'var(--color-text-main)', lineHeight: '1.5' },
   deleteNoteBtn: { position: 'absolute', top: '12px', right: '12px', background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '4px', opacity: 0.75 },
   tabBtn: { padding: '7px 14px', borderRadius: '6px', border: 'none', cursor: 'pointer', fontWeight: '600', fontSize: '0.82rem' },

@@ -3557,6 +3557,32 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  const togglePinChatMessage = async (msgId, pinned) => {
+    const targetMsg = (chatMessages || []).find(m => m.id === msgId);
+    const nextPinned = pinned !== undefined ? Boolean(pinned) : !Boolean(targetMsg?.pinned);
+    setChatMessagesLocal(prev => (prev || []).map(m => (m.id === msgId ? { ...m, pinned: nextPinned } : m)));
+
+    try {
+      let firebaseKey = targetMsg?._firebaseKey;
+      if (!firebaseKey) {
+        const matchQuery = query(ref(db, 'chatMessages'), orderByChild('id'), equalTo(msgId));
+        const snapshot = await get(matchQuery);
+        if (snapshot.exists()) {
+          firebaseKey = Object.keys(snapshot.val())[0];
+        }
+      }
+      if (firebaseKey) {
+        await update(ref(db, `chatMessages/${firebaseKey}`), {
+          pinned: nextPinned,
+          pinnedBy: nextPinned ? (currentUser?.email || '') : null,
+          pinnedAt: nextPinned ? Date.now() : null
+        });
+      }
+    } catch (error) {
+      console.error("Error pinning message in Firebase:", error);
+    }
+  };
+
   const addAnnouncement = (annData) => {
     const newAnn = {
       id: makeId('ann'),
@@ -3567,6 +3593,8 @@ export const AppProvider = ({ children }) => {
       targetAudience: annData.targetAudience || 'All',
       countdownDate: annData.countdownDate || null,
       linkUrl: annData.linkUrl || '',
+      pinned: Boolean(annData.pinned),
+      acknowledgedBy: {},
       authorEmail: currentUser.email,
       authorName: `${currentUser.firstName} ${currentUser.lastName}`,
       timestamp: new Date().toISOString()
@@ -3583,9 +3611,57 @@ export const AppProvider = ({ children }) => {
     );
   };
 
-  const deleteAnnouncement = (annId) => {
+  const editAnnouncement = (annId, updatedData) => {
+    const target = (announcements || []).find(a => a.id === annId || a._firebaseKey === annId);
+    const fbKey = target?._firebaseKey || annId;
+    const cleanUpdates = JSON.parse(JSON.stringify({
+      ...updatedData,
+      pinned: Boolean(updatedData.pinned),
+      updatedAt: Date.now()
+    }));
     const db = getDatabase(firebaseApp);
-    remove(ref(db, `announcements/${annId}`)).catch(err => console.error('Failed to delete announcement from Firebase:', err));
+    update(ref(db, `announcements/${fbKey}`), cleanUpdates).catch(err => console.error('Failed to update announcement in Firebase:', err));
+    setAnnouncements(prev => (prev || []).map(a => (a.id === annId || a._firebaseKey === annId) ? { ...a, ...cleanUpdates } : a));
+    logAction('announcement_updated', `Updated announcement: ${updatedData.title || annId}`);
+  };
+
+  const togglePinAnnouncement = (annId, pinned) => {
+    const target = (announcements || []).find(a => a.id === annId || a._firebaseKey === annId);
+    const fbKey = target?._firebaseKey || annId;
+    const nextPinned = pinned !== undefined ? Boolean(pinned) : !Boolean(target?.pinned);
+    const db = getDatabase(firebaseApp);
+    update(ref(db, `announcements/${fbKey}`), { pinned: nextPinned }).catch(err => console.error('Failed to pin announcement:', err));
+    setAnnouncements(prev => (prev || []).map(a => (a.id === annId || a._firebaseKey === annId) ? { ...a, pinned: nextPinned } : a));
+  };
+
+  const acknowledgeAnnouncement = (annId) => {
+    if (!currentUser?.email) return;
+    const safeEmail = escapeEmail(currentUser.email);
+    const target = (announcements || []).find(a => a.id === annId || a._firebaseKey === annId);
+    const fbKey = target?._firebaseKey || annId;
+    const ackPayload = {
+      name: `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.robloxUsername || currentUser.email,
+      at: Date.now()
+    };
+    const db = getDatabase(firebaseApp);
+    update(ref(db, `announcements/${fbKey}/acknowledgedBy`), { [safeEmail]: ackPayload }).catch(err => console.error('Failed to acknowledge announcement:', err));
+    setAnnouncements(prev => (prev || []).map(a => {
+      if (a.id !== annId && a._firebaseKey !== annId) return a;
+      return {
+        ...a,
+        acknowledgedBy: {
+          ...(a.acknowledgedBy || {}),
+          [safeEmail]: ackPayload
+        }
+      };
+    }));
+  };
+
+  const deleteAnnouncement = (annId) => {
+    const target = (announcements || []).find(a => a.id === annId || a._firebaseKey === annId);
+    const fbKey = target?._firebaseKey || annId;
+    const db = getDatabase(firebaseApp);
+    remove(ref(db, `announcements/${fbKey}`)).catch(err => console.error('Failed to delete announcement from Firebase:', err));
     setAnnouncements(prev => (prev || []).filter(a => a.id !== annId && a._firebaseKey !== annId));
   };
 
@@ -4404,8 +4480,12 @@ export const AppProvider = ({ children }) => {
         addChatMessage,
         deleteChatMessage,
         addMessageReaction,
+        togglePinChatMessage,
         announcements,
         addAnnouncement,
+        editAnnouncement,
+        togglePinAnnouncement,
+        acknowledgeAnnouncement,
         deleteAnnouncement,
         bypassConfig,
         setBypassAnnouncement: (title, message) => {
