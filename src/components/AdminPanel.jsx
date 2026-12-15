@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { useApp, canTakeAction, getRankWeight } from '../context/AppContext';
 import FlightRegister from './FlightRegister';
 import FlightQuotaProgress from './FlightQuotaProgress';
+import Tasks from './Tasks';
+import Analytics from './Analytics';
 import ConsequenceLoggedModal, {
   computeStaffConsequenceStats,
   computeAllStaffConsequenceStatsMap,
@@ -12,12 +14,13 @@ import ConsequenceLoggedModal, {
 import ConsequenceBoardModal from './ConsequenceBoardModal';
 import LogConsequenceModal from './LogConsequenceModal';
 import AppealSection from './AppealSection';
+import { PhotoUploadField, PhotoAttachmentGallery } from './PhotoAttachmentField';
 import { getSharedAudioContext } from '../utils/sirenAudio';
 import { 
   UserCheck, Users, Plane, Calendar, 
   Plus, Check, X, ShieldAlert, Trash2, Settings, Activity, Key, Award, FileText, MessageSquare,
   LifeBuoy, Bell, AlertOctagon, Send, Lock, Unlock, Eye, EyeOff, Clock, ClipboardList, Target, ExternalLink,
-  Copy, RefreshCw, Shield, CheckCircle2, LogOut, HelpCircle, Pin
+  Copy, RefreshCw, Shield, CheckCircle2, LogOut, HelpCircle, Pin, CheckSquare, BarChart2
 } from 'lucide-react';
 import { renderTextWithLinks, normalizeUrl } from '../utils/linkUtils';
 import { getTimezoneAbbr, parseDateTimeInTimezone, formatFlightForViewer, isLoaActive } from '../utils/timeUtils';
@@ -134,7 +137,9 @@ export default function AdminPanel() {
     escalateTicket,
     closeTicket,
     updateTicketStatus,
+    updateTicketPriority,
     addTicketComment,
+    tasks = [],
     emergencyAlertConfig,
     dispatchEmergencyAlert,
     clearEmergencyAlert,
@@ -277,8 +282,12 @@ export default function AdminPanel() {
 
   // Support Tickets States in Admin Panel
   const [ticketFilter, setTicketFilter] = useState('all'); // 'all' | 'unclaimed' | 'mine' | 'escalated' | 'closed'
+  const [ticketSearchQuery, setTicketSearchQuery] = useState('');
+  const [loaSearchQuery, setLoaSearchQuery] = useState('');
   const [selectedTicketId, setSelectedTicketId] = useState(null);
   const [adminTicketReplies, setAdminTicketReplies] = useState({});
+  const [adminTicketReplyPhotos, setAdminTicketReplyPhotos] = useState({});
+  const [adminTicketUploading, setAdminTicketUploading] = useState({});
 
   // Audit modal state
   const [selectedAuditLog, setSelectedAuditLog] = useState(null);
@@ -673,9 +682,11 @@ export default function AdminPanel() {
   const handleAdminTicketReply = (e, ticketId) => {
     e.preventDefault();
     const replyText = (adminTicketReplies[ticketId] || '').trim();
-    if (!replyText) return;
-    addTicketComment(ticketId, replyText);
+    const replyPhotos = Array.isArray(adminTicketReplyPhotos[ticketId]) ? adminTicketReplyPhotos[ticketId] : [];
+    if (!replyText && replyPhotos.length === 0) return;
+    addTicketComment(ticketId, replyText, replyPhotos);
     setAdminTicketReplies(prev => ({ ...prev, [ticketId]: '' }));
+    setAdminTicketReplyPhotos(prev => ({ ...prev, [ticketId]: [] }));
     displaySuccess('Reply added to ticket.');
   };
 
@@ -718,12 +729,15 @@ export default function AdminPanel() {
   }, [tickets, currentUser.email]);
 
   const filteredTickets = useMemo(() => {
-    if (ticketFilter === 'unclaimed') return unclaimedTickets;
-    if (ticketFilter === 'mine') return myClaimedTickets;
-    if (ticketFilter === 'escalated') return escalatedTickets;
-    if (ticketFilter === 'closed') return closedTickets;
-    return tickets;
-  }, [ticketFilter, tickets, unclaimedTickets, myClaimedTickets, escalatedTickets, closedTickets]);
+    let base = tickets;
+    if (ticketFilter === 'unclaimed') base = unclaimedTickets;
+    else if (ticketFilter === 'mine') base = myClaimedTickets;
+    else if (ticketFilter === 'escalated') base = escalatedTickets;
+    else if (ticketFilter === 'closed') base = closedTickets;
+    const q = ticketSearchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(t => `${t.title || ''} ${t.description || ''} ${t.authorName || ''} ${t.category || ''} ${t.priority || ''} ${t.claimedByName || ''}`.toLowerCase().includes(q));
+  }, [ticketFilter, ticketSearchQuery, tickets, unclaimedTickets, myClaimedTickets, escalatedTickets, closedTickets]);
 
   const groupedInfractions = useMemo(() => {
     const userMap = new Map();
@@ -821,12 +835,14 @@ export default function AdminPanel() {
         { id: 'announcements', title: 'Announcements', desc: 'Publish, pin, edit announcements, and trigger screen takeovers.', icon: MessageSquare, color: '#a855f7', badge: announcements?.length || 0 },
         { id: 'events', title: 'Events', desc: 'Schedule and manage upcoming staff events & RSVPs.', icon: Calendar, color: '#10b981', badge: events?.length || 0 },
         { id: 'meetings', title: 'Meetings', desc: 'Schedule briefings, agendas, minutes, and attendance.', icon: Calendar, color: '#38bdf8', badge: meetings?.length || 0 },
-        { id: 'tickets', title: 'Support Tickets', desc: 'Claim, reply to, escalate, and close staff support tickets.', icon: LifeBuoy, color: '#f43f5e', badge: unclaimedTickets.length > 0 ? `${unclaimedTickets.length} new` : tickets.length, alert: unclaimedTickets.length > 0 }
+        { id: 'tickets', title: 'Support Tickets', desc: 'Claim, reply to, escalate, and close staff support tickets.', icon: LifeBuoy, color: '#f43f5e', badge: unclaimedTickets.length > 0 ? `${unclaimedTickets.length} new` : tickets.length, alert: unclaimedTickets.length > 0 },
+        { id: 'tasks', title: 'Tasks', desc: 'Assign, prioritize, edit, and track staff tasks & due dates.', icon: CheckSquare, color: '#14b8a6', badge: (tasks || []).filter(t => t.status !== 'Completed').length }
       ]
     },
     {
       label: 'System',
       items: [
+        { id: 'analytics', title: 'Server Analytics', desc: 'Monitor staff activity, logs, department mix, and ticket health.', icon: BarChart2, color: '#818cf8' },
         { id: 'status', title: 'System Status', desc: 'Configure banners, maintenance mode, page visibility, and version lock.', icon: Settings, color: '#06b6d4' },
         { id: 'emergencyAlert', title: 'Emergency Alert', desc: 'Send or clear a portal-wide emergency alert.', icon: AlertOctagon, color: '#ef4444', isDanger: true }
       ]
@@ -2132,18 +2148,49 @@ export default function AdminPanel() {
 
       )}
       {/* Sub Tab: LOA Review */}
-      {activeSubTab === 'loas' && (
+      {activeSubTab === 'loas' && (() => {
+        const lq = loaSearchQuery.trim().toLowerCase();
+        const filterLoaList = (list) => !lq ? list : list.filter(r =>
+          `${r.userName || ''} ${r.userEmail || ''} ${r.category || ''} ${r.reason || ''} ${r.coverageNotes || ''}`.toLowerCase().includes(lq)
+        );
+        const filteredPendingLoas = filterLoaList(pendingLoas);
+        const filteredActiveLoas = filterLoaList(activeLoas);
+        const filteredPastLoas = filterLoaList(pastLoas);
+        return (
 <div id="section-loas">
+        <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+          <input
+            type="text"
+            value={loaSearchQuery}
+            onChange={e => setLoaSearchQuery(e.target.value)}
+            placeholder="Search LOAs by staff name, email, category, or reason..."
+            className="input-field"
+            style={{ maxWidth: '380px', width: '100%' }}
+          />
+          <div style={{ display: 'flex', gap: '10px', fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
+            <span><strong style={{ color: '#fbbf24' }}>{pendingLoas.length}</strong> Pending</span>
+            <span><strong style={{ color: '#10b981' }}>{activeLoas.length}</strong> Active</span>
+            <span><strong style={{ color: 'var(--color-text-main)' }}>{pastLoas.length}</strong> Archived</span>
+          </div>
+        </div>
         <div style={styles.panelSection}>
           <h3 style={styles.panelTitle}>Pending LOAs</h3>
-          {pendingLoas.length === 0 ? (
+          {filteredPendingLoas.length === 0 ? (
             <div style={styles.emptyGrid}><Calendar size={36} color="rgba(255,255,255,0.15)" /><p style={styles.emptyText}>No pending LOAs.</p></div>
           ) : (
             <div style={styles.loaList}>
-              {pendingLoas.map(req => (
+              {filteredPendingLoas.map(req => (
                 <div key={req.id} style={styles.loaCard} className="glass-panel">
                   <div style={styles.loaCardHeader}>
-                    <div><h4 style={{color: 'var(--color-text-main)'}}>{req.userName}</h4><span style={{color:'#9ca3af', fontSize:'0.8rem'}}>{req.userEmail}</span></div>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <h4 style={{color: 'var(--color-text-main)', margin: 0}}>{req.userName}</h4>
+                        {req.category && (
+                          <span style={{ fontSize: '0.72rem', padding: '2px 7px', borderRadius: '6px', background: 'rgba(99,102,241,0.16)', color: '#a5b4fc', fontWeight: '700' }}>{req.category}</span>
+                        )}
+                      </div>
+                      <span style={{color:'#9ca3af', fontSize:'0.8rem'}}>{req.userEmail}</span>
+                    </div>
                     <div style={styles.loaDates}>
                       <span style={styles.loaDateText}>{req.startDate}</span> <span style={{color:'#9ca3af'}}>to</span> <span style={styles.loaDateText}>{req.endDate}</span>
                     </div>
@@ -2151,6 +2198,11 @@ export default function AdminPanel() {
                   <div style={styles.loaReasonBox}>
                     <span style={styles.loaReasonLabel}>Reason:</span>
                     <p style={styles.loaReasonText}>{req.reason}</p>
+                    {req.coverageNotes && (
+                      <p style={{ color: '#93c5fd', fontSize: '0.82rem', marginTop: '6px', marginBottom: 0 }}>
+                        <strong>Coverage / Handover:</strong> {req.coverageNotes}
+                      </p>
+                    )}
                   </div>
                   <div style={styles.loaActionPanel}>
                     <div style={styles.commentWrapper}>
@@ -2177,14 +2229,22 @@ export default function AdminPanel() {
 
         <div style={{...styles.panelSection, marginTop: '24px'}}>
           <h3 style={styles.panelTitle}>Active LOAs</h3>
-          {activeLoas.length === 0 ? (
+          {filteredActiveLoas.length === 0 ? (
             <div style={styles.emptyGrid}><Calendar size={36} color="rgba(255,255,255,0.15)" /><p style={styles.emptyText}>No active LOAs.</p></div>
           ) : (
             <div style={styles.loaList}>
-              {activeLoas.map(req => (
+              {filteredActiveLoas.map(req => (
                 <div key={req.id} style={styles.loaCard} className="glass-panel">
                   <div style={styles.loaCardHeader}>
-                    <div><h4 style={{color: 'var(--color-text-main)'}}>{req.userName}</h4><span style={{color:'#9ca3af', fontSize:'0.8rem'}}>{req.userEmail}</span></div>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <h4 style={{color: 'var(--color-text-main)', margin: 0}}>{req.userName}</h4>
+                        {req.category && (
+                          <span style={{ fontSize: '0.72rem', padding: '2px 7px', borderRadius: '6px', background: 'rgba(99,102,241,0.16)', color: '#a5b4fc', fontWeight: '700' }}>{req.category}</span>
+                        )}
+                      </div>
+                      <span style={{color:'#9ca3af', fontSize:'0.8rem'}}>{req.userEmail}</span>
+                    </div>
                     <div style={styles.loaDates}>
                       <span style={styles.loaDateText}>{req.startDate}</span> <span style={{color:'#9ca3af'}}>to</span> <span style={styles.loaDateText}>{req.endDate}</span>
                     </div>
@@ -2222,16 +2282,16 @@ export default function AdminPanel() {
         <div style={{...styles.panelSection, marginTop: '24px'}}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
             <div>
-              <h3 style={styles.panelTitle}>LOA History & Archived Records ({pastLoas.length})</h3>
+              <h3 style={styles.panelTitle}>LOA History & Archived Records ({filteredPastLoas.length})</h3>
               <p style={{ color: '#9ca3af', fontSize: '0.85rem', margin: '2px 0 0 0' }}>Historical archive of completed, ended early, and denied leaves with admin decision reasons.</p>
             </div>
           </div>
 
-          {pastLoas.length === 0 ? (
+          {filteredPastLoas.length === 0 ? (
             <div style={styles.emptyGrid}><Clock size={36} color="rgba(255,255,255,0.15)" /><p style={styles.emptyText}>No past LOA records archived yet.</p></div>
           ) : (
             <div style={styles.loaList}>
-              {pastLoas.map(req => {
+              {filteredPastLoas.map(req => {
                 const isDenied = req.status === 'Denied';
                 const isEndedEarly = req.status === 'Ended Early';
                 const statusColor = isDenied ? '#ef4444' : (isEndedEarly ? '#f59e0b' : '#10b981');
@@ -2297,9 +2357,9 @@ export default function AdminPanel() {
           )}
         </div>
       </div>
-
-      )}
-      {/* Sub Tab: Password Resets */}
+        );
+      })()}
+      {/* Sub Tab: Announcements */}
       {activeSubTab === 'announcements' && (
         <div id="section-announcements" className="admin-section active">
           <div className="section-header">
@@ -2994,7 +3054,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.27"
+                    placeholder="2.2.28"
                   />
                 </div>
                 <button
@@ -3448,6 +3508,20 @@ export default function AdminPanel() {
       </div>
       )}
 
+      {/* Sub Tab: Tasks Management */}
+      {activeSubTab === 'tasks' && (
+        <div id="section-admin-tasks" className="admin-section active" style={{ width: '100%' }}>
+          <Tasks />
+        </div>
+      )}
+
+      {/* Sub Tab: Server Analytics */}
+      {activeSubTab === 'analytics' && (
+        <div id="section-admin-analytics" className="admin-section active" style={{ width: '100%' }}>
+          <Analytics />
+        </div>
+      )}
+
       {/* Sub Tab: Support Tickets */}
       {activeSubTab === 'tickets' && (
       <div id="section-admin-tickets">
@@ -3458,8 +3532,16 @@ export default function AdminPanel() {
               <p style={styles.panelSubtitle}>Claim, reply to, escalate, or close support tickets submitted by staff and passengers.</p>
             </div>
 
-            {/* Filter Pills */}
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {/* Filter Pills & Search */}
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <input
+                type="text"
+                value={ticketSearchQuery}
+                onChange={e => setTicketSearchQuery(e.target.value)}
+                placeholder="Search tickets..."
+                className="input-field"
+                style={{ width: '190px', padding: '6px 11px', fontSize: '0.82rem' }}
+              />
               {[
                 { id: 'all', label: `All (${tickets.length})` },
                 { id: 'unclaimed', label: `Unclaimed (${unclaimedTickets.length})` },
@@ -3516,10 +3598,37 @@ export default function AdminPanel() {
                     {/* Top Row */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                           <h4 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--color-text-main)', fontWeight: '700' }}>
                             {ticket.title}
                           </h4>
+                          {ticket.category && (
+                            <span style={{ padding: '2px 7px', borderRadius: '4px', fontSize: '0.72rem', fontWeight: '600', background: 'rgba(148, 163, 184, 0.14)', color: '#cbd5e1' }}>
+                              {ticket.category}
+                            </span>
+                          )}
+                          <select
+                            value={ticket.priority || 'Normal'}
+                            onChange={(e) => {
+                              updateTicketPriority?.(ticket.id, e.target.value);
+                              displaySuccess(`Updated ticket priority to ${e.target.value}.`);
+                            }}
+                            style={{
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                              fontSize: '0.72rem',
+                              fontWeight: '700',
+                              background: ticket.priority === 'Urgent' ? 'rgba(239,68,68,0.18)' : ticket.priority === 'High' ? 'rgba(245,158,11,0.18)' : 'rgba(59,130,246,0.15)',
+                              color: ticket.priority === 'Urgent' ? '#f87171' : ticket.priority === 'High' ? '#fbbf24' : '#60a5fa',
+                              border: '1px solid rgba(255,255,255,0.12)',
+                              cursor: 'pointer'
+                            }}
+                            title="Change ticket priority"
+                          >
+                            <option value="Normal">Normal</option>
+                            <option value="High">High</option>
+                            <option value="Urgent">Urgent</option>
+                          </select>
                           <span style={{
                             padding: '2px 8px',
                             borderRadius: '4px',
@@ -3659,6 +3768,11 @@ export default function AdminPanel() {
                       whiteSpace: 'pre-wrap'
                     }}>
                       {ticket.description}
+                      {Array.isArray(ticket.attachments) && ticket.attachments.length > 0 && (
+                        <div style={{ marginTop: '10px' }}>
+                          <PhotoAttachmentGallery photos={ticket.attachments} title="Attached Photos" />
+                        </div>
+                      )}
                     </div>
 
                     {/* Thread Details when expanded */}
@@ -3707,7 +3821,12 @@ export default function AdminPanel() {
                                       </strong>
                                       <span style={{ color: '#94a3b8' }}>{c.timestamp ? new Date(c.timestamp).toLocaleString() : ''}</span>
                                     </div>
-                                    <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--color-text-main)' }}>{c.text}</p>
+                                    {c.text && <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--color-text-main)' }}>{c.text}</p>}
+                                    {Array.isArray(c.attachments) && c.attachments.length > 0 && (
+                                      <div style={{ marginTop: '4px' }}>
+                                        <PhotoAttachmentGallery photos={c.attachments} compact />
+                                      </div>
+                                    )}
                                   </div>
                                 );
                               })}
@@ -3717,23 +3836,34 @@ export default function AdminPanel() {
 
                         {/* Admin Reply Form */}
                         {ticket.status !== 'Closed' && (
-                          <form onSubmit={(e) => handleAdminTicketReply(e, ticket.id)} style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-                            <input
-                              type="text"
-                              value={adminTicketReplies[ticket.id] || ''}
-                              onChange={e => setAdminTicketReplies(prev => ({ ...prev, [ticket.id]: e.target.value }))}
-                              placeholder="Write admin reply..."
-                              className="input-field"
-                              style={{ flex: 1 }}
+                          <form onSubmit={(e) => handleAdminTicketReply(e, ticket.id)} style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              <input
+                                type="text"
+                                value={adminTicketReplies[ticket.id] || ''}
+                                onChange={e => setAdminTicketReplies(prev => ({ ...prev, [ticket.id]: e.target.value }))}
+                                placeholder="Write admin reply..."
+                                className="input-field"
+                                style={{ flex: 1 }}
+                              />
+                              <button 
+                                type="submit" 
+                                className="btn-primary" 
+                                disabled={Boolean(adminTicketUploading[ticket.id]) || (!(adminTicketReplies[ticket.id] || '').trim() && !(adminTicketReplyPhotos[ticket.id]?.length > 0))}
+                                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 18px', borderRadius: '8px', cursor: 'pointer' }}
+                              >
+                                <Send size={15} /> Send Reply
+                              </button>
+                            </div>
+                            <PhotoUploadField
+                              photos={adminTicketReplyPhotos[ticket.id] || []}
+                              onChange={(nextPhotos) => setAdminTicketReplyPhotos(prev => ({ ...prev, [ticket.id]: nextPhotos }))}
+                              folder="ticket_attachments"
+                              maxFiles={4}
+                              label="Attach Photo"
+                              compact
+                              onUploadingChange={(isUp) => setAdminTicketUploading(prev => ({ ...prev, [ticket.id]: isUp }))}
                             />
-                            <button 
-                              type="submit" 
-                              className="btn-primary" 
-                              disabled={!(adminTicketReplies[ticket.id] || '').trim()}
-                              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 18px', borderRadius: '8px', cursor: 'pointer' }}
-                            >
-                              <Send size={15} /> Send Reply
-                            </button>
                           </form>
                         )}
                       </div>

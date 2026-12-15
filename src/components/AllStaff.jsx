@@ -30,6 +30,7 @@ import { HONORS_CATALOG, getBadgeById, getUserHonorsList } from '../utils/honors
 import HonorBadgeIcon from './HonorBadgeIcon';
 import LogConsequenceModal from './LogConsequenceModal';
 import ConsequenceLoggedModal, { computeStaffConsequenceStats } from './ConsequenceLoggedModal';
+import { PhotoUploadField } from './PhotoAttachmentField';
 
 const REPORT_CATEGORIES = [
   'Behaviour / Conduct Breach',
@@ -102,6 +103,8 @@ export default function AllStaff() {
   const [reportCategory, setReportCategory] = useState(REPORT_CATEGORIES[0]);
   const [reportSeverity, setReportSeverity] = useState('Medium');
   const [reportDesc, setReportDesc] = useState('');
+  const [reportPhotos, setReportPhotos] = useState([]);
+  const [isUploadingReportPhotos, setIsUploadingReportPhotos] = useState(false);
 
   // Log Consequence Modal directly from All Staff
   const [consequenceTargetEmail, setConsequenceTargetEmail] = useState('');
@@ -218,17 +221,19 @@ export default function AllStaff() {
 
   const handleSubmitStaffReport = (e) => {
     e.preventDefault();
-    if (!reportTarget || !reportDesc.trim()) return;
+    if (!reportTarget || (!reportDesc.trim() && reportPhotos.length === 0)) return;
     const reportId = submitStaffReport(reportTarget, {
       category: reportCategory,
       severity: reportSeverity,
       description: reportDesc,
+      evidencePhotos: reportPhotos,
     });
     if (reportId) {
       notifyToast(`Confidential report submitted against ${reportTarget.firstName}. Only you and Admins can view it.`);
       setReportTarget(null);
       setReportDesc('');
       setReportSeverity('Medium');
+      setReportPhotos([]);
     }
   };
 
@@ -933,10 +938,19 @@ export default function AllStaff() {
                   />
                 </div>
 
+                <PhotoUploadField
+                  photos={reportPhotos}
+                  onChange={setReportPhotos}
+                  folder="report_evidence"
+                  maxFiles={5}
+                  label="Evidence Photos / Screenshots (Optional)"
+                  onUploadingChange={setIsUploadingReportPhotos}
+                />
+
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                  <button type="button" onClick={() => setReportTarget(null)} className="btn-secondary">Cancel</button>
-                  <button type="submit" className="btn-danger" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <Send size={14} /> Submit Confidential Report
+                  <button type="button" onClick={() => { setReportTarget(null); setReportPhotos([]); }} className="btn-secondary">Cancel</button>
+                  <button type="submit" disabled={isUploadingReportPhotos} className="btn-danger" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: isUploadingReportPhotos ? 0.65 : 1 }}>
+                    <Send size={14} /> {isUploadingReportPhotos ? 'Uploading...' : 'Submit Confidential Report'}
                   </button>
                 </div>
               </form>

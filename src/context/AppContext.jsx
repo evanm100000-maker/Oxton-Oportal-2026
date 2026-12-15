@@ -2408,6 +2408,8 @@ export const AppProvider = ({ children }) => {
       startDate: loaData.startDate,
       endDate: loaData.endDate,
       reason: loaData.reason,
+      category: loaData.category || 'Personal',
+      coverageNotes: loaData.coverageNotes || '',
       status: 'Pending',
       userEmail: currentUser.email,
       userName: `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.robloxUsername || currentUser.email,
@@ -2433,6 +2435,17 @@ export const AppProvider = ({ children }) => {
 
     logAction('loa_submitted', `Submitted LOA from ${loaData.startDate} to ${loaData.endDate}`, { loaId: id });
     return id;
+  };
+
+  const cancelLoaRequest = (loaId) => {
+    const target = (loaRequests || []).find(r => r.id === loaId || r._firebaseKey === loaId);
+    if (!target) return false;
+    const fbKey = target._firebaseKey || loaId;
+    const db = getDatabase(firebaseApp);
+    remove(ref(db, `loaRequests/${fbKey}`)).catch(err => console.error('Failed to cancel LOA in Firebase:', err));
+    setLoaRequests(prev => (prev || []).filter(r => r.id !== loaId && r._firebaseKey !== loaId));
+    logAction('loa_withdrawn', `Withdrew pending LOA ${loaId}`, { loaId });
+    return true;
   };
 
   const updateLoaStatus = (loaId, status, comment) => {
@@ -2543,6 +2556,9 @@ export const AppProvider = ({ children }) => {
       type: reportData?.type || REPORT_CATEGORIES[reportCategory].types[0],
       description: String(reportData?.description || '').trim(),
       evidenceLink: String(reportData?.evidenceLink || '').trim(),
+      evidencePhotos: Array.isArray(reportData?.evidencePhotos)
+        ? reportData.evidencePhotos.filter((u) => typeof u === 'string' && u.trim())
+        : [],
       severity: reportData?.severity || 'Medium',
       visibleToAllStaff,
       isConfidential: !visibleToAllStaff,
@@ -3674,6 +3690,9 @@ export const AppProvider = ({ children }) => {
       assignedToEmail: taskData.assignedToEmail,
       title: taskData.title,
       description: taskData.description || '',
+      priority: taskData.priority || 'Normal',
+      category: taskData.category || 'General',
+      dueDate: taskData.dueDate || null,
       status: 'Pending',
       timestamp: new Date().toISOString(),
       completedAt: null
@@ -3693,11 +3712,26 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  const editTask = (taskId, updatedData) => {
+    const target = (tasks || []).find(t => t.id === taskId || t._firebaseKey === taskId);
+    const fbKey = target?._firebaseKey || taskId;
+    const cleanUpdates = JSON.parse(JSON.stringify({
+      ...updatedData,
+      updatedAt: new Date().toISOString()
+    }));
+    const db = getDatabase(firebaseApp);
+    update(ref(db, `tasks/${fbKey}`), cleanUpdates).catch(err => console.error('Failed to update task in Firebase:', err));
+    setTasks(prev => (prev || []).map(t => (t.id === taskId || t._firebaseKey === taskId) ? { ...t, ...cleanUpdates } : t));
+    logAction('task_updated', `Updated task ${updatedData.title || taskId}`, { taskId });
+  };
+
   const updateTaskStatus = (taskId, status) => {
+    const target = (tasks || []).find(t => t.id === taskId || t._firebaseKey === taskId);
+    const fbKey = target?._firebaseKey || taskId;
     const isCompleted = status === 'Completed';
     const db = getDatabase(firebaseApp);
     const updates = { status, completedAt: isCompleted ? new Date().toISOString() : null, updatedAt: new Date().toISOString() };
-    update(ref(db, `tasks/${taskId}`), updates).catch(err => console.error('Failed to update task in Firebase:', err));
+    update(ref(db, `tasks/${fbKey}`), updates).catch(err => console.error('Failed to update task in Firebase:', err));
 
     setTasks(prev => (prev || []).map(t => {
       if (t.id === taskId || t._firebaseKey === taskId) {
@@ -3705,11 +3739,23 @@ export const AppProvider = ({ children }) => {
       }
       return t;
     }));
+
+    if (isCompleted && target?.assignedByEmail && target.assignedByEmail !== currentUser?.email) {
+      sendNotificationToUser(
+        target.assignedByEmail,
+        `Task Completed: ${target.title}`,
+        `${currentUser?.firstName || 'Staff'} marked "${target.title}" as completed.`,
+        'success',
+        'general'
+      );
+    }
   };
 
   const deleteTask = (taskId) => {
+    const target = (tasks || []).find(t => t.id === taskId || t._firebaseKey === taskId);
+    const fbKey = target?._firebaseKey || taskId;
     const db = getDatabase(firebaseApp);
-    remove(ref(db, `tasks/${taskId}`)).catch(err => console.error('Failed to delete task from Firebase:', err));
+    remove(ref(db, `tasks/${fbKey}`)).catch(err => console.error('Failed to delete task from Firebase:', err));
     setTasks(prev => (prev || []).filter(t => t.id !== taskId && t._firebaseKey !== taskId));
   };
 
@@ -3726,6 +3772,11 @@ export const AppProvider = ({ children }) => {
       authorType: ticketData.authorType || authorRole,
       title: ticketData.title,
       description: ticketData.description,
+      category: ticketData.category || 'General Help',
+      priority: ticketData.priority || 'Normal',
+      attachments: Array.isArray(ticketData.attachments)
+        ? ticketData.attachments.filter((u) => typeof u === 'string' && u.trim())
+        : [],
       status: 'Open',
       timestamp: new Date().toISOString(),
       claimedByEmail: null,
@@ -3754,13 +3805,27 @@ export const AppProvider = ({ children }) => {
   };
 
   const updateTicketStatus = (ticketId, status) => {
+    const target = (tickets || []).find(t => t.id === ticketId || t._firebaseKey === ticketId);
+    const fbKey = target?._firebaseKey || ticketId;
     const db = getDatabase(firebaseApp);
     const updates = { status, updatedAt: new Date().toISOString() };
-    update(ref(db, `tickets/${ticketId}`), updates).catch(err => console.error('Failed to update ticket in Firebase:', err));
+    update(ref(db, `tickets/${fbKey}`), updates).catch(err => console.error('Failed to update ticket in Firebase:', err));
     setTickets(prev => (prev || []).map(t => 
       (t.id === ticketId || t._firebaseKey === ticketId) ? { ...t, ...updates } : t
     ));
     logAction('ticket_status_updated', `Ticket ${ticketId} status changed to ${status}`, { ticketId, status });
+  };
+
+  const updateTicketPriority = (ticketId, priority) => {
+    const target = (tickets || []).find(t => t.id === ticketId || t._firebaseKey === ticketId);
+    const fbKey = target?._firebaseKey || ticketId;
+    const db = getDatabase(firebaseApp);
+    const updates = { priority, updatedAt: new Date().toISOString() };
+    update(ref(db, `tickets/${fbKey}`), updates).catch(err => console.error('Failed to update ticket priority:', err));
+    setTickets(prev => (prev || []).map(t =>
+      (t.id === ticketId || t._firebaseKey === ticketId) ? { ...t, ...updates } : t
+    ));
+    logAction('ticket_priority_updated', `Ticket ${ticketId} priority changed to ${priority}`, { ticketId, priority });
   };
 
   const claimTicket = (ticketId) => {
@@ -3821,14 +3886,18 @@ export const AppProvider = ({ children }) => {
     logAction('ticket_closed', `Ticket ${ticketId} was closed`, { ticketId });
   };
 
-  const addTicketComment = (ticketId, text) => {
-    if (!currentUser || !text?.trim()) return;
+  const addTicketComment = (ticketId, text, attachments = []) => {
+    const cleanAttachments = Array.isArray(attachments)
+      ? attachments.filter((u) => typeof u === 'string' && u.trim())
+      : [];
+    if (!currentUser || (!text?.trim() && cleanAttachments.length === 0)) return;
     const authorName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.robloxUsername || currentUser.email || 'Admin';
     const newComment = {
       id: makeId('tcomm'),
       authorEmail: currentUser.email,
       authorName,
-      text: text.trim(),
+      text: (text || '').trim(),
+      ...(cleanAttachments.length > 0 ? { attachments: cleanAttachments } : {}),
       timestamp: new Date().toISOString(),
       isAdmin: Boolean(currentUser.isAdmin || currentUser.siteRole === 'Admin' || currentUser.siteRole === 'Owner' || currentUser.siteRole === 'Moderator')
     };
@@ -4306,8 +4375,11 @@ export const AppProvider = ({ children }) => {
     return true;
   };
 
-  const submitStaffReport = (targetUser, { category = 'Behaviour / Conduct Breach', severity = 'Medium', description = '' } = {}) => {
-    if (!targetUser || !description.trim() || !currentUser) return null;
+  const submitStaffReport = (
+    targetUser,
+    { category = 'Behaviour / Conduct Breach', severity = 'Medium', description = '', evidenceLink = '', evidencePhotos = [] } = {}
+  ) => {
+    if (!targetUser || (!description.trim() && !(Array.isArray(evidencePhotos) && evidencePhotos.length > 0)) || !currentUser) return null;
     const targetName = `${targetUser.firstName || ''} ${targetUser.lastName || ''}`.trim() || targetUser.robloxUsername || targetUser.email;
     const reportId = submitReport({
       reportCategory: 'staff',
@@ -4318,6 +4390,8 @@ export const AppProvider = ({ children }) => {
       type: category,
       severity,
       description: description.trim(),
+      evidenceLink: String(evidenceLink || '').trim(),
+      evidencePhotos: Array.isArray(evidencePhotos) ? evidencePhotos : [],
       visibleToAllStaff: false,
     });
     logAction('staff_report_submitted', `Reported staff member ${targetUser.email} (${category} / ${severity})`, {
@@ -4446,6 +4520,7 @@ export const AppProvider = ({ children }) => {
         submitLoaRequest,
         updateLoaStatus,
         requestEndLoaEarly,
+        cancelLoaRequest,
         notifications,
         addNotification,
         removeNotification,
@@ -4466,10 +4541,12 @@ export const AppProvider = ({ children }) => {
         replyToInfractionAppeal,
         updateAppealStatus,
         addTask,
+        editTask,
         updateTaskStatus,
         deleteTask,
         createTicket,
         updateTicketStatus,
+        updateTicketPriority,
         claimTicket,
         escalateTicket,
         closeTicket,

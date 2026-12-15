@@ -4670,3 +4670,22 @@ body.light-mode .chat-sender-role {
 body.light-mode .chat-mention-token {
   color: #0369a1;
 }
+
+/* 6-card KPI grid for Performance & Server Analytics */
+.perf-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media screen and (max-width: 1040px) {
+  .perf-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 560px) {
+  .perf-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

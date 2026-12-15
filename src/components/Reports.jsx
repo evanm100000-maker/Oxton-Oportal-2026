@@ -34,6 +34,7 @@ import {
   resolveReportCategory,
 } from '../utils/reportUtils';
 import { renderTextWithLinks } from '../utils/linkUtils';
+import { PhotoUploadField, PhotoAttachmentGallery } from './PhotoAttachmentField';
 
 const CATEGORY_ICONS = {
   player: UserX,
@@ -77,6 +78,8 @@ export default function Reports() {
   const [stepsToReproduce, setStepsToReproduce] = useState('');
   const [description, setDescription] = useState('');
   const [evidenceLink, setEvidenceLink] = useState('');
+  const [evidencePhotos, setEvidencePhotos] = useState([]);
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
   const [visibleToAllStaff, setVisibleToAllStaff] = useState(false);
 
   // Per-card UI state
@@ -112,6 +115,7 @@ export default function Reports() {
     setStepsToReproduce('');
     setDescription('');
     setEvidenceLink('');
+    setEvidencePhotos([]);
     setVisibleToAllStaff(!isPrivateReportCategory(cat));
   };
 
@@ -155,6 +159,7 @@ export default function Reports() {
       stepsToReproduce: reportCategory === 'bug' ? stepsToReproduce.trim() : '',
       description: description.trim(),
       evidenceLink: evidenceLink.trim(),
+      evidencePhotos,
       visibleToAllStaff: isPrivateReportCategory(reportCategory) ? false : visibleToAllStaff,
     });
 
@@ -736,6 +741,12 @@ export default function Reports() {
                     </p>
                   </div>
 
+                  {Array.isArray(report.evidencePhotos) && report.evidencePhotos.length > 0 && (
+                    <div style={{ marginTop: '14px' }}>
+                      <PhotoAttachmentGallery photos={report.evidencePhotos} title="Evidence Photos" />
+                    </div>
+                  )}
+
                   {report.stepsToReproduce && (
                     <div style={styles.stepsBox}>
                       <span style={styles.detailLabel}>Steps to Reproduce</span>
@@ -1023,15 +1034,25 @@ export default function Reports() {
                   </div>
                 )}
 
-                {/* Evidence / Link */}
+                {/* Photo Upload (Device Files) */}
+                <PhotoUploadField
+                  photos={evidencePhotos}
+                  onChange={setEvidencePhotos}
+                  folder="report_evidence"
+                  maxFiles={5}
+                  label="Evidence Photos / Screenshots (Optional)"
+                  onUploadingChange={setIsUploadingPhotos}
+                />
+
+                {/* Optional External Reference Link */}
                 <div style={styles.inputWrapper}>
-                  <label style={styles.label}>Evidence / Reference Link (Optional)</label>
+                  <label style={styles.label}>External Video / Reference Link (Optional)</label>
                   <input
                     type="text"
                     value={evidenceLink}
                     onChange={(e) => setEvidenceLink(e.target.value)}
                     className="input-field"
-                    placeholder="https://... (screenshot, video, or reference link)"
+                    placeholder="https://... (optional clip or doc link)"
                   />
                 </div>
 
@@ -1068,11 +1089,12 @@ export default function Reports() {
                   </button>
                   <button
                     type="submit"
+                    disabled={isUploadingPhotos}
                     className="btn-primary"
-                    style={{ padding: '11px 22px', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                    style={{ padding: '11px 22px', display: 'inline-flex', alignItems: 'center', gap: '8px', opacity: isUploadingPhotos ? 0.65 : 1 }}
                   >
                     <Send size={15} />
-                    Submit Report
+                    {isUploadingPhotos ? 'Uploading Photos...' : 'Submit Report'}
                   </button>
                 </div>
               </form>
