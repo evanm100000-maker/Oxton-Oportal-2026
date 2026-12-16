@@ -456,7 +456,7 @@ export const AppProvider = ({ children }) => {
   const [users, setUsers, isUsersLoaded, setUsersLocal] = useFirebaseArray('users', initialUsers);
   const [flights, setFlights] = useFirebaseArray('flights', initialFlights, true, 60);
   const [flightLogs, setFlightLogs] = useFirebaseArray('flightLogs', initialFlightLogs, isLoggedIn, 60);
-  const [loaRequests, setLoaRequests] = useFirebaseArray('loaRequests', initialLoaRequests, isLoggedIn, 50);
+  const [loaRequests, setLoaRequests] = useFirebaseArray('loaRequests', initialLoaRequests, isLoggedIn);
   const [documents, setDocuments] = useFirebaseArray('documents', initialDocuments, isLoggedIn, 50);
   const [reports, setReports, , setReportsLocal] = useFirebaseArray('reports', initialReports, isLoggedIn, 100);
   const [infractions, setInfractions, , setInfractionsLocal] = useFirebaseArray('infractions', initialInfractions, isLoggedIn, 50);

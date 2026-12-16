@@ -4,7 +4,7 @@ import {
   Calendar, Send, Clock, CheckCircle, XCircle, AlertCircle, History,
   Filter, Trash2, ShieldCheck
 } from 'lucide-react';
-import { isLoaActive } from '../utils/timeUtils';
+import { isLoaActive, computeUserLoaStats } from '../utils/timeUtils';
 
 const LOA_CATEGORIES = [
   'Personal',
@@ -91,7 +91,11 @@ export default function LeaveOfAbsence() {
   const userRequests = useMemo(() => {
     if (!currentUser?.email) return [];
     const myEmail = currentUser.email.toLowerCase().trim();
-    return loaRequests.filter(req => req && req.userEmail && req.userEmail.toLowerCase().trim() === myEmail);
+    return (loaRequests || []).filter((req) => {
+      if (!req) return false;
+      const email = String(req.userEmail || req.email || '').toLowerCase().trim();
+      return email === myEmail;
+    });
   }, [loaRequests, currentUser]);
 
   const activeRequests = useMemo(() => {
@@ -127,11 +131,17 @@ export default function LeaveOfAbsence() {
 
   const kpis = useMemo(() => {
     const currentlyOnLoa = activeRequests.some(r => isLoaActive(r));
-    const pendingCount = activeRequests.filter(r => r.status === 'Pending').length;
-    const approvedList = userRequests.filter(r => ['Approved', 'Completed', 'End Requested'].includes(r.status));
-    const totalDays = approvedList.reduce((acc, r) => acc + calculateDayCount(r.startDate, r.endDate), 0);
-    return { currentlyOnLoa, pendingCount, approvedCount: approvedList.length, totalDays };
-  }, [activeRequests, userRequests]);
+    const pendingCount = activeRequests.filter(r => String(r.status || '').toLowerCase().trim() === 'pending').length;
+    const stats = computeUserLoaStats(loaRequests, currentUser?.email);
+    return {
+      currentlyOnLoa,
+      pendingCount,
+      approvedCount: stats.approvedCount,
+      pastYearCount: stats.pastYearCount,
+      totalDays: stats.totalDays,
+      pastYearDays: stats.pastYearDays,
+    };
+  }, [activeRequests, loaRequests, currentUser?.email]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return 'N/A';
@@ -297,6 +307,9 @@ export default function LeaveOfAbsence() {
           <div>
             <div className="alloc-kpi-value">{kpis.approvedCount}</div>
             <div className="alloc-kpi-label">Approved Leaves</div>
+            <div style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+              All-time &bull; {kpis.pastYearCount} in past year
+            </div>
           </div>
         </div>
         <div className="portal-kpi-card">
@@ -306,6 +319,9 @@ export default function LeaveOfAbsence() {
           <div>
             <div className="alloc-kpi-value">{kpis.totalDays}</div>
             <div className="alloc-kpi-label">Total Approved Days</div>
+            <div style={{ fontSize: '0.74rem', color: '#a78bfa', fontWeight: 600, marginTop: '2px' }}>
+              {kpis.pastYearDays} day{kpis.pastYearDays === 1 ? '' : 's'} in past year
+            </div>
           </div>
         </div>
       </div>

@@ -243,3 +243,97 @@ export function formatCustomLongDate(date) {
   
   return `${dayName} ${day}${suffix} ${monthName} ${year}`;
 }
+
+const APPROVED_LOA_STATUSES = new Set([
+  'approved',
+  'completed',
+  'end requested',
+  'ended early',
+]);
+
+function toLocalDateStr(dateInput) {
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (isNaN(d.getTime())) return null;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function parseIsoDayUtcMs(dateStr) {
+  if (typeof dateStr !== 'string') return NaN;
+  const match = dateStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return NaN;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+/**
+ * Computes all-time and past-year LOA statistics for a staff member.
+ * Counts Approved, Completed, End Requested, and Ended Early LOAs,
+ * clamping Ended Early LOAs at their actual end date when available.
+ */
+export function computeUserLoaStats(loaRequests, userEmail, referenceDate = new Date()) {
+  if (!userEmail || !Array.isArray(loaRequests)) {
+    return { approvedCount: 0, pastYearCount: 0, totalDays: 0, pastYearDays: 0 };
+  }
+
+  const cleanEmail = userEmail.toLowerCase().trim();
+  const todayDate = new Date(referenceDate);
+  todayDate.setHours(0, 0, 0, 0);
+  const todayUtcMs = Date.UTC(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
+  const oneYearAgoUtcMs = todayUtcMs - 365 * 86400000;
+
+  let approvedCount = 0;
+  let pastYearCount = 0;
+  const allDaysSet = new Set();
+  const pastYearDaysSet = new Set();
+
+  loaRequests.forEach((req) => {
+    if (!req) return;
+    const reqEmail = String(req.userEmail || req.email || '').toLowerCase().trim();
+    if (reqEmail !== cleanEmail) return;
+
+    const statusNorm = String(req.status || '').toLowerCase().trim();
+    if (!APPROVED_LOA_STATUSES.has(statusNorm)) return;
+
+    approvedCount += 1;
+
+    const startMs = parseIsoDayUtcMs(req.startDate) || parseIsoDayUtcMs(toLocalDateStr(req.timestamp));
+    let endMs = parseIsoDayUtcMs(req.endDate);
+    if (isNaN(endMs)) endMs = startMs;
+    if (isNaN(startMs) || isNaN(endMs)) return;
+
+    if (statusNorm === 'ended early') {
+      const earlyStr = toLocalDateStr(req.endedAt || req.reviewedAt || req.updatedAt || req.earlyEndRequestedAt);
+      const earlyMs = parseIsoDayUtcMs(earlyStr);
+      if (!isNaN(earlyMs)) {
+        if (earlyMs < startMs) return; // Ended before starting -> 0 days taken
+        if (earlyMs < endMs) endMs = earlyMs;
+      }
+    }
+
+    const fromMs = Math.min(startMs, endMs);
+    const maxSpanMs = fromMs + 730 * 86400000;
+    const toMs = Math.min(Math.max(startMs, endMs), maxSpanMs);
+
+    let touchedPastYear = false;
+    for (let cursor = fromMs; cursor <= toMs; cursor += 86400000) {
+      allDaysSet.add(cursor);
+      if (cursor >= oneYearAgoUtcMs && cursor <= todayUtcMs) {
+        pastYearDaysSet.add(cursor);
+        touchedPastYear = true;
+      }
+    }
+
+    if (touchedPastYear) {
+      pastYearCount += 1;
+    }
+  });
+
+  return {
+    approvedCount,
+    pastYearCount,
+    totalDays: allDaysSet.size,
+    pastYearDays: pastYearDaysSet.size,
+  };
+}

@@ -23,7 +23,7 @@ import {
   Copy, RefreshCw, Shield, CheckCircle2, LogOut, HelpCircle, Pin, CheckSquare, BarChart2
 } from 'lucide-react';
 import { renderTextWithLinks, normalizeUrl } from '../utils/linkUtils';
-import { getTimezoneAbbr, parseDateTimeInTimezone, formatFlightForViewer, isLoaActive } from '../utils/timeUtils';
+import { getTimezoneAbbr, parseDateTimeInTimezone, formatFlightForViewer, isLoaActive, computeUserLoaStats } from '../utils/timeUtils';
 import { CURRENT_APP_VERSION, normalizeVersion } from '../utils/versionUtils';
 import { HONORS_CATALOG, HONOR_CATEGORIES, getBadgeById, getUserHonorsList } from '../utils/honorsData';
 import HonorBadgeIcon from './HonorBadgeIcon';
@@ -709,6 +709,15 @@ export default function AdminPanel() {
     if (req.status === 'Approved' && !isLoaActive(req)) return true;
     return false;
   }), [loaRequests]);
+  const loaStatsByEmail = useMemo(() => {
+    const map = {};
+    (loaRequests || []).forEach(req => {
+      const email = String(req?.userEmail || req?.email || '').toLowerCase().trim();
+      if (!email || map[email]) return;
+      map[email] = computeUserLoaStats(loaRequests, email);
+    });
+    return map;
+  }, [loaRequests]);
   const pendingFlightLogs = useMemo(() => flightLogs.filter(log => log.status === 'Pending'), [flightLogs]);
   const pendingPasswords = useMemo(() => (passwordResets || []).filter(r => r.status === 'Pending'), [passwordResets]);
   const recentPasswords = useMemo(() => (passwordResets || []).filter(r => r.status === 'Approved' || r.status === 'Completed'), [passwordResets]);
@@ -2190,6 +2199,14 @@ export default function AdminPanel() {
                         )}
                       </div>
                       <span style={{color:'#9ca3af', fontSize:'0.8rem'}}>{req.userEmail}</span>
+                      {(() => {
+                        const s = loaStatsByEmail[String(req.userEmail || req.email || '').toLowerCase().trim()];
+                        return s ? (
+                          <div style={{ fontSize: '0.75rem', color: '#a5b4fc', marginTop: '3px', fontWeight: 600 }}>
+                            LOA History: {s.approvedCount} approved &bull; {s.totalDays}d total ({s.pastYearDays}d past yr)
+                          </div>
+                        ) : null;
+                      })()}
                     </div>
                     <div style={styles.loaDates}>
                       <span style={styles.loaDateText}>{req.startDate}</span> <span style={{color:'#9ca3af'}}>to</span> <span style={styles.loaDateText}>{req.endDate}</span>
@@ -2244,6 +2261,14 @@ export default function AdminPanel() {
                         )}
                       </div>
                       <span style={{color:'#9ca3af', fontSize:'0.8rem'}}>{req.userEmail}</span>
+                      {(() => {
+                        const s = loaStatsByEmail[String(req.userEmail || req.email || '').toLowerCase().trim()];
+                        return s ? (
+                          <div style={{ fontSize: '0.75rem', color: '#a5b4fc', marginTop: '3px', fontWeight: 600 }}>
+                            LOA History: {s.approvedCount} approved &bull; {s.totalDays}d total ({s.pastYearDays}d past yr)
+                          </div>
+                        ) : null;
+                      })()}
                     </div>
                     <div style={styles.loaDates}>
                       <span style={styles.loaDateText}>{req.startDate}</span> <span style={{color:'#9ca3af'}}>to</span> <span style={styles.loaDateText}>{req.endDate}</span>
@@ -2305,6 +2330,14 @@ export default function AdminPanel() {
                       <div>
                         <h4 style={{ color: 'var(--color-text-main)', margin: '0 0 2px 0' }}>{req.userName}</h4>
                         <span style={{ color: '#9ca3af', fontSize: '0.8rem' }}>{req.userEmail}</span>
+                        {(() => {
+                          const s = loaStatsByEmail[String(req.userEmail || req.email || '').toLowerCase().trim()];
+                          return s ? (
+                            <div style={{ fontSize: '0.74rem', color: '#a5b4fc', marginTop: '3px', fontWeight: 600 }}>
+                              {s.approvedCount} approved LOAs &bull; {s.totalDays}d total ({s.pastYearDays}d past yr)
+                            </div>
+                          ) : null;
+                        })()}
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <div style={styles.loaDates}>
@@ -3054,7 +3087,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.28"
+                    placeholder="2.2.29"
                   />
                 </div>
                 <button
