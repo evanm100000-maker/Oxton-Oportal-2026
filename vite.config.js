@@ -5,7 +5,7 @@ import fs from 'fs'
 import robloxHandler from './api/roblox.js'
 
 const BUILD_TIME = Date.now();
-const APP_VERSION = '2.2.30';
+const APP_VERSION = '2.2.31';
 
 function robloxDevProxyPlugin() {
   return {

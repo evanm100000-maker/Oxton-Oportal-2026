@@ -154,7 +154,7 @@ function RobloxPlayerSearchInput({
   onChange,
   onSelectPlayer,
   knownPlayers = [],
-  placeholder = 'Search Roblox username (e.g. Happyevb)...',
+  placeholder = 'Enter Roblox username (not display name), e.g. Happyevb...',
 }) {
   const [results, setResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -1566,7 +1566,7 @@ export default function Moderations() {
               onChange={setProfileSearchText}
               onSelectPlayer={openPlayerProfile}
               knownPlayers={knownPlayers}
-              placeholder="Enter a Roblox username to inspect their profile & past moderations..."
+              placeholder="Enter Roblox username (not display name) to inspect their profile & past moderations..."
             />
           </div>
 
