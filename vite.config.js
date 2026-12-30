@@ -2,9 +2,25 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import fs from 'fs'
+import robloxHandler from './api/roblox.js'
 
 const BUILD_TIME = Date.now();
-const APP_VERSION = '2.2.29';
+const APP_VERSION = '2.2.30';
+
+function robloxDevProxyPlugin() {
+  return {
+    name: 'roblox-dev-proxy',
+    configureServer(server) {
+      server.middlewares.use('/api/roblox', async (req, res, next) => {
+        try {
+          await robloxHandler(req, res);
+        } catch (err) {
+          next(err);
+        }
+      });
+    }
+  };
+}
 
 // Plugin to write public/version.json on build
 function versionEmitterPlugin() {
@@ -30,6 +46,7 @@ export default defineConfig({
   plugins: [
     react(),
     versionEmitterPlugin(),
+    robloxDevProxyPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'logo.png'],

@@ -170,6 +170,7 @@ const initialPageConfig = {
   documents: true,
   policies: true,
   reports: true,
+  moderations: true,
   adminPanel: true,
   analytics: true,
   passengerPortal: true,
@@ -463,6 +464,7 @@ export const AppProvider = ({ children }) => {
   const [tasks, setTasks] = useFirebaseArray('tasks', initialTasks, isLoggedIn, 50);
   const [tickets, setTickets] = useFirebaseArray('tickets', initialTickets, isLoggedIn, 50);
   const [staffNotes, setStaffNotes] = useFirebaseArray('staffNotes', initialStaffNotes, isLoggedIn, 50);
+  const [moderations, setModerations, , setModerationsLocal] = useFirebaseArray('moderations', EMPTY_ARRAY, isLoggedIn, 60);
 
   // New States
   const [theme, setTheme] = useState('dark');
@@ -3765,6 +3767,8 @@ export const AppProvider = ({ children }) => {
       : (ticketData.authorName || 'Guest');
     const authorRole = currentUser?.role === 'passenger' ? 'Passenger' : (currentUser?.isAdmin ? 'Admin' : 'Staff');
     const id = makeId('ticket');
+    const targetStaffEmail = ticketData.targetStaffEmail ? String(ticketData.targetStaffEmail).trim() : null;
+    const targetStaffName = ticketData.targetStaffName ? String(ticketData.targetStaffName).trim() : null;
     const newTicket = {
       id,
       authorEmail: currentUser ? currentUser.email : null,
@@ -3779,9 +3783,12 @@ export const AppProvider = ({ children }) => {
         : [],
       status: 'Open',
       timestamp: new Date().toISOString(),
-      claimedByEmail: null,
-      claimedByName: null,
-      claimedAt: null,
+      claimedByEmail: ticketData.claimedByEmail || null,
+      claimedByName: ticketData.claimedByName || null,
+      claimedAt: ticketData.claimedByEmail ? new Date().toISOString() : null,
+      ...(targetStaffEmail ? { targetStaffEmail } : {}),
+      ...(targetStaffName ? { targetStaffName } : {}),
+      ...(ticketData.moderationId ? { moderationId: ticketData.moderationId } : {}),
       comments: []
     };
     const db = getDatabase(firebaseApp);
@@ -3789,18 +3796,28 @@ export const AppProvider = ({ children }) => {
     update(ref(db, 'tickets'), { [id]: cleanTicket }).catch(err => console.error('Failed to save ticket to Firebase:', err));
     setTickets(prev => [newTicket, ...(prev || []).filter(t => t.id !== id)]);
 
-    // Notify admins of new support ticket
-    (users || []).filter(u => u.isAdmin || u.siteRole === 'Admin' || u.siteRole === 'Owner').forEach(admin => {
-      if (admin.email && admin.email !== currentUser?.email) {
-        sendNotificationToUser(
-          admin.email,
-          `New Support Ticket: ${newTicket.title}`,
-          `Opened by ${authorName}. Check Support Tickets.`,
-          'ticket',
-          'general'
-        );
-      }
-    });
+    if (targetStaffEmail && targetStaffEmail.toLowerCase().trim() !== (currentUser?.email || '').toLowerCase().trim()) {
+      sendNotificationToUser(
+        targetStaffEmail,
+        `Ticket Opened With You: ${newTicket.title}`,
+        `${authorName} opened a ticket regarding your moderation.`,
+        'ticket',
+        'general'
+      );
+    } else {
+      // Notify admins of new support ticket
+      (users || []).filter(u => u.isAdmin || u.siteRole === 'Admin' || u.siteRole === 'Owner').forEach(admin => {
+        if (admin.email && admin.email !== currentUser?.email) {
+          sendNotificationToUser(
+            admin.email,
+            `New Support Ticket: ${newTicket.title}`,
+            `Opened by ${authorName}. Check Support Tickets.`,
+            'ticket',
+            'general'
+          );
+        }
+      });
+    }
     return newTicket.id;
   };
 
@@ -3931,18 +3948,244 @@ export const AppProvider = ({ children }) => {
     logAction('ticket_comment_added', `Added comment to ticket ${ticketId}`, { ticketId, text: text.trim() });
 
     if (targetTicket) {
-      const recipientEmail = currentUser.email === targetTicket.authorEmail 
-        ? targetTicket.claimedByEmail 
-        : targetTicket.authorEmail;
-      if (recipientEmail && recipientEmail !== currentUser.email) {
+      const myEmail = (currentUser.email || '').toLowerCase().trim();
+      const authorEmail = (targetTicket.authorEmail || '').toLowerCase().trim();
+      const targetStaff = (targetTicket.targetStaffEmail || '').toLowerCase().trim();
+      const claimedEmail = (targetTicket.claimedByEmail || '').toLowerCase().trim();
+
+      let recipientEmail = null;
+      if (targetStaff) {
+        recipientEmail = myEmail === targetStaff
+          ? (targetTicket.authorEmail || targetTicket.claimedByEmail)
+          : targetTicket.targetStaffEmail;
+      } else {
+        recipientEmail = myEmail === authorEmail
+          ? targetTicket.claimedByEmail
+          : targetTicket.authorEmail;
+      }
+
+      if (recipientEmail && recipientEmail.toLowerCase().trim() !== myEmail && claimedEmail !== undefined) {
         sendNotificationToUser(
           recipientEmail,
           `New Support Ticket Message: ${targetTicket.title}`,
-          `${authorName}: ${text.trim().substring(0, 50)}${text.trim().length > 50 ? '...' : ''}`,
+          `${authorName}: ${(text || '').trim().substring(0, 50)}${(text || '').trim().length > 50 ? '...' : ''}`,
           'ticket',
           'general'
         );
       }
+    }
+  };
+
+  // In-game Player Moderations
+  const addModeration = (modData) => {
+    if (!currentUser) return null;
+    const username = String(modData?.robloxUsername || '').trim();
+    const description = String(modData?.description || '').trim();
+    if (!username || !description) return null;
+
+    const id = makeId('mod');
+    const nowIso = new Date().toISOString();
+    const staffName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.robloxUsername || currentUser.email;
+    const modType = modData?.type || 'Warning';
+    const duration = modType === 'Temporary Ban' ? String(modData?.duration || '').trim() : '';
+    const reviewRequested = Boolean(modData?.reviewRequested);
+    const displayName = String(modData?.robloxDisplayName || username).trim();
+    const robloxUserId = modData?.robloxUserId ? Number(modData.robloxUserId) || String(modData.robloxUserId) : null;
+    const avatarUrl = modData?.robloxAvatarUrl && !String(modData.robloxAvatarUrl).startsWith('data:')
+      ? String(modData.robloxAvatarUrl).trim()
+      : '';
+
+    let reviewTicketId = null;
+    if (reviewRequested) {
+      const ticketDetails = [
+        `Senior Staff Review Requested for In-Game Moderation`,
+        `• Moderation ID: ${id}`,
+        `• Player Roblox Username: @${username}`,
+        `• Display Name: ${displayName}`,
+        ...(robloxUserId ? [`• Roblox User ID: ${robloxUserId}`] : []),
+        `• Moderation Type: ${modType}${duration ? ` (${duration})` : ''}`,
+        `• Logged By: ${staffName}${currentUser.robloxUsername ? ` (@${currentUser.robloxUsername})` : ''} (${currentUser.email})`,
+        `• Logged At: ${new Date(nowIso).toLocaleString()}`,
+        ``,
+        `Description / Reason:`,
+        description
+      ].join('\n');
+
+      reviewTicketId = createTicket({
+        title: `Moderation Review: ${modType} — @${username}`,
+        description: ticketDetails,
+        category: 'Moderation Review',
+        priority: modType === 'Permanent Ban' ? 'Urgent' : 'High',
+        moderationId: id
+      });
+    }
+
+    const newMod = {
+      id,
+      robloxUserId,
+      robloxUsername: username,
+      robloxUsernameLower: username.toLowerCase(),
+      robloxDisplayName: displayName,
+      robloxAvatarUrl: avatarUrl,
+      type: modType,
+      duration,
+      description,
+      reviewRequested,
+      reviewTicketId,
+      staffEmail: currentUser.email,
+      staffName,
+      staffRoblox: currentUser.robloxUsername || '',
+      timestamp: nowIso,
+      escalated: false,
+      escalatedBy: null,
+      escalatedByEmail: null,
+      escalatedAt: null,
+      escalationNote: '',
+      editedAt: null,
+      editedBy: null
+    };
+
+    const db = getDatabase(firebaseApp);
+    const cleanMod = JSON.parse(JSON.stringify(newMod));
+    update(ref(db, 'moderations'), { [id]: cleanMod }).catch(err => console.error('Failed to save moderation to Firebase:', err));
+    setModerationsLocal(prev => [newMod, ...(prev || []).filter(m => m.id !== id)]);
+    logAction('moderation_logged', `Logged ${modType} for Roblox player @${username}`, { modId: id, type: modType, reviewRequested });
+    return { moderation: newMod, ticketId: reviewTicketId };
+  };
+
+  const updateModeration = (modId, updates = {}) => {
+    if (!isUserAdmin(currentUser)) return false;
+    const target = (moderations || []).find(m => m.id === modId || m._firebaseKey === modId);
+    if (!target) return false;
+
+    const fbKey = target._firebaseKey || target.id || modId;
+    const nowIso = new Date().toISOString();
+    const adminName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.robloxUsername || currentUser.email;
+
+    const nextType = updates.type !== undefined ? updates.type : target.type;
+    const nextDuration = nextType === 'Temporary Ban'
+      ? (updates.duration !== undefined ? String(updates.duration).trim() : (target.duration || ''))
+      : '';
+    const nextDescription = updates.description !== undefined ? String(updates.description).trim() : target.description;
+    const shouldEscalate = Boolean(updates.escalate);
+    const nextEscalated = updates.escalated !== undefined ? Boolean(updates.escalated) : (shouldEscalate || Boolean(target.escalated));
+    const nextEscalationNote = updates.escalationNote !== undefined
+      ? String(updates.escalationNote).trim()
+      : (target.escalationNote || '');
+
+    const patch = {
+      type: nextType,
+      duration: nextDuration,
+      description: nextDescription,
+      editedAt: nowIso,
+      editedBy: adminName,
+      editedByEmail: currentUser.email,
+      escalated: nextEscalated,
+      escalationNote: nextEscalationNote,
+      ...(shouldEscalate || (nextEscalated && !target.escalated) ? {
+        escalatedAt: nowIso,
+        escalatedBy: adminName,
+        escalatedByEmail: currentUser.email
+      } : {})
+    };
+
+    const db = getDatabase(firebaseApp);
+    update(ref(db, `moderations/${fbKey}`), JSON.parse(JSON.stringify(patch))).catch(err => console.error('Failed to update moderation:', err));
+    setModerationsLocal(prev => (prev || []).map(m =>
+      (m.id === modId || m._firebaseKey === modId || m._firebaseKey === fbKey) ? { ...m, ...patch } : m
+    ));
+
+    // Notify the staff member who logged it when escalated
+    if ((shouldEscalate || (nextEscalated && !target.escalated)) && target.staffEmail) {
+      sendNotificationToUser(
+        target.staffEmail,
+        `Moderation Escalated: @${target.robloxUsername}`,
+        `Your ${nextType} moderation for @${target.robloxUsername} was escalated by ${adminName}${nextEscalationNote ? ` — "${nextEscalationNote}"` : '.'}`,
+        'warning',
+        'general'
+      );
+    }
+
+    logAction('moderation_updated', `Updated moderation ${modId} for @${target.robloxUsername}${shouldEscalate ? ' (Escalated)' : ''}`, { modId, escalated: nextEscalated });
+    return true;
+  };
+
+  const deleteModeration = (modId) => {
+    if (!isUserAdmin(currentUser)) return false;
+    const target = (moderations || []).find(m => m.id === modId || m._firebaseKey === modId);
+    const fbKey = target?._firebaseKey || modId;
+    const db = getDatabase(firebaseApp);
+    remove(ref(db, `moderations/${fbKey}`)).catch(err => console.error('Failed to delete moderation:', err));
+    setModerationsLocal(prev => (prev || []).filter(m => m.id !== modId && m._firebaseKey !== modId && m._firebaseKey !== fbKey));
+    logAction('moderation_deleted', `Removed moderation ${modId}`, { modId });
+    return true;
+  };
+
+  const openModerationInquiryTicket = (mod, questionText) => {
+    if (!isUserAdmin(currentUser) || !mod) return null;
+    const adminName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.robloxUsername || currentUser.email;
+    const cleanQuestion = String(questionText || '').trim() || `Hi ${mod.staffName || 'there'}, please clarify details regarding this moderation.`;
+
+    const details = [
+      cleanQuestion,
+      ``,
+      `--- Referenced Moderation ---`,
+      `• Moderation ID: ${mod.id}`,
+      `• Player: @${mod.robloxUsername}${mod.robloxUserId ? ` (ID: ${mod.robloxUserId})` : ''}`,
+      `• Moderation Type: ${mod.type}${mod.duration ? ` (${mod.duration})` : ''}`,
+      `• Logged By: ${mod.staffName || mod.staffEmail} (${mod.staffEmail})`,
+      `• Date: ${mod.timestamp ? new Date(mod.timestamp).toLocaleString() : 'Unknown'}`,
+      `• Original Description: ${mod.description}`
+    ].join('\n');
+
+    return createTicket({
+      title: `Moderation Question: @${mod.robloxUsername} (${mod.type})`,
+      description: details,
+      category: 'Moderation Inquiry',
+      priority: 'High',
+      targetStaffEmail: mod.staffEmail,
+      targetStaffName: mod.staffName || mod.staffEmail,
+      moderationId: mod.id,
+      claimedByEmail: currentUser.email,
+      claimedByName: adminName
+    });
+  };
+
+  const fetchPlayerModerations = async (robloxUserId = null, robloxUsername = '') => {
+    const cleanName = String(robloxUsername || '').trim().toLowerCase();
+    const cleanId = robloxUserId ? String(robloxUserId).trim() : '';
+
+    const localMatches = (moderations || []).filter(m => {
+      if (!m) return false;
+      if (cleanId && m.robloxUserId && String(m.robloxUserId) === cleanId) return true;
+      if (cleanName && (m.robloxUsernameLower || String(m.robloxUsername || '').toLowerCase()) === cleanName) return true;
+      return false;
+    });
+
+    try {
+      const db = getDatabase(firebaseApp);
+      const queried = [];
+      if (cleanName) {
+        const snap = await get(query(ref(db, 'moderations'), orderByChild('robloxUsernameLower'), equalTo(cleanName)));
+        if (snap.exists()) {
+          const val = snap.val();
+          Object.keys(val).forEach(k => {
+            if (val[k]) queried.push({ ...val[k], _firebaseKey: k, id: val[k].id || k });
+          });
+        }
+      }
+      if (queried.length === 0) return localMatches;
+      const seen = new Set();
+      const merged = [...queried, ...localMatches].filter(item => {
+        const key = item.id || item._firebaseKey;
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      merged.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+      return merged;
+    } catch {
+      return localMatches;
     }
   };
 
@@ -4454,6 +4697,12 @@ export const AppProvider = ({ children }) => {
         tasks,
         tickets,
         staffNotes,
+        moderations,
+        addModeration,
+        updateModeration,
+        deleteModeration,
+        openModerationInquiryTicket,
+        fetchPlayerModerations,
         onlineUsers,
         busyUsers,
         groupChats,

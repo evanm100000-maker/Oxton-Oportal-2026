@@ -16,6 +16,12 @@ const TICKET_CATEGORIES = [
   'Other'
 ];
 
+const TICKET_FILTER_CATEGORIES = [
+  ...TICKET_CATEGORIES,
+  'Moderation Review',
+  'Moderation Inquiry'
+];
+
 const TICKET_PRIORITIES = ['Normal', 'High', 'Urgent'];
 
 function priorityBadgeStyle(priority) {
@@ -73,7 +79,10 @@ export default function SupportTickets() {
     const safe = Array.isArray(tickets) ? tickets.filter(Boolean) : [];
     if (isModOrAdmin) return safe;
     const myEmail = (currentUser?.email || '').toLowerCase().trim();
-    return safe.filter(t => (t.authorEmail || '').toLowerCase().trim() === myEmail);
+    return safe.filter(t =>
+      (t.authorEmail || '').toLowerCase().trim() === myEmail ||
+      (t.targetStaffEmail || '').toLowerCase().trim() === myEmail
+    );
   }, [tickets, isModOrAdmin, currentUser?.email]);
 
   const kpis = useMemo(() => {
@@ -277,7 +286,7 @@ export default function SupportTickets() {
             style={{ width: 'auto', minWidth: '150px', padding: '7px 11px', fontSize: '0.83rem' }}
           >
             <option value="All">All Categories</option>
-            {TICKET_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+            {TICKET_FILTER_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
 
           <div className="alloc-search-wrap">
@@ -348,6 +357,17 @@ export default function SupportTickets() {
                       }}>
                         {ticket.authorType || 'Staff'}
                       </span>
+                      {ticket.targetStaffName && (
+                        <span className="alloc-meta-pill" style={{
+                          padding: '1px 7px',
+                          fontSize: '0.68rem',
+                          background: 'rgba(168, 85, 247, 0.14)',
+                          color: '#c084fc',
+                          borderColor: 'rgba(168, 85, 247, 0.35)'
+                        }}>
+                          Staff: {ticket.targetStaffName}
+                        </span>
+                      )}
                     </span>
                     <span>&bull; {new Date(ticket.timestamp).toLocaleString()}</span>
                     <span>&bull; {ticket.comments?.length || 0} replies</span>

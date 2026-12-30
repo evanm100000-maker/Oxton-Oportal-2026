@@ -5,7 +5,7 @@ import {
   Plane, ClipboardList, Calendar, FileText, ChevronRight,
   AlertTriangle, Slash, Settings, LogOut, ArrowLeft, User, Trophy, Medal, Award, MessageSquare, Eye,
   Activity, CheckSquare, LifeBuoy, BarChart2, Megaphone, Bell, BellOff, Battery, BatteryCharging, BatteryFull, BatteryMedium, BatteryLow, BatteryWarning, Clock,
-  GraduationCap, Phone, ShieldCheck
+  GraduationCap, Phone, Shield, ShieldCheck
 } from 'lucide-react';
 
 import { formatCustomLongDate, formatFlightForViewer } from '../utils/timeUtils';
@@ -29,6 +29,7 @@ const LeaveOfAbsence = React.lazy(() => import('./LeaveOfAbsence'));
 const Documents = React.lazy(() => import('./Documents'));
 const Policies = React.lazy(() => import('./Policies'));
 const Reports = React.lazy(() => import('./Reports'));
+const Moderations = React.lazy(() => import('./Moderations'));
 const Infractions = React.lazy(() => import('./Infractions'));
 const AdminPanel = React.lazy(() => import('./AdminPanel'));
 const Honors = React.lazy(() => import('./Honors'));
@@ -130,6 +131,7 @@ const tabToPath = {
   leaderboard: '/honors',
   allStaff: '/all-staff',
   reports: '/reports',
+  moderations: '/moderations',
   logs: '/flight-register',
   register: '/flight-register',
   allocation: '/allocation-requests',
@@ -574,6 +576,14 @@ export default function Dashboard() {
           color: '#2563eb',
           component: Reports,
           badgeCount: unreadReportsCount
+        },
+        {
+          id: 'moderations',
+          title: 'Moderations',
+          description: 'Log in-game player moderations, view history, and inspect profiles.',
+          icon: Shield,
+          color: '#ef4444',
+          component: Moderations
         }
       ]
     },

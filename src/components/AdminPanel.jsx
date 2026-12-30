@@ -57,6 +57,7 @@ const PAGE_TOGGLES_DEF = [
   { key: 'documents', label: 'Documents & Manuals', group: 'Documentation & Reports' },
   { key: 'policies', label: 'Luma Airways Policies', group: 'Documentation & Reports' },
   { key: 'reports', label: 'Reports Center', group: 'Documentation & Reports' },
+  { key: 'moderations', label: 'In-Game Moderations', group: 'Documentation & Reports' },
 
   // Administration, Overlays & Portals
   { key: 'adminPanel', label: 'Admin Dashboard', alias: 'admin', group: 'Administration & Portals' },
@@ -3087,7 +3088,7 @@ export default function AdminPanel() {
                     value={adminRequiredVersion}
                     onChange={e => setAdminRequiredVersion(e.target.value)}
                     className="input-field"
-                    placeholder="2.2.29"
+                    placeholder="2.2.30"
                   />
                 </div>
                 <button
