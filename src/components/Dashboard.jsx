@@ -485,6 +485,49 @@ export default function Dashboard() {
       ]
     },
     {
+      id: 'resources',
+      title: 'Docs & Reports',
+      description: 'Manuals, Luma Airways policies, and reports.',
+      icon: FileText,
+      color: '#f59e0b',
+      items: [
+        {
+          id: 'documents',
+          title: 'Documents',
+          description: 'Operations manuals, guides, and protocols.',
+          icon: FileText,
+          color: '#1e40af',
+          component: Documents,
+          badgeCount: unreadDocumentsCount
+        },
+        {
+          id: 'policies',
+          title: 'Policies',
+          description: 'Luma Airways rules and staff policies.',
+          icon: ShieldCheck,
+          color: '#6366f1',
+          component: Policies
+        },
+        {
+          id: 'reports',
+          title: 'Reports',
+          description: 'Report staff, in-game players, bugs, and issues.',
+          icon: AlertTriangle,
+          color: '#2563eb',
+          component: Reports,
+          badgeCount: unreadReportsCount
+        },
+        {
+          id: 'moderations',
+          title: 'Moderations',
+          description: 'Log in-game player moderations, view history, and inspect profiles.',
+          icon: Shield,
+          color: '#ef4444',
+          component: Moderations
+        }
+      ]
+    },
+    {
       id: 'personal',
       title: 'Your Work',
       description: 'Stats, tasks, homework, leave requests, and tickets.',
@@ -541,49 +584,6 @@ export default function Dashboard() {
           color: '#1e3a8a',
           component: Infractions,
           badgeCount: unreadInfractions.length
-        }
-      ]
-    },
-    {
-      id: 'resources',
-      title: 'Docs & Reports',
-      description: 'Manuals, Luma Airways policies, and reports.',
-      icon: FileText,
-      color: '#f59e0b',
-      items: [
-        {
-          id: 'documents',
-          title: 'Documents',
-          description: 'Operations manuals, guides, and protocols.',
-          icon: FileText,
-          color: '#1e40af',
-          component: Documents,
-          badgeCount: unreadDocumentsCount
-        },
-        {
-          id: 'policies',
-          title: 'Policies',
-          description: 'Luma Airways rules and staff policies.',
-          icon: ShieldCheck,
-          color: '#6366f1',
-          component: Policies
-        },
-        {
-          id: 'reports',
-          title: 'Reports',
-          description: 'Report staff, in-game players, bugs, and issues.',
-          icon: AlertTriangle,
-          color: '#2563eb',
-          component: Reports,
-          badgeCount: unreadReportsCount
-        },
-        {
-          id: 'moderations',
-          title: 'Moderations',
-          description: 'Log in-game player moderations, view history, and inspect profiles.',
-          icon: Shield,
-          color: '#ef4444',
-          component: Moderations
         }
       ]
     },
